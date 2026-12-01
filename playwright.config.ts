@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Enforce HDD storage for browser binaries
 if (!process.env.PLAYWRIGHT_BROWSERS_PATH) {
-  process.env.PLAYWRIGHT_BROWSERS_PATH = "/mnt/antigravity-hdd-ext4/tools/playwright-browsers";
+  process.env.PLAYWRIGHT_BROWSERS_PATH = "/home/ayush/.local/share/antigravity-tools/playwright-browsers";
 }
 
 export default defineConfig({
