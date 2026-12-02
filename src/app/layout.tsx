@@ -16,31 +16,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
-  ],
+  themeColor: "#ffffff",
 };
 
 const themeScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('aeros-theme');
-    var isDark = false;
-    if (stored === 'dark') {
-      isDark = true;
-    } else if (stored === 'light') {
-      isDark = false;
-    } else {
-      isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    }
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.documentElement.removeAttribute('data-theme');
-    }
+    document.documentElement.classList.remove('dark');
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('aeros-theme', 'light');
   } catch (e) {}
 })();
 `;

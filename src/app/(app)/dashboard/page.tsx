@@ -19,6 +19,8 @@ import { formatDate } from "@/lib/datetime";
 import { PromotionSlot } from "@/components/promotion-slot";
 import { getLiveAd, runPromotionCharges } from "@/lib/promotions";
 import { DashboardOfflineSync } from "@/components/offline/dashboard-offline-sync";
+import { PromoCodeRedeemCard } from "@/components/promo-code-redeem-card";
+import { listPromoRedemptionsForUser } from "@/lib/promo-codes";
 
 export default async function DashboardPage() {
   const ctx = await getActingContext();
@@ -44,6 +46,7 @@ export default async function DashboardPage() {
     gov,
     marketChart,
     marketPortfolio,
+    promoRedemptions,
   ] = await Promise.all([
     getTransactionsForWallet(
       company ? company.id : user.id,
@@ -58,6 +61,7 @@ export default async function DashboardPage() {
     getGovernmentSingleton(),
     getMarketChartData("15m", 16).catch(() => null),
     getUserMarketPortfolio(user.id).catch(() => null),
+    listPromoRedemptionsForUser(user.id).catch(() => []),
   ]);
 
   const pendingVotes = openIssuances.filter((row) => !row.myVote);
@@ -115,6 +119,8 @@ export default async function DashboardPage() {
         activeCompanyId={company?.id ?? null}
         personalLabel={user.displayName}
       />
+
+      <PromoCodeRedeemCard recentRedemptions={promoRedemptions} />
 
       {/* Economy Hub Live Pulse */}
       {marketChart && gov && (

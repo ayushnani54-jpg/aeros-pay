@@ -12,7 +12,7 @@
  * - Or via environment variable: Set NEXT_PUBLIC_MAINTENANCE_MODE="false" in Vercel.
  */
 export const MAINTENANCE_MODE: boolean =
-  process.env.NEXT_PUBLIC_MAINTENANCE_MODE === "false" ? false : true;
+  process.env.NEXT_PUBLIC_MAINTENANCE_MODE === "true" ? true : false;
 
 export const MAINTENANCE_DETAILS = {
   appName: "Aeros Pay",

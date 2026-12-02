@@ -3050,12 +3050,61 @@ export const supportRequests = pgTable(
   ]),
 );
 
+export const promoCodes = pgTable(
+  "promo_codes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    code: varchar("code", { length: 64 }).notNull().unique(),
+    rewardAmount: integer("reward_amount").notNull(),
+    maxUses: integer("max_uses").notNull().default(1),
+    usedCount: integer("used_count").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    note: text("note"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdBy: varchar("created_by", { length: 64 }).notNull().default("GOVERNMENT"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ([
+    index("promo_codes_active_idx").on(t.isActive, t.createdAt),
+    check("promo_codes_reward_positive", sql`${t.rewardAmount} >= 1`),
+    check("promo_codes_max_uses_positive", sql`${t.maxUses} >= 1`),
+    check("promo_codes_used_count_valid", sql`${t.usedCount} >= 0 AND ${t.usedCount} <= ${t.maxUses}`),
+  ]),
+);
+
+export const promoCodeRedemptions = pgTable(
+  "promo_code_redemptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    promoCodeId: uuid("promo_code_id")
+      .notNull()
+      .references(() => promoCodes.id, { onDelete: "restrict" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    codeSnapshot: varchar("code_snapshot", { length: 64 }).notNull(),
+    rewardAmount: integer("reward_amount").notNull(),
+    transactionId: uuid("transaction_id").references(() => transactions.id, { onDelete: "set null" }),
+    txRef: varchar("tx_ref", { length: 32 }).notNull(),
+    redeemedAt: timestamp("redeemed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ([
+    uniqueIndex("promo_redemption_code_user_unique").on(t.promoCodeId, t.userId),
+    index("promo_redemption_user_idx").on(t.userId, t.redeemedAt),
+    index("promo_redemption_code_idx").on(t.promoCodeId, t.redeemedAt),
+    check("promo_redemption_reward_positive", sql`${t.rewardAmount} >= 1`),
+  ]),
+);
+
 // --- V6 Types ---------------------------------------------------------------
 export type EmailVerificationCode = typeof emailVerificationCodes.$inferSelect;
 export type GovernmentActivationCode = typeof governmentActivationCodes.$inferSelect;
 export type PlatformFeatureFlag = typeof platformFeatureFlags.$inferSelect;
 export type GovernmentPublicContent = typeof governmentPublicContent.$inferSelect;
 export type SupportRequest = typeof supportRequests.$inferSelect;
+export type PromoCode = typeof promoCodes.$inferSelect;
+export type PromoCodeRedemption = typeof promoCodeRedemptions.$inferSelect;
 
 
 

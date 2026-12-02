@@ -5,16 +5,10 @@ type AerosLogoProps = {
 };
 
 /**
- * The Aeros Pay wordmark icon: a bold, geometric "A" with two thin
+ * The Aeros Pay wordmark icon: a bold, geometric black "A" with two thin
  * parallel "air line" cut-throughs — the Air/AR sovereign economy motif.
- *
- * Adaptive Theme Architecture:
- * - Uses `currentColor` for the "A" geometry strokes so it dynamically inherits
- *   the appropriate text color (crisp dark in light mode, clean white/zinc in dark mode).
- * - Uses `var(--background, #ffffff)` for the cut-through strokes so they always
- *   match the active surface background cleanly without visual artifacts.
  */
-export function AerosLogo({ className = "text-foreground", size = 32, title = "Aeros Pay" }: AerosLogoProps) {
+export function AerosLogo({ className, size = 32, title = "Aeros Pay" }: AerosLogoProps) {
   return (
     <svg
       width={size}
@@ -26,39 +20,39 @@ export function AerosLogo({ className = "text-foreground", size = 32, title = "A
       aria-label={title}
     >
       <title>{title}</title>
-      {/* The "A" — three bold monoline strokes adapting to current text theme */}
+      {/* The "A" — three bold monoline strokes */}
       <path
         d="M50 14 L14 88"
-        stroke="currentColor"
+        stroke="#0a0a0a"
         strokeWidth="13"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M50 14 L86 88"
-        stroke="currentColor"
+        stroke="#0a0a0a"
         strokeWidth="13"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M27.5 60 L72.5 60"
-        stroke="currentColor"
+        stroke="#0a0a0a"
         strokeWidth="13"
         strokeLinecap="round"
         fill="none"
       />
-      {/* Air / AR double-line cut-through matching the active background */}
+      {/* Air / AR double-line cut-through */}
       <path
         d="M6 65 L94 53"
-        stroke="var(--background, #ffffff)"
+        stroke="var(--logo-cut, #ffffff)"
         strokeWidth="5.5"
         strokeLinecap="round"
         fill="none"
       />
       <path
         d="M6 80 L94 68"
-        stroke="var(--background, #ffffff)"
+        stroke="var(--logo-cut, #ffffff)"
         strokeWidth="5.5"
         strokeLinecap="round"
         fill="none"

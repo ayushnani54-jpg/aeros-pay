@@ -10,8 +10,10 @@ import { CURRENCY_NAME } from "@/lib/constants";
 import { GovV4FeatureTogglesForm } from "@/components/v4/v4-forms";
 import { GovControlRoomV5Panel } from "@/components/v5/gov-control-room-v5-panel";
 import { GovV6ControlRoomPanel } from "@/components/v6/gov-v6-control-room-panel";
+import { GovPromoCodesPanel } from "@/components/gov-promo-codes-panel";
 import { getPlatformFeatureFlags } from "@/lib/feature-governance";
 import { getAllGovernmentContent } from "@/lib/public-content";
+import { listPromoCodesForGovernment } from "@/lib/promo-codes";
 
 /**
  * Control Room — the deepest administrative view (spec §10, §11).
@@ -25,7 +27,7 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
 
-  const [results, overview, flags, allPublicJobs, govApplications, recentMediaPosts, v6Flags, govContent] =
+  const [results, overview, flags, allPublicJobs, govApplications, recentMediaPosts, v6Flags, govContent, promoData] =
     await Promise.all([
       q ? adminSearch(q) : null,
       getEconomicOverview(),
@@ -35,6 +37,7 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
       getPublicMediaFeed({ limit: 30, includeModeratedForGov: true }),
       getPlatformFeatureFlags(),
       getAllGovernmentContent(),
+      listPromoCodesForGovernment().catch(() => ({ promoCodes: [], nowMs: 0 })),
     ]);
 
   const govJobs = allPublicJobs
@@ -256,6 +259,8 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
           </Link>
         </div>
       </section>
+
+      <GovPromoCodesPanel promoCodes={promoData.promoCodes} nowMs={promoData.nowMs} />
     </div>
   );
 }
