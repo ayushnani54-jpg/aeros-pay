@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -5,6 +6,12 @@ import { AerosLogo } from "@/components/logo";
 import { LoginForm } from "@/components/forms/login-form";
 import { MAINTENANCE_MODE } from "@/lib/maintenance";
 import { MaintenanceView } from "@/components/maintenance-view";
+
+export const metadata: Metadata = {
+  title: "Sign In",
+  description: "Sign in to your Aeros Pay citizen wallet to send Aeros, redeem promo codes, and manage corporate accounts.",
+  alternates: { canonical: "/login" },
+};
 
 export default async function LoginPage() {
   if (MAINTENANCE_MODE) {

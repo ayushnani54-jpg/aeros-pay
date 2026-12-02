@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -5,6 +6,12 @@ import { AerosLogo } from "@/components/logo";
 import { RegisterForm } from "@/components/forms/register-form";
 import { MAINTENANCE_MODE } from "@/lib/maintenance";
 import { MaintenanceView } from "@/components/maintenance-view";
+
+export const metadata: Metadata = {
+  title: "Join Platform",
+  description: "Create your Aeros Pay citizen account to hold whole-number Aeros, redeem Pixelized Games promo codes, and access the marketplace.",
+  alternates: { canonical: "/register" },
+};
 
 export default async function RegisterPage() {
   if (MAINTENANCE_MODE) {

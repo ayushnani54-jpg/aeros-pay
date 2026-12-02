@@ -1,0 +1,45 @@
+import type { MetadataRoute } from "next";
+import { getCanonicalBaseUrl } from "@/lib/constants";
+
+export default function robots(): MetadataRoute.Robots {
+  const baseUrl = getCanonicalBaseUrl();
+
+  return {
+    rules: [
+      {
+        userAgent: "*",
+        allow: ["/", "/login", "/register", "/prototype", "/support"],
+        disallow: [
+          "/api/",
+          "/gov/",
+          "/government/",
+          "/government-access/",
+          "/dashboard",
+          "/pay",
+          "/send",
+          "/people",
+          "/companies",
+          "/marketplace",
+          "/market",
+          "/transactions",
+          "/notifications",
+          "/updates",
+          "/profile",
+          "/my-company",
+          "/invoices",
+          "/contact-government",
+          "/government-profile",
+          "/exchange",
+          "/aeros-market",
+          "/refunds",
+          "/media",
+          "/banned",
+          "/u/",
+          "/c/",
+        ],
+      },
+    ],
+    sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
+  };
+}

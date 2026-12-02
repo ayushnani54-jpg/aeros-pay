@@ -33,3 +33,16 @@ CREATE TABLE IF NOT EXISTS "promo_code_redemptions" (
 CREATE UNIQUE INDEX IF NOT EXISTS "promo_redemption_code_user_unique" ON "promo_code_redemptions" ("promo_code_id", "user_id");
 CREATE INDEX IF NOT EXISTS "promo_redemption_user_idx" ON "promo_code_redemptions" ("user_id", "redeemed_at");
 CREATE INDEX IF NOT EXISTS "promo_redemption_code_idx" ON "promo_code_redemptions" ("promo_code_id", "redeemed_at");
+
+-- Update official support email & phone in existing rows
+UPDATE "government"
+SET "support_email" = 'aerospayofficial@gmail.com'
+WHERE "support_email" = 'aerospay.official@gmail.com';
+
+UPDATE "government_public_content"
+SET "value" = 'aerospayofficial@gmail.com'
+WHERE "key" = 'support_email' AND "value" = 'aerospay.official@gmail.com';
+
+INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order")
+VALUES ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2)
+ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value";

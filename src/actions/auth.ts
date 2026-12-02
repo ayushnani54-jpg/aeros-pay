@@ -198,13 +198,13 @@ export async function loginAction(
 
   const username = parsed.data.username.trim().toLowerCase();
 
-  // Rate limited per (client, account) so a flood aimed at one account cannot
-  // lock every other account out from the same address.
-  const rlKey = await loginKey(username);
-  const rl = consumeRateLimit(rlKey, LOGIN_RULE);
-  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
-
   try {
+    // Rate limited per (client, account) so a flood aimed at one account cannot
+    // lock every other account out from the same address.
+    const rlKey = await loginKey(username);
+    const rl = consumeRateLimit(rlKey, LOGIN_RULE);
+    if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
+
     await ensureV5SchemaMigrated();
     const [user] = await db
       .select()
@@ -264,16 +264,16 @@ export async function govLoginAction(
     return { ok: false, error: firstZodError(parsed.error) };
   }
 
-  // The Government account is the highest-value credential in the system and
-  // there is exactly one of it, so it gets the same limiter as a user login.
-  const rlKey = await loginKey(`gov:${parsed.data.username}`);
-  const rl = consumeRateLimit(rlKey, LOGIN_RULE);
-  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
-
   // Generic error for any mismatch — never reveal which field was wrong.
   const genericError = { ok: false as const, error: "Invalid Government credentials." };
 
   try {
+    // The Government account is the highest-value credential in the system and
+    // there is exactly one of it, so it gets the same limiter as a user login.
+    const rlKey = await loginKey(`gov:${parsed.data.username}`);
+    const rl = consumeRateLimit(rlKey, LOGIN_RULE);
+    if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
+
     await ensureV5SchemaMigrated();
     const [gov] = await db
       .select()

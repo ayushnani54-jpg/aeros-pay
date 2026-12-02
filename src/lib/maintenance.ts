@@ -22,7 +22,8 @@ export const MAINTENANCE_DETAILS = {
   message:
     "Aeros Pay is currently undergoing scheduled development, infrastructure upgrades, and system enhancements. Access to citizen accounts, logins, and new account registrations is temporarily paused while updates are applied.",
   status: "Scheduled Development in Progress",
-  supportEmail: "aerospay.official@gmail.com",
+  supportEmail: "aerospayofficial@gmail.com",
+  supportPhone: "+91 94770 81764",
   assurances: [
     {
       title: "Citizen Accounts & Balances Safe",

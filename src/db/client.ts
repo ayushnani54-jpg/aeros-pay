@@ -16,6 +16,9 @@ const rawPool =
   new Pool({
     connectionString: process.env.DATABASE_URL,
     max: process.env.NODE_ENV === "production" ? 5 : 10,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    query_timeout: 15_000,
   });
 
 if (process.env.NODE_ENV !== "production") {
@@ -340,7 +343,7 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "users_auth_email_idx" ON "users" ("auth_email") WHERE "auth_email" IS NOT NULL`,
 
   `ALTER TABLE "government" ADD COLUMN IF NOT EXISTS "access_path_code" varchar(32) DEFAULT '2027' NOT NULL`,
-  `ALTER TABLE "government" ADD COLUMN IF NOT EXISTS "support_email" varchar(255) DEFAULT 'aerospay.official@gmail.com' NOT NULL`,
+  `ALTER TABLE "government" ADD COLUMN IF NOT EXISTS "support_email" varchar(255) DEFAULT 'aerospayofficial@gmail.com' NOT NULL`,
 
   `CREATE TABLE IF NOT EXISTS "email_verification_codes" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
@@ -406,7 +409,8 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   )`,
   `INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order")
    VALUES
-    ('support_email', 'aerospay.official@gmail.com', 'Official Support Email', true, false, 1),
+    ('support_email', 'aerospayofficial@gmail.com', 'Official Support Email', true, false, 1),
+    ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2),
     ('instagram_url', 'https://instagram.com/aerospay', 'Instagram Community', true, false, 2),
     ('whatsapp_community_url', 'https://chat.whatsapp.com/invite/aerospay-community', 'WhatsApp Community', true, false, 3),
     ('whatsapp_group_url', 'https://chat.whatsapp.com/invite/aerospay-official', 'WhatsApp Official Group', true, false, 4),
@@ -473,6 +477,9 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "promo_redemption_code_user_unique" ON "promo_code_redemptions" ("promo_code_id", "user_id")`,
   `CREATE INDEX IF NOT EXISTS "promo_redemption_user_idx" ON "promo_code_redemptions" ("user_id", "redeemed_at")`,
   `CREATE INDEX IF NOT EXISTS "promo_redemption_code_idx" ON "promo_code_redemptions" ("promo_code_id", "redeemed_at")`,
+  `UPDATE "government" SET "support_email" = 'aerospayofficial@gmail.com' WHERE "support_email" = 'aerospay.official@gmail.com'`,
+  `UPDATE "government_public_content" SET "value" = 'aerospayofficial@gmail.com' WHERE "key" = 'support_email' AND "value" = 'aerospay.official@gmail.com'`,
+  `INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order") VALUES ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2) ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
 ];
 
 async function runV5AutoMigrationInternal(): Promise<void> {
@@ -505,11 +512,15 @@ async function runV5AutoMigrationInternal(): Promise<void> {
     const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 11;
 
     if (!hasCols || !hasTables) {
-      for (const stmt of V5_AUTO_MIGRATION_STATEMENTS) {
-        try {
-          await client.query(stmt);
-        } catch (stmtErr) {
-          console.warn("[AerosPay V5 Auto-Migrate] Non-fatal DDL statement notice:", stmtErr);
+      try {
+        await client.query(V5_AUTO_MIGRATION_STATEMENTS.join(";\n"));
+      } catch {
+        for (const stmt of V5_AUTO_MIGRATION_STATEMENTS) {
+          try {
+            await client.query(stmt);
+          } catch (stmtErr) {
+            console.warn("[AerosPay V5 Auto-Migrate] Non-fatal DDL statement notice:", stmtErr);
+          }
         }
       }
     }

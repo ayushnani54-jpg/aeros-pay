@@ -92,25 +92,20 @@ export function MaintenanceView() {
               <p className="text-xs text-muted mb-3">
                 For administrative inquiries, emergency governance, or questions, please contact the official desk:
               </p>
-              <a
-                href={`mailto:${MAINTENANCE_DETAILS.supportEmail}`}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-foreground text-background hover:opacity-90 transition-opacity shadow-sm"
-              >
-                <svg
-                  className="w-4 h-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <a
+                  href={`mailto:${MAINTENANCE_DETAILS.supportEmail}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-foreground text-background hover:opacity-90 transition-opacity shadow-sm"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-                <span>{MAINTENANCE_DETAILS.supportEmail}</span>
-              </a>
+                  <span>{MAINTENANCE_DETAILS.supportEmail}</span>
+                </a>
+                <a
+                  href={`tel:${MAINTENANCE_DETAILS.supportPhone.replace(/\s+/g, "")}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium border border-border bg-surface text-foreground hover:bg-surface-hover transition-colors shadow-sm"
+                >
+                  <span>{MAINTENANCE_DETAILS.supportPhone}</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>

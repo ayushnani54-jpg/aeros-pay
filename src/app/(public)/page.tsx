@@ -1,13 +1,28 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, getCurrentGovernment } from "@/lib/auth";
 import { AerosLogo } from "@/components/logo";
-import { APP_NAME, CURRENCY_NAME } from "@/lib/constants";
+import {
+  APP_NAME,
+  CURRENCY_NAME,
+  OFFICIAL_SUPPORT_EMAIL,
+  OFFICIAL_SUPPORT_PHONE,
+  OFFICIAL_SUPPORT_PHONE_DISPLAY,
+  getCanonicalBaseUrl,
+} from "@/lib/constants";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { getPublicCommunityContent } from "@/lib/public-content";
 import { getPlatformFeatureFlags } from "@/lib/feature-governance";
 import { MAINTENANCE_MODE } from "@/lib/maintenance";
 import { MaintenanceView } from "@/components/maintenance-view";
+
+export const metadata: Metadata = {
+  title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
+  description:
+    "Join Aeros Pay (Aerospay): a closed-loop sovereign virtual economy for citizens and companies. Hold whole-number Aeros, redeem Pixelized Games promo codes, and settle marketplace orders.",
+  alternates: { canonical: "/" },
+};
 
 export default async function HomePage() {
   if (MAINTENANCE_MODE) {
@@ -25,14 +40,84 @@ export default async function HomePage() {
 
   const flagsMap = Object.fromEntries(flags.map((f) => [f.id, f.enabled]));
 
-  const supportEmail = communityContent.support_email || "aerospay.official@gmail.com";
+  const supportEmail = communityContent.support_email || OFFICIAL_SUPPORT_EMAIL;
+  const supportPhone = communityContent.support_phone || OFFICIAL_SUPPORT_PHONE;
+  const cleanPhone = supportPhone.replace(/[^0-9]/g, "");
+  const whatsappDirectUrl = `https://wa.me/${cleanPhone}`;
   const instagramUrl = communityContent.instagram_url || "https://instagram.com/aerospay";
   const whatsappCommunityUrl = communityContent.whatsapp_community_url || "https://chat.whatsapp.com/invite/aerospay-community";
   const interdreamUrl = communityContent.interdream_url || "https://interdream.io/c/aerospay";
   const publicDockUrl = communityContent.public_dock_url || "https://docs.aerospay.com";
+  const baseUrl = getCanonicalBaseUrl();
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${baseUrl}/#organization`,
+        name: APP_NAME,
+        alternateName: "Aerospay",
+        url: baseUrl,
+        email: supportEmail,
+        telephone: `+${cleanPhone}`,
+        sameAs: [instagramUrl, whatsappCommunityUrl],
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: supportEmail,
+            telephone: `+${cleanPhone}`,
+            availableLanguage: ["English", "Hindi"],
+          },
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${baseUrl}/#website`,
+        url: baseUrl,
+        name: APP_NAME,
+        alternateName: "Aerospay",
+        publisher: { "@id": `${baseUrl}/#organization` },
+      },
+      {
+        "@type": "FAQPage",
+        mainEntity: [
+          {
+            "@type": "Question",
+            name: "What is Aeros Pay?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Aeros Pay is an institutional-grade, closed-loop sovereign virtual economic platform. It provides verified citizens and registered corporations with an atomic digital ledger to transfer internal Aeros, redeem promo codes, settle marketplace orders, and manage business operations.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "What is an Aeros, and can it be converted to cryptocurrency?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: "Aeros is strictly a virtual integer utility unit native to Aeros Pay. It has zero fractional decimals, is not a cryptocurrency, is not mined on a blockchain, and cannot be traded on external speculative crypto exchanges.",
+            },
+          },
+          {
+            "@type": "Question",
+            name: "How do I contact support or report an issue?",
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: `You can reach our dedicated support desk via the Support page, by email at ${supportEmail}, or by phone/WhatsApp at ${OFFICIAL_SUPPORT_PHONE_DISPLAY}.`,
+            },
+          },
+        ],
+      },
+    ],
+  };
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* 1. Header Navigation */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
@@ -475,6 +560,7 @@ export default async function HomePage() {
 
             <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-muted">
               <span>Official Support: <a href={`mailto:${supportEmail}`} className="text-foreground hover:underline">{supportEmail}</a></span>
+              <span>Phone/WhatsApp: <a href={whatsappDirectUrl} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">{OFFICIAL_SUPPORT_PHONE_DISPLAY}</a></span>
               <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Instagram</a>
               <a href={whatsappCommunityUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp</a>
               <a href={publicDockUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Dock</a>

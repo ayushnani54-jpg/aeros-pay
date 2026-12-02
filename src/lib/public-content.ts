@@ -5,8 +5,13 @@ import { asc, eq } from "drizzle-orm";
 
 export const DEFAULT_PUBLIC_CONTENT: Record<string, { value: string; label: string; isPrivate: boolean }> = {
   support_email: {
-    value: "aerospay.official@gmail.com",
+    value: "aerospayofficial@gmail.com",
     label: "Official Support Email",
+    isPrivate: false,
+  },
+  support_phone: {
+    value: "919477081764",
+    label: "Official Support Phone / WhatsApp",
     isPrivate: false,
   },
   instagram_url: {

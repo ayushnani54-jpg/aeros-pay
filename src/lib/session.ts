@@ -1,6 +1,6 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import {
   COMPANY_CONTEXT_COOKIE,
   GOV_SESSION_COOKIE,
@@ -8,6 +8,26 @@ import {
   USER_SESSION_COOKIE,
   USER_SESSION_MAX_AGE_SECONDS,
 } from "./constants";
+
+async function shouldUseSecureCookies(): Promise<boolean> {
+  if (process.env.NODE_ENV !== "production") return false;
+  try {
+    const h = await headers();
+    const proto = h.get("x-forwarded-proto");
+    if (proto) return proto.split(",")[0].trim() === "https";
+    const origin = h.get("origin") || h.get("referer") || "";
+    if (origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
+      return false;
+    }
+    const host = h.get("host") || "";
+    if (host.startsWith("localhost") || host.startsWith("127.0.0.1")) {
+      return false;
+    }
+  } catch {
+    // Fallback to production default when headers() is unavailable
+  }
+  return true;
+}
 
 // ---------------------------------------------------------------------------
 // Session tokens are stateless signed JWTs (HS256) stored in httpOnly,
@@ -86,10 +106,10 @@ export async function createUserSession(user: {
     },
     USER_SESSION_MAX_AGE_SECONDS,
   );
-  const store = await cookies();
+  const [store, secure] = await Promise.all([cookies(), shouldUseSecureCookies()]);
   store.set(USER_SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     // Intentionally NOT a persistent cookie: no `maxAge`/`expires` means the
@@ -124,10 +144,10 @@ export async function createGovSession(gov: { id: string; username: string }) {
     { role: "government", sub: gov.id, username: gov.username },
     GOV_SESSION_MAX_AGE_SECONDS,
   );
-  const store = await cookies();
+  const [store, secure] = await Promise.all([cookies(), shouldUseSecureCookies()]);
   store.set(GOV_SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     // Session cookie (no maxAge/expires) — see comment in createUserSession.
@@ -159,14 +179,14 @@ export async function clearGovSession() {
 // therefore grants nothing.
 
 export async function setCompanyContext(companyId: string | null) {
-  const store = await cookies();
+  const [store, secure] = await Promise.all([cookies(), shouldUseSecureCookies()]);
   if (companyId === null) {
     store.delete(COMPANY_CONTEXT_COOKIE);
     return;
   }
   store.set(COMPANY_CONTEXT_COOKIE, companyId, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure,
     sameSite: "lax",
     path: "/",
     // Session cookie, like the auth cookies: a wallet-context hint should

@@ -1,7 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 
-export const OFFICIAL_PLATFORM_EMAIL = "aerospay.official@gmail.com";
+export const OFFICIAL_PLATFORM_EMAIL = "aerospayofficial@gmail.com";
 
 export interface EmailDispatchOptions {
   toEmail: string;

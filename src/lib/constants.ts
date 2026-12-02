@@ -4,6 +4,21 @@
 export const CURRENCY_NAME = "Aeros";
 export const APP_NAME = "Aeros Pay";
 
+export const OFFICIAL_SUPPORT_EMAIL = "aerospayofficial@gmail.com";
+export const OFFICIAL_SUPPORT_PHONE = "919477081764";
+export const OFFICIAL_SUPPORT_PHONE_DISPLAY = "+91 94770 81764";
+export const OFFICIAL_WHATSAPP_URL = "https://wa.me/919477081764";
+
+export function getCanonicalBaseUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  if (explicit) return explicit.replace(/\/+$/, "");
+  const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prodHost) return `https://${prodHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  const vercelHost = process.env.VERCEL_URL?.trim();
+  if (vercelHost) return `https://${vercelHost.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+  return "https://aerospay.vercel.app";
+}
+
 export const INITIAL_GOVERNMENT_TREASURY = 10_000;
 export const NEW_USER_FUNDING_AMOUNT = 2_000;
 

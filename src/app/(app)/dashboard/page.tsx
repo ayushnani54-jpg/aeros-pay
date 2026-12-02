@@ -28,15 +28,9 @@ export default async function DashboardPage() {
 
   const { user, company } = ctx;
 
-  // Keeps overdue flags and reminders current without needing a scheduler.
-  if (ctx.availableCompanies.length > 0) {
-    await runLoanMaintenance().catch(() => undefined);
-  }
-
-  // The promotion slot's lazy daily charge.
-  await runPromotionCharges().catch(() => undefined);
-
   const [
+    ,
+    ,
     recentTx,
     openIssuances,
     pendingInvoices,
@@ -48,6 +42,12 @@ export default async function DashboardPage() {
     marketPortfolio,
     promoRedemptions,
   ] = await Promise.all([
+    // Keeps overdue flags and reminders current without blocking sequentially.
+    ctx.availableCompanies.length > 0
+      ? runLoanMaintenance().catch(() => undefined)
+      : Promise.resolve(undefined),
+    // The promotion slot's lazy daily charge.
+    runPromotionCharges().catch(() => undefined),
     getTransactionsForWallet(
       company ? company.id : user.id,
       company ? "COMPANY" : "USER",
