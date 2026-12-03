@@ -1,10 +1,11 @@
 "use server";
 
 import { db } from "@/db/client";
-import { transactions } from "@/db/schema";
+import { government, transactions } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { requireActingContext, requireUser } from "@/lib/auth";
-import { canUserSend } from "@/lib/status";
+import { canUserSend, canUserTransact } from "@/lib/status";
+import { assertFeatureEnabled } from "@/lib/feature-governance";
 import {
   OfflineAuthError,
   consumeOfflineAllowance,
@@ -12,8 +13,13 @@ import {
   verifyOfflineAuthorizationForSync,
   type OfflineAuthorization,
 } from "@/lib/offline-auth";
-import { resolvePayeeRefInTx, transferInTx, type TransferResult } from "@/lib/payments";
-import { userWallet } from "@/lib/wallets";
+import {
+  PaymentError,
+  resolvePayeeRefInTx,
+  transferInTx,
+  type TransferResult,
+} from "@/lib/payments";
+import { governmentWallet, lockWallets, userWallet } from "@/lib/wallets";
 import { runIdempotent } from "@/lib/idempotency";
 import { syncOfflinePaymentSchema } from "@/lib/validators";
 import {
@@ -76,6 +82,19 @@ export async function issueOfflineAuthorizationAction(): Promise<
     };
   }
 
+  if (!canUserTransact(ctx.user)) {
+    return {
+      ok: false,
+      error: "Only verified active members may use offline payments.",
+    };
+  }
+
+  try {
+    await assertFeatureEnabled("citizen_transfers", "Citizen Transfers");
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+
   try {
     const authorization = await issueOfflineAuthorization(ctx.user.id);
     return { ok: true, data: authorization };
@@ -123,6 +142,19 @@ export async function syncOfflinePaymentAction(
     };
   }
 
+  if (!canUserTransact(user)) {
+    return {
+      ok: false,
+      error: "Only verified active members may sync offline payments.",
+    };
+  }
+
+  try {
+    await assertFeatureEnabled("citizen_transfers", "Citizen Transfers");
+  } catch (err: unknown) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+
   const rl = consumeRateLimit(financialKey("offline-sync", userWallet(user.id)), FINANCIAL_RULE);
   if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
 
@@ -159,19 +191,35 @@ export async function syncOfflinePaymentAction(
         amount,
       },
       perform: async (tx) => {
-        // The allowance spend and the real transfer share this ONE
-        // transaction: either both commit or neither does (see the module
-        // comment on `consumeOfflineAllowance`).
+        const [gov] = await tx
+          .select({
+            id: government.id,
+            offlineTransactionsEnabled: government.offlineTransactionsEnabled,
+          })
+          .from(government)
+          .limit(1);
+        if (!gov) {
+          throw new OfflineAuthError("Platform treasury singleton not found.");
+        }
+        if (!gov.offlineTransactionsEnabled) {
+          throw new OfflineAuthError("Offline transactions are currently disabled by the Government.");
+        }
+
+        const from = userWallet(user.id);
+        const to = await resolvePayeeRefInTx(tx, { username: recipient });
+
+        // Lock wallets in canonical order BEFORE consumeOfflineAllowance to prevent
+        // AB-BA deadlocks between `users` and `government` rows.
+        await lockWallets(tx, [from, to, governmentWallet(gov.id)]);
+
         await consumeOfflineAllowance(tx, {
           tokenId: verified.tokenId,
           userId: user.id,
           amount,
         });
 
-        const to = await resolvePayeeRefInTx(tx, { username: recipient });
-
         const result = await transferInTx(tx, {
-          from: userWallet(user.id),
+          from,
           to,
           amount,
           reason: parsed.data.note || "Offline payment (synced)",
@@ -221,7 +269,7 @@ export async function syncOfflinePaymentAction(
     };
   } catch (e) {
     if (e instanceof OfflineAuthError) return { ok: false, error: e.message };
-    if (e instanceof Error) return { ok: false, error: e.message };
+    if (e instanceof PaymentError) return { ok: false, error: e.message };
     return { ok: false, error: "This offline payment could not be synced." };
   }
 }

@@ -1,14 +1,8 @@
 import "server-only";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
 import { supportRequests } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import crypto from "crypto";
-
-const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
-
-function getWeb3FormsAccessKey(): string {
-  return (process.env.WEB3FORMS_ACCESS_KEY ?? "").trim();
-}
 
 export interface CreateSupportRequestInput {
   userId?: string | null;
@@ -37,6 +31,9 @@ export async function submitSupportRequest(input: CreateSupportRequestInput): Pr
   ticketNumber: string;
   delivered: boolean;
   message: string;
+  web3Subject: string;
+  web3FromName: string;
+  web3Message: string;
 }> {
   // 1. Anti-spam honeypot detection
   if (input.botcheck && input.botcheck.trim().length > 0) {
@@ -45,12 +42,16 @@ export async function submitSupportRequest(input: CreateSupportRequestInput): Pr
       ticketNumber: generateSupportTicketNumber(),
       delivered: true,
       message: "Your support request has been received.",
+      web3Subject: "",
+      web3FromName: "",
+      web3Message: "",
     };
   }
 
   await ensureV5SchemaMigrated();
   const ticketNumber = generateSupportTicketNumber();
   const severity = input.severity ?? "NORMAL";
+  const normalizedEmail = input.email.trim().toLowerCase();
 
   // 2. Insert into Neon outbox first (guarantees zero message loss)
   await db
@@ -59,7 +60,7 @@ export async function submitSupportRequest(input: CreateSupportRequestInput): Pr
       ticketNumber,
       userId: input.userId ?? null,
       username: input.username ?? null,
-      email: input.email.trim().toLowerCase(),
+      email: normalizedEmail,
       category: input.category,
       severity,
       subject: input.subject.trim(),
@@ -75,27 +76,12 @@ export async function submitSupportRequest(input: CreateSupportRequestInput): Pr
     })
     .returning();
 
-  // 3. Dispatch to Web3Forms API
-  let delivered = false;
-  let web3formsMessageId: string | null = null;
-  let deliveryError: string | null = null;
-
-  try {
-    const accessKey = getWeb3FormsAccessKey();
-    if (!accessKey) {
-      throw new Error("WEB3FORMS_ACCESS_KEY is not configured.");
-    }
-
-    const payload = {
-      access_key: accessKey,
-      subject: `[Aeros Pay Support] [${input.category}] [${severity}] ${input.subject}`,
-      from_name: input.username ? `${input.username} (Aeros Citizen)` : "Aeros Pay Citizen",
-      email: input.email.trim().toLowerCase(),
-      reply_to: input.email.trim().toLowerCase(),
-      message: `
+  const web3Subject = `[Aeros Pay Support] [${input.category}] [${severity}] ${input.subject}`;
+  const web3FromName = input.username ? `${input.username} (Aeros Citizen)` : "Aeros Pay Citizen";
+  const web3Message = `
 TICKET NUMBER: ${ticketNumber}
 USER: ${input.username ?? "Unauthenticated"} (ID: ${input.userId ?? "N/A"})
-VERIFIED EMAIL: ${input.email}
+VERIFIED EMAIL: ${normalizedEmail}
 CATEGORY: ${input.category}
 SEVERITY: ${severity}
 MODULE: ${input.relevantModule ?? "None specified"}
@@ -112,53 +98,41 @@ ${input.actualBehaviour ? `ACTUAL BEHAVIOUR:\n${input.actualBehaviour}\n` : ""}
 --------------------------------------------------
 System Timestamp: ${new Date().toISOString()}
 User Agent: ${input.userAgent ?? "Not supplied"}
-      `.trim(),
-    };
-
-    const res = await fetch(WEB3FORMS_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        "User-Agent": "AerosPay/6.1 (+https://aerospay.vercel.app)",
-      },
-      signal: AbortSignal.timeout(8000),
-      body: JSON.stringify(payload),
-    });
-
-    const resJson = await res.json().catch(() => null);
-
-    if (res.ok && resJson && resJson.success) {
-      delivered = true;
-      web3formsMessageId = resJson.message ?? "OK";
-    } else {
-      deliveryError = resJson?.message || `HTTP ${res.status}: ${res.statusText}`;
-      console.warn(`[support-web3forms] Web3Forms delivery failed (${deliveryError}); ticket ${ticketNumber} stored locally.`);
-    }
-  } catch (err: unknown) {
-    deliveryError = err instanceof Error ? err.message : "Network fetch failed";
-    console.error("[support-web3forms] Error dispatching to Web3Forms:", err);
-  }
-
-  // 4. Update status in Neon
-  await db
-    .update(supportRequests)
-    .set({
-      deliveryStatus: delivered ? "DELIVERED" : "STORED_LOCALLY",
-      web3formsMessageId,
-      deliveryError,
-      retryCount: delivered ? 0 : 1,
-    })
-    .where(eq(supportRequests.ticketNumber, ticketNumber))
-    .catch((dbErr) => {
-      console.warn("[support] Error updating delivery status in db:", dbErr);
-    });
+  `.trim();
 
   return {
     ticketNumber,
-    delivered,
-    message: delivered
-      ? `Support ticket ${ticketNumber} submitted successfully. Our team will review and reply via ${input.email}.`
-      : `Support ticket ${ticketNumber} has been logged in our internal system. We will contact you via ${input.email}.`,
+    delivered: false,
+    message: `Support ticket ${ticketNumber} has been logged in our internal system.`,
+    web3Subject,
+    web3FromName,
+    web3Message,
   };
+}
+
+export async function updateSupportRequestDelivery(params: {
+  ticketNumber: string;
+  delivered: boolean;
+  messageId?: string | null;
+  error?: string | null;
+}): Promise<void> {
+  await ensureV5SchemaMigrated();
+  await db
+    .update(supportRequests)
+    .set({
+      deliveryStatus: params.delivered ? "DELIVERED" : "STORED_LOCALLY",
+      web3formsMessageId: params.messageId ?? null,
+      deliveryError: params.delivered ? null : (params.error ?? "Client dispatch failed"),
+      retryCount: params.delivered ? 0 : 1,
+    })
+    .where(eq(supportRequests.ticketNumber, params.ticketNumber));
+}
+
+export async function listSupportRequests(limit = 50) {
+  await ensureV5SchemaMigrated();
+  return db
+    .select()
+    .from(supportRequests)
+    .orderBy(desc(supportRequests.createdAt))
+    .limit(limit);
 }

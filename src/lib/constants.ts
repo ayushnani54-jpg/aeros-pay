@@ -41,7 +41,8 @@ export const MIN_ISSUANCE_AMOUNT = 1;
  * drizzle/0004_configurable_policy.sql) and is kept here for reference. */
 export const ISSUANCE_COOLDOWN_DAYS = 1;
 
-export const REGISTRATION_CODE_LENGTH = 6;
+export const REGISTRATION_CODE_LENGTH = 8;
+export const REGISTRATION_CODE_EXPIRY_DAYS = 7;
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 24;

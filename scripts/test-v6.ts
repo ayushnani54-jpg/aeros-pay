@@ -507,7 +507,7 @@ async function runV6VerificationSuite() {
   // 11b. Dual-mode activation schema (with and without optional username)
   const appBasedActivation = v6CompleteApplicationSchema.safeParse({
     email: "citizen@gmail.com",
-    code: "123456",
+    code: "12345678",
     password: "StrongPassword123",
     username: "",
   });
@@ -516,7 +516,7 @@ async function runV6VerificationSuite() {
 
   const directCodeActivation = v6CompleteApplicationSchema.safeParse({
     email: "direct@gmail.com",
-    code: "654321",
+    code: "87654321",
     password: "StrongPassword123",
     username: "Direct_User",
   });
@@ -525,7 +525,7 @@ async function runV6VerificationSuite() {
 
   const badDirectUsername = v6CompleteApplicationSchema.safeParse({
     email: "direct@gmail.com",
-    code: "654321",
+    code: "87654321",
     password: "StrongPassword123",
     username: "ab",
   });
@@ -536,12 +536,12 @@ async function runV6VerificationSuite() {
   });
   assert.ok(validDismiss.success, "dismissPendingApplicationSchema must accept valid UUID");
 
-  // 11c. Source-level regression checks for confirmed V6.1 root causes
+  // 11c. Source-level regression checks for confirmed V6.1/V6.2 root causes
   const authActionContent = fs.readFileSync(path.join(__dirname, "../src/actions/auth.ts"), "utf-8");
-  assert.ok(authActionContent.includes("reply_to: normalizedEmail"), "submitAccountApplicationAction must use reply_to");
-  assert.ok(!authActionContent.includes("to_email:"), "submitAccountApplicationAction must not send invalid to_email field to Web3Forms");
-  assert.ok(authActionContent.includes('"User-Agent"'), "submitAccountApplicationAction must send User-Agent header to Web3Forms");
-  assert.ok(authActionContent.includes("V6_1_DIRECT_CODE"), "completeApplicationActivationAction must support direct 6-digit code activation");
+  const web3ClientContent = fs.readFileSync(path.join(__dirname, "../src/lib/web3forms-client.ts"), "utf-8");
+  assert.ok(web3ClientContent.includes("replyto: payload.email"), "web3forms-client must use replyto field");
+  assert.ok(!web3ClientContent.includes("to_email:"), "web3forms-client must not send invalid to_email field");
+  assert.ok(authActionContent.includes("V6_1_DIRECT_CODE"), "completeApplicationActivationAction must support direct 8-digit code activation");
   assert.ok(authActionContent.includes('redirectTo: "/dashboard"'), "completeApplicationActivationAction must return redirectTo payload");
 
   const registerFormContent = fs.readFileSync(path.join(__dirname, "../src/components/forms/register-form.tsx"), "utf-8");

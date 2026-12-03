@@ -528,8 +528,11 @@ export const government = pgTable("government", {
 
 export const registrationCodes = pgTable("registration_codes", {
   id: uuid("id").primaryKey().defaultRandom(),
-  code: varchar("code", { length: 6 }).notNull().unique(),
+  code: varchar("code", { length: 8 }).notNull().unique(),
   status: codeStatusEnum("status").notNull().default("UNUSED"),
+  recipientEmail: varchar("recipient_email", { length: 255 }),
+  pendingApplicationId: uuid("pending_application_id"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -537,7 +540,7 @@ export const registrationCodes = pgTable("registration_codes", {
   usedByUserId: uuid("used_by_user_id"),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 }, (t) => ([
-  check("registration_code_format", sql`${t.code} ~ '^[0-9]{4,6}$'`),
+  check("registration_code_format", sql`${t.code} ~ '^[0-9]{4,8}$'`),
 ]));
 
 export const pendingApplications = pgTable("pending_applications", {

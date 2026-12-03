@@ -1,28 +1,63 @@
 "use client";
 
 import { useState } from "react";
-import { submitSupportAction } from "@/actions/support";
+import { markSupportDeliveryAction, submitSupportAction } from "@/actions/support";
+import { submitToWeb3FormsClient } from "@/lib/web3forms-client";
 
-export function SupportForm(props: { defaultEmail?: string; username?: string }) {
+export function SupportForm(props: {
+  defaultEmail?: string;
+  username?: string;
+  web3FormsKey?: string;
+}) {
   const defaultEmail = props.defaultEmail || "";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successTicket, setSuccessTicket] = useState<string | null>(null);
+  const [emailDelivered, setEmailDelivered] = useState<boolean | null>(null);
   const [category, setCategory] = useState<string>("BUG_REPORT");
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (pending) return;
+
     setPending(true);
     setError(null);
+    setEmailDelivered(null);
 
-    const formData = new FormData(e.currentTarget);
-    const res = await submitSupportAction(null, formData);
+    try {
+      const formData = new FormData(e.currentTarget);
+      const email = String(formData.get("email") || defaultEmail).trim().toLowerCase();
+      const res = await submitSupportAction(null, formData);
 
-    setPending(false);
-    if (!res.ok) {
-      setError(res.error);
-    } else {
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+
+      let delivered = false;
+      if (res.data.web3Message && props.web3FormsKey) {
+        const wf = await submitToWeb3FormsClient({
+          accessKey: props.web3FormsKey,
+          subject: res.data.web3Subject,
+          fromName: res.data.web3FromName,
+          email,
+          message: res.data.web3Message,
+        });
+        delivered = wf.delivered;
+        await markSupportDeliveryAction({
+          ticketNumber: res.data.ticketNumber,
+          delivered: wf.delivered,
+          messageId: wf.messageId,
+          error: wf.error,
+        });
+      }
+
+      setEmailDelivered(delivered);
       setSuccessTicket(res.data.ticketNumber);
+    } catch {
+      setError("Unable to submit your support request right now. Please try again.");
+    } finally {
+      setPending(false);
     }
   };
 
@@ -40,7 +75,9 @@ export function SupportForm(props: { defaultEmail?: string; username?: string })
           {successTicket}
         </div>
         <p className="text-xs text-muted">
-          Our team will review your report and respond via your verified email address.
+          {emailDelivered
+            ? "Email notification dispatched to the Government support desk. Our team will review your report and reply via email."
+            : "Your ticket is saved in the Government Support Desk queue for review."}
         </p>
         <button
           type="button"
@@ -55,9 +92,9 @@ export function SupportForm(props: { defaultEmail?: string; username?: string })
 
   return (
     <form onSubmit={handleSubmit} className="card p-6 space-y-5">
-      {/* Honeypot field (hidden from humans) */}
+      {/* Honeypot field (checkbox prevents browser autofill false positives) */}
       <input
-        type="text"
+        type="checkbox"
         name="botcheck"
         className="hidden"
         style={{ display: "none" }}

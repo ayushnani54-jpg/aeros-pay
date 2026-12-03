@@ -143,7 +143,11 @@ export async function lockWallets(
   const unique = new Map<string, WalletRef>();
   for (const ref of refs) unique.set(lockKey(ref), ref);
 
-  const ordered = [...unique.values()].sort((a, b) => lockKey(a).localeCompare(lockKey(b)));
+  const ordered = [...unique.values()].sort((a, b) => {
+    const ka = lockKey(a);
+    const kb = lockKey(b);
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
 
   const result = new Map<string, LockedWallet>();
   for (const ref of ordered) {

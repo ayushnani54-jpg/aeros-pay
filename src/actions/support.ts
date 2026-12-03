@@ -16,7 +16,11 @@ import {
   supportStatusSchema,
   supportRequestSchema,
 } from "@/lib/validators";
-import { submitSupportRequest } from "@/lib/support-web3forms";
+import {
+  submitSupportRequest,
+  updateSupportRequestDelivery,
+} from "@/lib/support-web3forms";
+import { consumeRateLimit, rateLimitMessage } from "@/lib/ratelimit";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "./auth";
 import { headers } from "next/headers";
@@ -45,6 +49,9 @@ export async function sendSupportMessageAction(
   } catch {
     return { ok: false, error: "You must be logged in." };
   }
+
+  const rl = consumeRateLimit(`support-msg:${user.id}`, { limit: 15, windowMs: 10 * 60_000 });
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
 
   const parsed = supportMessageSchema.safeParse({ body: formData.get("body") });
   if (!parsed.success) {
@@ -137,6 +144,7 @@ export async function setSupportStatusAction(
   await setThreadStatus(parsed.data.threadId, parsed.data.status);
   revalidatePath("/gov/support");
   revalidatePath(`/gov/support/${parsed.data.threadId}`);
+  revalidatePath("/contact-government");
   return { ok: true, data: undefined };
 }
 
@@ -163,13 +171,28 @@ export async function markSupportReadByGovernmentAction(
 // ---------------------------------------------------------------------------
 
 export async function submitSupportAction(
-  _prev: ActionResult<{ ticketNumber: string }> | null,
+  _prev: ActionResult<{
+    ticketNumber: string;
+    web3Subject: string;
+    web3FromName: string;
+    web3Message: string;
+  }> | null,
   formData: FormData,
-): Promise<ActionResult<{ ticketNumber: string }>> {
+): Promise<
+  ActionResult<{
+    ticketNumber: string;
+    web3Subject: string;
+    web3FromName: string;
+    web3Message: string;
+  }>
+> {
   const user = await getCurrentUser();
   const headerList = await headers();
   const userAgent = headerList.get("user-agent") || null;
   const ipAddress = headerList.get("x-forwarded-for") || headerList.get("x-real-ip") || null;
+
+  const rl = consumeRateLimit(`support-desk:${ipAddress ?? "unknown"}`, { limit: 8, windowMs: 15 * 60_000 });
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
 
   // If logged in, preferred email is authEmail or publicContactEmail if supplied
   const emailInput = formData.get("email") || user?.authEmail || user?.publicContactEmail || "";
@@ -209,9 +232,15 @@ export async function submitSupportAction(
       botcheck: parsed.data.botcheck ?? null,
     });
 
+    revalidatePath("/gov/support");
     return {
       ok: true,
-      data: { ticketNumber: result.ticketNumber },
+      data: {
+        ticketNumber: result.ticketNumber,
+        web3Subject: result.web3Subject,
+        web3FromName: result.web3FromName,
+        web3Message: result.web3Message,
+      },
       message: result.message,
     };
   } catch (err: unknown) {
@@ -220,4 +249,17 @@ export async function submitSupportAction(
       error: err instanceof Error ? err.message : "Failed to submit support request.",
     };
   }
+}
+
+export async function markSupportDeliveryAction(params: {
+  ticketNumber: string;
+  delivered: boolean;
+  messageId?: string | null;
+  error?: string | null;
+}): Promise<void> {
+  if (!params.ticketNumber || !params.ticketNumber.startsWith("SUP-")) return;
+  await updateSupportRequestDelivery(params).catch((err) => {
+    console.warn("[support] Failed to update delivery status:", err);
+  });
+  revalidatePath("/gov/support");
 }

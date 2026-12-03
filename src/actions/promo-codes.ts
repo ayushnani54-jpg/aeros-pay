@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireGovernment, requireUser } from "@/lib/auth";
+import { requireActiveMember, requireGovernment } from "@/lib/auth";
+import { consumeRateLimit, rateLimitMessage } from "@/lib/ratelimit";
 import {
   createPromoCode,
   PromoCodeError,
@@ -14,13 +15,25 @@ export async function createPromoCodeAction(
   _prev: ActionResult<{ code: string; rewardAmount: number; maxUses: number }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ code: string; rewardAmount: number; maxUses: number }>> {
-  const gov = await requireGovernment();
+  let gov;
+  try {
+    gov = await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
 
   const rawCode = (formData.get("code") as string | null)?.trim() || undefined;
   const rewardRaw = Number(formData.get("rewardAmount"));
   const maxUsesRaw = Number(formData.get("maxUses") || 1);
   const note = (formData.get("note") as string | null)?.trim() || undefined;
   const expiresAtRaw = (formData.get("expiresAt") as string | null)?.trim() || "";
+
+  if (!Number.isSafeInteger(rewardRaw) || rewardRaw < 1 || rewardRaw > 2_147_483_647) {
+    return { ok: false, error: "Reward amount must be a whole integer between 1 and 2,147,483,647." };
+  }
+  if (!Number.isSafeInteger(maxUsesRaw) || maxUsesRaw < 1 || maxUsesRaw > 1_000_000) {
+    return { ok: false, error: "Max uses must be a whole integer between 1 and 1,000,000." };
+  }
 
   let expiresAt: Date | null = null;
   if (expiresAtRaw) {
@@ -64,7 +77,12 @@ export async function togglePromoCodeStatusAction(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const gov = await requireGovernment();
+  let gov;
+  try {
+    gov = await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
 
   const promoCodeId = (formData.get("promoCodeId") as string | null)?.trim();
   const isActive = formData.get("isActive") === "true";
@@ -96,7 +114,19 @@ export async function redeemPromoCodeAction(
   _prev: ActionResult<{ code: string; rewardAmount: number; txRef: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ code: string; rewardAmount: number; txRef: string }>> {
-  const user = await requireUser();
+  let user;
+  try {
+    user = await requireActiveMember();
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Active member authorization required.",
+    };
+  }
+
+  const rl = consumeRateLimit(`promo-redeem:${user.id}`, { limit: 10, windowMs: 15 * 60_000 });
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
+
   const rawCode = (formData.get("code") as string | null) ?? "";
 
   try {
@@ -108,6 +138,8 @@ export async function redeemPromoCodeAction(
     revalidatePath("/dashboard");
     revalidatePath("/transactions");
     revalidatePath("/notifications");
+    revalidatePath("/gov");
+    revalidatePath("/gov/treasury");
     revalidatePath("/gov/control-room");
 
     return {

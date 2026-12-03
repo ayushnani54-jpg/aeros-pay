@@ -1,7 +1,7 @@
 import "server-only";
 import { db } from "@/db/client";
 import { supportMessages, supportThreads, users } from "@/db/schema";
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { notifyUser } from "./notify";
 import { isUniqueViolation } from "./db-errors";
 import type { SupportMessage, SupportThread } from "@/db/schema";
@@ -146,12 +146,13 @@ export async function markThreadReadByGovernment(threadId: string): Promise<void
 }
 
 export async function getMessagesForThread(threadId: string, limit = 200) {
-  return db
+  const rows = await db
     .select()
     .from(supportMessages)
     .where(eq(supportMessages.threadId, threadId))
-    .orderBy(asc(supportMessages.createdAt))
+    .orderBy(desc(supportMessages.createdAt))
     .limit(limit);
+  return rows.reverse();
 }
 
 /** Government support inbox, most recently active first. */

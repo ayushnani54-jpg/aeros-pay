@@ -241,22 +241,26 @@ export async function runIdempotent<T>(params: {
     throw new IdempotencyError("Could not claim this idempotency key. Please try again.");
   }
 
-  // --- we own the key: perform the action in one ordinary transaction ------
+  // --- we own the key: perform the action and finalize SUCCEEDED in ONE transaction ---
   const claimed = record;
   try {
-    const outcome = await db.transaction((tx) => params.perform(tx));
+    const outcome = await db.transaction(async (tx) => {
+      const res = await params.perform(tx);
 
-    await db
-      .update(idempotencyKeys)
-      .set({
-        status: "SUCCEEDED",
-        resultTxRef: outcome.txRef ?? null,
-        resultEntityType: outcome.entityType ?? null,
-        resultEntityId: outcome.entityId ?? null,
-        errorMessage: null,
-        completedAt: new Date(),
-      })
-      .where(eq(idempotencyKeys.id, claimed.id));
+      await tx
+        .update(idempotencyKeys)
+        .set({
+          status: "SUCCEEDED",
+          resultTxRef: res.txRef ?? null,
+          resultEntityType: res.entityType ?? null,
+          resultEntityId: res.entityId ?? null,
+          errorMessage: null,
+          completedAt: new Date(),
+        })
+        .where(eq(idempotencyKeys.id, claimed.id));
+
+      return res;
+    });
 
     return {
       value: outcome.value,

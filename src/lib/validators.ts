@@ -98,8 +98,13 @@ export const displayNameSchema = z
 export const registrationCodeSchema = z
   .string()
   .trim()
-  .length(REGISTRATION_CODE_LENGTH, `Registration code must be exactly ${REGISTRATION_CODE_LENGTH} digits.`)
-  .regex(/^[0-9]+$/, "Registration code must be numeric.");
+  .transform((v) => v.replace(/[\s-]+/g, ""))
+  .pipe(
+    z
+      .string()
+      .length(REGISTRATION_CODE_LENGTH, `Registration code must be exactly ${REGISTRATION_CODE_LENGTH} digits.`)
+      .regex(/^[0-9]+$/, "Registration code must be numeric."),
+  );
 
 export const registerSchema = z.object({
   username: usernameSchema,
@@ -227,15 +232,26 @@ export const sendAerosSchema = z.object({
 });
 
 /** V2 pay form: recipient may be a user, a company, or the Government. */
-export const paySchema = z.object({
-  recipientUsername: z.string().trim().min(1, "Recipient is required."),
-  amount: z.coerce
-    .number()
-    .int("Amount must be a whole number.")
-    .positive("Amount must be greater than zero."),
-  note: z.string().trim().max(200).optional().or(z.literal("")),
-  toGovernment: z.coerce.boolean().optional(),
-});
+export const paySchema = z
+  .object({
+    recipientUsername: z.string().trim(),
+    amount: z.coerce
+      .number()
+      .int("Amount must be a whole number.")
+      .positive("Amount must be greater than zero.")
+      .max(2_147_483_647, "Amount exceeds maximum allowed limit."),
+    note: z.string().trim().max(200).optional().or(z.literal("")),
+    toGovernment: z.coerce.boolean().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.toGovernment && data.recipientUsername.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["recipientUsername"],
+        message: "Recipient is required.",
+      });
+    }
+  });
 
 export const updateDisplayNameSchema = z.object({
   displayName: displayNameSchema,

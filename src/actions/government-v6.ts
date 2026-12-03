@@ -14,7 +14,12 @@ export async function togglePlatformFeatureFlagAction(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const gov = await requireGovernment();
+  let gov;
+  try {
+    gov = await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
   const featureId = (formData.get("featureId") as string)?.trim();
   const enabledStr = formData.get("enabled");
   const enabled = enabledStr === "true" || enabledStr === "on";
@@ -44,7 +49,12 @@ export async function generateCitizenActivationCodeAction(
   _prev: ActionResult<{ code: string; username: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ code: string; username: string }>> {
-  const gov = await requireGovernment();
+  let gov;
+  try {
+    gov = await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
   const identifier = (formData.get("username") as string)?.trim().toLowerCase();
   const notes = (formData.get("adminNotes") as string)?.trim() || undefined;
 
@@ -88,7 +98,12 @@ export async function updateGovernmentPublicContentAction(
   _prev: ActionResult | null,
   formData: FormData,
 ): Promise<ActionResult> {
-  const gov = await requireGovernment();
+  let gov;
+  try {
+    gov = await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
   const key = (formData.get("key") as string)?.trim();
   const value = (formData.get("value") as string)?.trim();
 

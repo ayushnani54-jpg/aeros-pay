@@ -52,10 +52,24 @@ export function PayForm({
   const [busy, startLookup] = useTransition();
 
   const [state, formAction, pending] = useActionState(payAction, null);
+  const [dismissedTxRef, setDismissedTxRef] = useState<string | null>(null);
+  const [attemptKey, setAttemptKey] = useState<string>(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random()}`,
+  );
 
-  const parsedAmount = typeof amount === "number" ? amount : 0;
+  const parsedAmount = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
 
   function reset() {
+    if (state?.ok) {
+      setDismissedTxRef(state.data.txRef);
+    }
+    setAttemptKey(
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random()}`,
+    );
     setStep("find");
     setRecipient("");
     setAmount("");
@@ -103,7 +117,7 @@ export function PayForm({
   }
 
   // --- receipt (server-confirmed only) --------------------------------------
-  if (state?.ok) {
+  if (state?.ok && state.data.txRef !== dismissedTxRef) {
     return (
       <div className="card p-6 text-center" data-testid="payment-receipt">
         {/* Inside the `state.ok` branch, so the server has already returned a
@@ -146,6 +160,7 @@ export function PayForm({
         <input type="hidden" name="amount" value={parsedAmount} />
         <input type="hidden" name="note" value={note} />
         <input type="hidden" name="toGovernment" value={toGovernment ? "1" : "0"} />
+        <input type="hidden" name="idempotencyKey" value={attemptKey} />
 
         <p className="text-sm text-muted">Confirm payment</p>
         <p className="text-lg font-medium">

@@ -479,10 +479,13 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `UPDATE "government_public_content" SET "value" = 'aerospayofficial@gmail.com' WHERE "key" = 'support_email' AND "value" IN ('aerospay.official@gmail.com', 'support@aerospay.com')`,
   `INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order") VALUES ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2) ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
 
-  // --- V6.1: 6-digit codes, pending_applications (7-day TTL), marketplace images & expiry ---
-  `ALTER TABLE "registration_codes" ALTER COLUMN "code" TYPE varchar(6)`,
+  // --- V6.2: Unified 8-digit registration codes + bound application metadata ---
+  `ALTER TABLE "registration_codes" ALTER COLUMN "code" TYPE varchar(8)`,
   `ALTER TABLE "registration_codes" DROP CONSTRAINT IF EXISTS "registration_code_format"`,
-  `ALTER TABLE "registration_codes" ADD CONSTRAINT "registration_code_format" CHECK ("code" ~ '^[0-9]{4,6}$')`,
+  `ALTER TABLE "registration_codes" ADD CONSTRAINT "registration_code_format" CHECK ("code" ~ '^[0-9]{4,8}$')`,
+  `ALTER TABLE "registration_codes" ADD COLUMN IF NOT EXISTS "recipient_email" varchar(255)`,
+  `ALTER TABLE "registration_codes" ADD COLUMN IF NOT EXISTS "pending_application_id" uuid`,
+  `ALTER TABLE "registration_codes" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone`,
   `CREATE TABLE IF NOT EXISTS "pending_applications" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "email" varchar(255) NOT NULL UNIQUE,
@@ -522,7 +525,7 @@ async function runV5AutoMigrationInternal(): Promise<void> {
           (table_name = 'users' AND column_name = 'max_leverage')
           OR (table_name = 'users' AND column_name = 'auth_email')
           OR (table_name = 'government' AND column_name = 'access_path_code')
-          OR (table_name = 'registration_codes' AND column_name = 'code' AND COALESCE(character_maximum_length, 0) >= 6)
+          OR (table_name = 'registration_codes' AND column_name = 'code' AND COALESCE(character_maximum_length, 0) >= 8)
         )
     `);
     const tblCheck = await client.query<{ cnt: string }>(`

@@ -150,7 +150,11 @@ async function gov() {
 // Registration codes
 // ---------------------------------------------------------------------------
 
-export async function generateCodeAction(): Promise<ActionResult<{ code: string }>> {
+export async function generateCodeAction(options?: {
+  applicationId?: string;
+  applicantEmail?: string;
+  applicantUsername?: string;
+}): Promise<ActionResult<{ code: string }>> {
   let g;
   try {
     g = await gov();
@@ -159,7 +163,30 @@ export async function generateCodeAction(): Promise<ActionResult<{ code: string 
   }
 
   try {
-    const code = await generateRegistrationCode();
+    const normalizedEmail = options?.applicantEmail?.trim().toLowerCase() || null;
+    let applicationId = options?.applicationId?.trim() || null;
+
+    if (!applicationId && normalizedEmail) {
+      const [appRow] = await db
+        .select({ id: pendingApplications.id })
+        .from(pendingApplications)
+        .where(eq(pendingApplications.email, normalizedEmail))
+        .limit(1);
+      if (appRow) applicationId = appRow.id;
+    }
+
+    const code = await generateRegistrationCode({
+      recipientEmail: normalizedEmail,
+      pendingApplicationId: applicationId,
+    });
+
+    if (applicationId) {
+      await db
+        .update(pendingApplications)
+        .set({ status: "CODE_ISSUED" })
+        .where(eq(pendingApplications.id, applicationId));
+    }
+
     await recordAudit(db, {
       action: "REGISTRATION_CODE_GENERATED",
       actorType: "GOVERNMENT",
@@ -167,7 +194,11 @@ export async function generateCodeAction(): Promise<ActionResult<{ code: string 
       actorLabel: g.username,
       targetType: "REGISTRATION_CODE",
       newValue: code,
-      metadata: { code },
+      metadata: {
+        code,
+        recipientEmail: normalizedEmail,
+        applicationId,
+      },
     });
     revalidatePath("/gov/codes");
     return { ok: true, data: { code } };
@@ -190,24 +221,31 @@ export async function revokeCodeAction(
   const parsed = revokeCodeSchema.safeParse({ codeId: formData.get("codeId") });
   if (!parsed.success) return { ok: false, error: "Invalid request." };
 
-  const [code] = await db
-    .select()
-    .from(registrationCodes)
-    .where(eq(registrationCodes.id, parsed.data.codeId))
-    .limit(1);
+  const updated = await db
+    .update(registrationCodes)
+    .set({ status: "REVOKED", revokedAt: new Date() })
+    .where(
+      and(
+        eq(registrationCodes.id, parsed.data.codeId),
+        eq(registrationCodes.status, "UNUSED"),
+      ),
+    )
+    .returning();
 
-  if (!code) return { ok: false, error: "Registration code not found." };
-  if (code.status === "USED") {
-    return { ok: false, error: "This registration code has already been used." };
-  }
-  if (code.status === "REVOKED") {
+  if (updated.length === 0) {
+    const [existing] = await db
+      .select({ status: registrationCodes.status })
+      .from(registrationCodes)
+      .where(eq(registrationCodes.id, parsed.data.codeId))
+      .limit(1);
+    if (!existing) return { ok: false, error: "Registration code not found." };
+    if (existing.status === "USED") {
+      return { ok: false, error: "This registration code has already been used." };
+    }
     return { ok: false, error: "This registration code has already been revoked." };
   }
 
-  await db
-    .update(registrationCodes)
-    .set({ status: "REVOKED", revokedAt: new Date() })
-    .where(eq(registrationCodes.id, code.id));
+  const code = updated[0];
 
   await recordAudit(db, {
     action: "REGISTRATION_CODE_REVOKED",

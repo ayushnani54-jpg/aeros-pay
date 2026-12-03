@@ -53,18 +53,23 @@ export async function getPlatformFeatureFlags(): Promise<PlatformFeatureFlag[]> 
   try {
     await ensureV5SchemaMigrated();
     const flags = await db.select().from(platformFeatureFlags);
-    if (!flags || flags.length === 0) {
-      return Object.entries(DEFAULT_FEATURE_FLAGS).map(([id, meta]) => ({
-        id,
-        enabled: meta.enabled,
-        displayName: meta.displayName,
-        description: meta.description,
-        reason: null,
-        updatedBy: "SYSTEM_DEFAULT",
-        updatedAt: new Date(),
-      }));
+    const byId = new Map(flags.map((f) => [f.id, f]));
+    const merged: PlatformFeatureFlag[] = Object.entries(DEFAULT_FEATURE_FLAGS).map(
+      ([id, meta]) =>
+        byId.get(id) ?? {
+          id,
+          enabled: meta.enabled,
+          displayName: meta.displayName,
+          description: meta.description,
+          reason: null,
+          updatedBy: "SYSTEM_DEFAULT",
+          updatedAt: new Date(),
+        },
+    );
+    for (const f of flags) {
+      if (!DEFAULT_FEATURE_FLAGS[f.id]) merged.push(f);
     }
-    return flags;
+    return merged;
   } catch (error) {
     console.warn("[feature-governance] Falling back to default flags due to query error:", error);
     return Object.entries(DEFAULT_FEATURE_FLAGS).map(([id, meta]) => ({

@@ -10,18 +10,18 @@ import {
 export function buildAccountCreationTemplate(code: string, username?: string): string {
   const greeting = username ? `Hi @${username},` : "Hello,";
   const stepTwo = username
-    ? "2. Enter your application email and the 6-digit code above"
-    : "2. Enter your email, desired username (if you haven't applied), and the 6-digit code above";
+    ? "2. Enter your application email and the 8-digit code above"
+    : "2. Enter your email, desired username (if you haven't applied), and the 8-digit code above";
 
   return `${greeting}
 
 Thanks for submitting an application for account creation on Aeros Pay!
 
-Here is your 6-digit code to create your account:
+Here is your 8-digit code to create your account:
 ${code}
 
 How to complete your registration:
-1. Open Aeros Pay -> Register -> "2. Enter 6-Digit Code"
+1. Open Aeros Pay -> Register -> "2. Enter 8-Digit Code"
 ${stepTwo}
 3. Create your password and enter Aeros Pay
 
@@ -83,7 +83,10 @@ export function GenerateCodeButton({
           if (pending) return;
           setPending(true);
           try {
-            const res = await generateCodeAction();
+            const res = await generateCodeAction({
+              applicantEmail,
+              applicantUsername,
+            });
             if (res.ok) {
               setResult({ ok: true, code: res.data.code });
             } else {
@@ -104,7 +107,7 @@ export function GenerateCodeButton({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                6-Digit Account Creation Code {applicantUsername ? `for @${applicantUsername}` : ""}
+                8-Digit Account Creation Code {applicantUsername ? `for @${applicantUsername}` : ""}
               </p>
               <p className="font-mono text-2xl font-bold tracking-widest text-foreground mt-0.5">
                 {result.code}

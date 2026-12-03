@@ -126,11 +126,11 @@ export async function dispatchVerificationEmail(opts: EmailDispatchOptions): Pro
   }
 
   // 3. Fallback: Log to server stdout
-  console.log(`[AEROS-EMAIL-DISPATCH-FALLBACK] Target: ${toEmail} | Code: ${code} (expires in 10m)`);
+  console.log(`[AEROS-EMAIL-DISPATCH-FALLBACK] Target: ${toEmail} | Channel: CONSOLE`);
   return {
     delivered: false,
     channel: "CONSOLE",
     detail: "No active email service configured (requires GMAIL_APP_PASSWORD or verified domain in RESEND).",
-    devCode: code,
+    devCode: process.env.NODE_ENV !== "production" ? code : undefined,
   };
 }

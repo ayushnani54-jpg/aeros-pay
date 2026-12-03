@@ -11,6 +11,7 @@ import {
   getBlockedEmailDomainReason,
   isBlockedEmailDomain,
 } from "@/lib/email-blocklist";
+import { submitToWeb3FormsClient } from "@/lib/web3forms-client";
 
 const REFERRAL_SOURCES = [
   "Instagram (@aerospay)",
@@ -31,7 +32,7 @@ function isNextRedirectError(err: unknown): boolean {
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm(props: { web3FormsKey?: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<"APPLY" | "ACTIVATE">("APPLY");
   const [appliedEmail, setAppliedEmail] = useState("");
@@ -69,17 +70,27 @@ export function RegisterForm() {
 
     try {
       const result = await submitAccountApplicationAction(null, formData);
-      setPending(false);
       if (!result.ok) {
+        setPending(false);
         setError(result.error);
       } else {
+        if (props.web3FormsKey && result.data.web3Message) {
+          await submitToWeb3FormsClient({
+            accessKey: props.web3FormsKey,
+            subject: result.data.web3Subject,
+            fromName: result.data.web3FromName,
+            email: result.data.email,
+            message: result.data.web3Message,
+          });
+        }
+        setPending(false);
         form.reset();
         setEmailInput("");
         setAppliedEmail(emailVal);
         setActivateEmail(emailVal);
         setSubmittedModal(
           result.message ??
-            "Application submitted! You will receive your 6-digit access code within 24 hours (up to 48 hours if busy).",
+            "Application submitted! You will receive your 8-digit access code within 24 hours (up to 48 hours if busy).",
         );
       }
     } catch {
@@ -165,7 +176,7 @@ export function RegisterForm() {
               : "text-muted hover:text-foreground"
           }`}
         >
-          2. Enter 6-Digit Code
+          2. Enter 8-Digit Code
         </button>
       </div>
 
@@ -180,9 +191,9 @@ export function RegisterForm() {
           </p>
           <p className="text-foreground leading-relaxed">{submittedModal}</p>
           <p className="text-muted">
-            Once you receive your <strong>6-digit access code</strong> at{" "}
+            Once you receive your <strong>8-digit access code</strong> at{" "}
             <span className="font-mono font-semibold text-foreground break-all">{appliedEmail}</span>, switch
-            to <strong>&ldquo;2. Enter 6-Digit Code&rdquo;</strong> to set your password and enter
+            to <strong>&ldquo;2. Enter 8-Digit Code&rdquo;</strong> to set your password and enter
             Aeros Pay.
           </p>
           <button
@@ -193,7 +204,7 @@ export function RegisterForm() {
             }}
             className="btn btn-primary text-xs px-3 py-1.5"
           >
-            I Have My 6-Digit Code
+            I Have My 8-Digit Code
           </button>
         </div>
       )}
@@ -211,7 +222,7 @@ export function RegisterForm() {
         >
           <div className="rounded-lg border border-border bg-background p-3 text-xs text-muted">
             Disposable/burner email providers are blocked. No password is sent over email—you set
-            your password after receiving your 6-digit access code.
+            your password after receiving your 8-digit access code.
           </div>
 
           <div>
@@ -401,19 +412,19 @@ export function RegisterForm() {
 
           <div>
             <label htmlFor="act-code" className="mb-1 block text-xs font-medium">
-              6-Digit Access Code <span className="text-danger">*</span>
+              8-Digit Access Code <span className="text-danger">*</span>
             </label>
             <input
               id="act-code"
               name="code"
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 8))}
               className="input font-mono text-center text-lg tracking-widest"
-              placeholder="123456"
+              placeholder="12345678"
               required
-              minLength={6}
-              maxLength={6}
-              pattern="[0-9]{6}"
+              minLength={8}
+              maxLength={12}
+              pattern="[0-9]{8}"
               inputMode="numeric"
               autoComplete="one-time-code"
             />

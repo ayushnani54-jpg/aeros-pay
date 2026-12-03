@@ -6,8 +6,13 @@ import {
   PaymentError,
   quotePayment,
   resolvePayee,
+  resolvePayeeRefInTx,
+  transferInTx,
   type ResolvedPayee,
+  type TransferResult,
 } from "@/lib/payments";
+import { runIdempotent } from "@/lib/idempotency";
+import { transactions } from "@/db/schema";
 import {
   changePasswordSchema,
   paymentQuoteSchema,
@@ -101,17 +106,79 @@ export async function payAction(
   }
 
   const recipient = parsed.data.recipientUsername.trim().toLowerCase().replace(/^@/, "");
+  const idempotencyKey = (formData.get("idempotencyKey") as string | null)?.trim() || "";
 
   try {
-    const result = await payByUsername({
-      from: ctx.wallet,
-      recipientUsername: recipient,
-      toGovernment: parsed.data.toGovernment,
-      amount: parsed.data.amount,
-      reason: parsed.data.note || null,
-    });
+    let result: TransferResult;
+    if (idempotencyKey) {
+      const outcome = await runIdempotent<TransferResult>({
+        key: idempotencyKey,
+        scope: "DIRECT_PAY",
+        actor: {
+          type: ctx.wallet.kind === "COMPANY" ? "COMPANY" : "USER",
+          id: ctx.wallet.id,
+        },
+        facts: {
+          fromKind: ctx.wallet.kind,
+          fromId: ctx.wallet.id,
+          recipient,
+          toGovernment: Boolean(parsed.data.toGovernment),
+          amount: parsed.data.amount,
+        },
+        perform: async (tx) => {
+          const to = await resolvePayeeRefInTx(tx, {
+            username: recipient,
+            toGovernment: parsed.data.toGovernment,
+          });
+          const txRes = await transferInTx(tx, {
+            from: ctx.wallet,
+            to,
+            amount: parsed.data.amount,
+            reason: parsed.data.note || null,
+          });
+          return {
+            value: txRes,
+            txRef: txRes.txRef,
+            entityType: "TRANSACTION",
+            entityId: null,
+          };
+        },
+        replay: async (record) => {
+          if (!record.resultTxRef) {
+            throw new PaymentError("Payment record could not be replayed.");
+          }
+          const [row] = await db
+            .select()
+            .from(transactions)
+            .where(eq(transactions.txRef, record.resultTxRef))
+            .limit(1);
+          if (!row) throw new PaymentError("Payment record could not be replayed.");
+          return {
+            txRef: row.txRef,
+            grossAmount: row.grossAmount,
+            taxAmount: row.taxAmount,
+            netAmount: row.netAmount,
+            taxRateBpApplied: row.taxRateBpApplied,
+            senderUsername: row.senderUsername,
+            senderLabel: row.senderUsername,
+            receiverUsername: row.receiverUsername,
+            receiverLabel: row.receiverUsername,
+          } as TransferResult;
+        },
+      });
+      result = outcome.value;
+    } else {
+      result = await payByUsername({
+        from: ctx.wallet,
+        recipientUsername: recipient,
+        toGovernment: parsed.data.toGovernment,
+        amount: parsed.data.amount,
+        reason: parsed.data.note || null,
+      });
+    }
 
     revalidatePath("/dashboard");
+    revalidatePath("/pay");
     revalidatePath("/transactions");
     revalidatePath("/my-company");
 

@@ -721,9 +721,23 @@ export async function v6UpdateProfilePrivacyAction(
  *    immediately reviewable in /gov/codes and the user is never locked out.
  */
 export async function submitAccountApplicationAction(
-  _prev: ActionResult<{ email: string; username: string; emailDispatched: boolean }> | null,
+  _prev: ActionResult<{
+    email: string;
+    username: string;
+    web3Subject: string;
+    web3FromName: string;
+    web3Message: string;
+  }> | null,
   formData: FormData,
-): Promise<ActionResult<{ email: string; username: string; emailDispatched: boolean }>> {
+): Promise<
+  ActionResult<{
+    email: string;
+    username: string;
+    web3Subject: string;
+    web3FromName: string;
+    web3Message: string;
+  }>
+> {
   if (MAINTENANCE_MODE) {
     return {
       ok: false,
@@ -830,78 +844,33 @@ export async function submitAccountApplicationAction(
     // Ensure /gov/codes immediately reflects the newly persisted pending application.
     revalidatePath("/gov/codes");
 
-    // Best-effort Web3Forms email notification (matches support-web3forms.ts contract).
-    // The application is already durably stored in Neon, so Web3Forms issues never lose
-    // the submission or lock out the applicant.
-    let emailDispatched = false;
-    const web3Key = (process.env.WEB3FORMS_ACCESS_KEY ?? "").trim();
-
-    if (!web3Key) {
-      console.warn(
-        "[submitAccountApplicationAction] WEB3FORMS_ACCESS_KEY is not configured; application saved in pending_applications for /gov/codes review.",
-      );
-    } else {
-      const formattedMessage = [
-        "NEW AEROS PAY CITIZEN ACCOUNT APPLICATION",
-        "--------------------------------------------------",
-        `Desired Username: @${username}`,
-        `Applicant Email: ${normalizedEmail}`,
-        `Phone / WhatsApp: ${parsed.data.phoneNumber || "Not provided"}`,
-        `Instagram Handle: ${parsed.data.instagramHandle || "Not provided"}`,
-        `What Led You Here: ${parsed.data.referralSource}`,
-        `Additional Details: ${parsed.data.referralDetail || "None"}`,
-        "--------------------------------------------------",
-        `Submitted At (UTC): ${submittedAt.toISOString()}`,
-        `Expires At (UTC): ${expiresAt.toISOString()}`,
-        `Admin Review Queue: /gov/codes`,
-        `Official Support Contact: ${OFFICIAL_SUPPORT_EMAIL}`,
-      ].join("\n");
-
-      try {
-        const wfRes = await fetch("https://api.web3forms.com/submit", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Accept: "application/json",
-            "User-Agent": "AerosPay/6.1 (+https://aerospay.vercel.app)",
-          },
-          signal: AbortSignal.timeout(8000),
-          body: JSON.stringify({
-            access_key: web3Key,
-            subject: `[Aeros Pay] New Citizen Application: @${username}`,
-            from_name: "Aeros Pay Onboarding",
-            email: normalizedEmail,
-            reply_to: normalizedEmail,
-            message: formattedMessage,
-          }),
-        });
-
-        const wfJson = await wfRes.json().catch(() => null);
-        if (wfRes.ok && wfJson?.success === true) {
-          emailDispatched = true;
-        } else {
-          const reason =
-            typeof wfJson?.message === "string"
-              ? wfJson.message
-              : `HTTP ${wfRes.status}`;
-          console.warn(
-            `[submitAccountApplicationAction] Web3Forms delivery fallback (${reason}); application remains queued in /gov/codes.`,
-          );
-        }
-      } catch (wfErr: unknown) {
-        const reason = wfErr instanceof Error ? wfErr.message : "Network error";
-        console.warn(
-          `[submitAccountApplicationAction] Web3Forms dispatch failed (${reason}); application remains queued in /gov/codes.`,
-        );
-      }
-    }
+    const formattedMessage = [
+      "NEW AEROS PAY CITIZEN ACCOUNT APPLICATION",
+      "--------------------------------------------------",
+      `Desired Username: @${username}`,
+      `Applicant Email: ${normalizedEmail}`,
+      `Phone / WhatsApp: ${parsed.data.phoneNumber || "Not provided"}`,
+      `Instagram Handle: ${parsed.data.instagramHandle || "Not provided"}`,
+      `What Led You Here: ${parsed.data.referralSource}`,
+      `Additional Details: ${parsed.data.referralDetail || "None"}`,
+      "--------------------------------------------------",
+      `Submitted At (UTC): ${submittedAt.toISOString()}`,
+      `Expires At (UTC): ${expiresAt.toISOString()}`,
+      `Admin Review Queue: /gov/codes`,
+      `Official Support Contact: ${OFFICIAL_SUPPORT_EMAIL}`,
+    ].join("\n");
 
     return {
       ok: true,
-      data: { email: normalizedEmail, username, emailDispatched },
-      message: emailDispatched
-        ? "Your account application has been submitted! You will receive your 6-digit access code via email within 24 hours (may extend up to 48 hours if the server is busy)."
-        : "Your account application has been saved for Government review! You will receive your 6-digit access code via email within 24 hours (may extend up to 48 hours if busy).",
+      data: {
+        email: normalizedEmail,
+        username,
+        web3Subject: `[Aeros Pay] New Citizen Application: @${username}`,
+        web3FromName: "Aeros Pay Onboarding",
+        web3Message: formattedMessage,
+      },
+      message:
+        "Your account application has been submitted! You will receive your 8-digit access code via email within 24 hours (may extend up to 48 hours if the server is busy).",
     };
   } catch (err: unknown) {
     if (isUniqueViolation(err)) {
@@ -934,10 +903,6 @@ export async function completeApplicationActivationAction(
     };
   }
 
-  const rlKey = await registerKey();
-  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
-  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
-
   const parsed = v6CompleteApplicationSchema.safeParse({
     email: formData.get("email"),
     code: formData.get("code"),
@@ -947,6 +912,10 @@ export async function completeApplicationActivationAction(
   if (!parsed.success) {
     return { ok: false, error: firstZodError(parsed.error) };
   }
+
+  const rlKey = await registerKey();
+  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
 
   const normalizedEmail = parsed.data.email.trim().toLowerCase();
   const emailRlKey = `activate:${normalizedEmail}`;
@@ -971,13 +940,22 @@ export async function completeApplicationActivationAction(
         .for("update");
 
       if (!codeRow) {
-        throw new Error("Invalid 6-digit access code.");
+        throw new Error("Invalid 8-digit access code.");
       }
       if (codeRow.status === "USED") {
         throw new Error("This access code has already been used.");
       }
       if (codeRow.status === "REVOKED") {
         throw new Error("This access code has been revoked.");
+      }
+      if (codeRow.expiresAt && codeRow.expiresAt <= now) {
+        throw new Error("This 8-digit access code has expired.");
+      }
+      if (
+        codeRow.recipientEmail &&
+        codeRow.recipientEmail.toLowerCase() !== normalizedEmail
+      ) {
+        throw new Error("This 8-digit access code is assigned to a different email address.");
       }
 
       const [existingEmailUser] = await tx
@@ -995,7 +973,10 @@ export async function completeApplicationActivationAction(
         .where(
           and(
             eq(pendingApplications.email, normalizedEmail),
-            eq(pendingApplications.status, "PENDING"),
+            or(
+              eq(pendingApplications.status, "PENDING"),
+              eq(pendingApplications.status, "CODE_ISSUED"),
+            ),
             gt(pendingApplications.expiresAt, now),
           ),
         )
@@ -1013,7 +994,7 @@ export async function completeApplicationActivationAction(
       } else {
         if (!parsed.data.username) {
           throw new Error(
-            "No pending application found for this email. Enter a desired username above to activate your 6-digit code directly, or submit an application on Tab 1 first.",
+            "No pending application found for this email. Enter a desired username above to activate your 8-digit code directly, or submit an application on Tab 1 first.",
           );
         }
         resolvedUsername = parsed.data.username;
@@ -1027,7 +1008,10 @@ export async function completeApplicationActivationAction(
           .where(
             and(
               eq(pendingApplications.username, resolvedUsername),
-              eq(pendingApplications.status, "PENDING"),
+              or(
+                eq(pendingApplications.status, "PENDING"),
+                eq(pendingApplications.status, "CODE_ISSUED"),
+              ),
               gt(pendingApplications.expiresAt, now),
             ),
           )

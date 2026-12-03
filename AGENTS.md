@@ -17,7 +17,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Project Purpose**: A closed-loop sovereign virtual economy platform with **Citizens (Users)**, **Registered Companies**, and a central **Government (Treasury)** authority. It is designed to be a robust, secure, multi-user financial application, prioritizing correctness, data integrity, auditability, and failure recovery.
 
 ## 2. WORKSPACE BOUNDARY & SOURCE OF TRUTH
-- **Permanent Workspace**: The opened project root (`d:\vscode projects\antigravity-Projects\Aeros Pay`) is the sole canonical workspace. All code, instructions, tests, migrations, and documentation must reside here.
+- **Permanent Workspace**: The canonical workspace root is `/home/ayush/SSD workspace/DEVELOPMENT/antigravity-Projects/Aeros Pay` (with the Git-tracked application repo inside `aeros-pay/`). All code, migrations, tests, and documentation reside within that boundary.
 - **Single Source of Truth**:
   1. The actual runtime source code (`src/`), database schema (`src/db/schema.ts`), migration history (`drizzle/`), and reproducible test scripts (`scripts/`).
   2. The Master Architecture Blueprint at `docs/architecture/AEROS_PAY_V5_MASTER_BLUEPRINT.md` (alongside `docs/architecture/AEROS_PAY_V4_1_MASTER_BLUEPRINT.md`) and version archive under `docs/versions/` provide intended architectural behavior.
@@ -51,37 +51,38 @@ Every agent working on this codebase must follow this disciplined workflow:
 10. **Report**: Accurately describe what was changed, verification results, and any remaining risks.
 
 ## 5. STANDARD VERIFICATION COMMANDS
-From the workspace root, run:
-```powershell
+From `aeros-pay/`, run:
+```bash
 # 1. Full TypeScript Typecheck (0 errors)
-npx.cmd tsc --noEmit
+npx tsc --noEmit
 
 # 2. ESLint (0 errors, 0 warnings)
-npm.cmd run lint
+npm run lint
 
 # 3. V4 Verification Suite (Exchange, Market Engine, Core Accounting Invariants)
-npm.cmd run test:v4
+npm run test:v4
 
 # 4. V4.1 Verification Suite (5-Repo Legacy Alias Mapping, Chart Zoom/Pan, Short Selling)
-npm.cmd run test:v4:1
+npm run test:v4:1
 
 # 5. V5 Verification Suite (15-Repo GitHub Archive, 900 MB Rollover, Hedge Trading, Jobs, Partnerships, Media, Live Neon DB Audit)
-npm.cmd run test:v5
+npm run test:v5
 
 # 6. Production Next.js Build (65 routes)
-npm.cmd run build
+npm run build
 ```
 
 ## 6. PROJECT RULES & SPECIALIZED SKILLS
-The project maintains focused workspace rules and specialized skills:
-- **Rules (`.agents/rules/`)**:
-  - [aeros-pay-core.md](file:///d:/vscode%20projects/antigravity-Projects/Aeros%20Pay/.agents/rules/aeros-pay-core.md): Core platform philosophy, naming, and architectural conventions.
-  - [data-integrity.md](file:///d:/vscode%20projects/antigravity-Projects/Aeros%20Pay/.agents/rules/data-integrity.md): Strict accounting invariants, transaction atomicity, and archive verification.
-  - [security-and-secrets.md](file:///d:/vscode%20projects/antigravity-Projects/Aeros%20Pay/.agents/rules/security-and-secrets.md): Auth session rules, credential handling, sanitization, and environment protection.
-  - [testing-and-release.md](file:///d:/vscode%20projects/antigravity-Projects/Aeros%20Pay/.agents/rules/testing-and-release.md): Verification gates, zero regression tolerance, and deployment readiness.
-- **Specialized Skills (`.agents/skills/`)**:
+The project maintains focused workspace rules (discovered from `../.agents/rules/` and linked into `.agents/rules/`) and specialized skills (discovered via `.agents/skills.json` referencing `../.agents/skills/`):
+- **Rules (`../.agents/rules/`)**:
+  - [`aeros-pay-core.md`](file:///home/ayush/SSD%20workspace/DEVELOPMENT/antigravity-Projects/Aeros%20Pay/.agents/rules/aeros-pay-core.md): Core platform philosophy, naming, and architectural conventions.
+  - [`data-integrity.md`](file:///home/ayush/SSD%20workspace/DEVELOPMENT/antigravity-Projects/Aeros%20Pay/.agents/rules/data-integrity.md): Strict accounting invariants, transaction atomicity, and archive verification.
+  - [`security-and-secrets.md`](file:///home/ayush/SSD%20workspace/DEVELOPMENT/antigravity-Projects/Aeros%20Pay/.agents/rules/security-and-secrets.md): Auth session rules, credential handling, sanitization, and environment protection.
+  - [`testing-and-release.md`](file:///home/ayush/SSD%20workspace/DEVELOPMENT/antigravity-Projects/Aeros%20Pay/.agents/rules/testing-and-release.md): Verification gates, zero regression tolerance, and deployment readiness.
+  - [`release-updates-and-campaigns.md`](file:///home/ayush/SSD%20workspace/DEVELOPMENT/antigravity-Projects/Aeros%20Pay/.agents/rules/release-updates-and-campaigns.md): In-app upgrade pop-up registry and group campaign release messages.
+- **Specialized Skills (`../.agents/skills/`)**:
   - `aeros-pay-code-change`: End-to-end safe application feature modification and documentation updates.
   - `safe-bug-fixing`: Systematic bug reproduction, root-cause isolation, and regression test authoring.
   - `neon-migrations`: Safe Drizzle/PostgreSQL migrations without production data loss.
-  - `github-archive`: Maintaining the 5-repository GitHub archive lifecycle, checksums, and recovery.
-  - `production-audit`: Security, accounting invariant, and deployment audit workflows.
+  - `github-archive`: Maintaining the 15-repository GitHub archive lifecycle, checksums, and recovery.
+  - `aeros-pay-production-audit`: Security, accounting invariant, and deployment audit workflows (disambiguated from global `production-audit`).

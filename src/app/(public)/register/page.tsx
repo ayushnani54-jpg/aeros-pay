@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/register" },
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function RegisterPage() {
   if (MAINTENANCE_MODE) {
     return <MaintenanceView />;
@@ -21,6 +23,12 @@ export default async function RegisterPage() {
 
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
+
+  const web3FormsKey = (
+    process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ||
+    process.env.WEB3FORMS_ACCESS_KEY ||
+    ""
+  ).trim();
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
@@ -40,7 +48,7 @@ export default async function RegisterPage() {
             <h1 className="mt-4 text-xl font-semibold">Create your account</h1>
           </div>
           <div className="card p-5 sm:p-6">
-            <RegisterForm />
+            <RegisterForm web3FormsKey={web3FormsKey} />
           </div>
           <p className="mt-6 text-center text-sm text-muted">
             Already registered?{" "}

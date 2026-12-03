@@ -277,7 +277,7 @@ export default async function HomePage() {
               <div className="text-xl font-bold font-mono text-foreground">V6 Identity</div>
               <h4 className="font-medium text-foreground">Verified Membership</h4>
               <p className="text-xs text-muted">
-                Mandatory verified email infrastructure paired with Government 6-digit cryptographic activation keys.
+                Mandatory verified email infrastructure paired with Government 8-digit cryptographic activation keys.
               </p>
             </div>
           </div>
@@ -411,23 +411,23 @@ export default async function HomePage() {
           <div className="mt-12 grid gap-6 md:grid-cols-3">
             <div className="card p-6 space-y-3">
               <span className="text-xs font-mono font-bold text-muted uppercase">Stage 01</span>
-              <h4 className="text-base font-semibold text-foreground">Register with Email</h4>
+              <h4 className="text-base font-semibold text-foreground">Submit Account Application</h4>
               <p className="text-xs text-muted leading-relaxed">
-                Choose a unique citizen handle and submit your email address. An 8-digit verification code is instantly generated.
+                Choose a unique citizen handle and submit your permanent email address. Your application is queued for Government review.
               </p>
             </div>
             <div className="card p-6 space-y-3">
               <span className="text-xs font-mono font-bold text-muted uppercase">Stage 02</span>
-              <h4 className="text-base font-semibold text-foreground">Limited Member Access</h4>
+              <h4 className="text-base font-semibold text-foreground">Receive 8-Digit Code</h4>
               <p className="text-xs text-muted leading-relaxed">
-                Confirm your 8-digit code to explore the platform in safe read-only mode, view marketplace listings, and review community posts.
+                Once approved, the Government authority generates a single 8-digit access code and sends it to your email address.
               </p>
             </div>
             <div className="card p-6 space-y-3">
               <span className="text-xs font-mono font-bold text-muted uppercase">Stage 03</span>
-              <h4 className="text-base font-semibold text-foreground">Government Activation</h4>
+              <h4 className="text-base font-semibold text-foreground">Activate &amp; Transact</h4>
               <p className="text-xs text-muted leading-relaxed">
-                Obtain a 6-digit cryptographic activation code from the Government authority to unlock full member status and transfer Aeros freely.
+                Enter your email, your 8-digit access code, and your new password to activate your account with full member access.
               </p>
             </div>
           </div>
@@ -507,8 +507,8 @@ export default async function HomePage() {
               answer="Aeros is strictly a virtual integer utility unit native to Aeros Pay. It has zero fractional decimals, is not a cryptocurrency, is not mined on a blockchain, and cannot be traded on external speculative crypto exchanges."
             />
             <FaqItem
-              question="What is the difference between Limited Member and Active Member?"
-              answer="When you verify your email address, your account is granted Limited Member status. This lets you explore the platform, read community posts, and browse the marketplace in safe read-only mode. Once the Government authority grants you a 6-digit activation code, your account becomes an Active Member with full permission to transfer Aeros and transact."
+              question="How do I get an 8-digit access code?"
+              answer="Submit your account application on the Register page with a permanent email address. Once reviewed, the Government authority generates a single 8-digit access code and sends it to your email so you can set your password and enter Aeros Pay as an active member."
             />
             <FaqItem
               question="How do I contact support or report an issue?"
