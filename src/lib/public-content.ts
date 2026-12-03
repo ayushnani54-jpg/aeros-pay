@@ -64,7 +64,14 @@ export async function getPublicCommunityContent(): Promise<Record<string, string
 
     for (const row of rows) {
       if (!row.isPrivate) {
-        result[row.key] = row.value;
+        if (
+          row.key === "support_email" &&
+          (row.value === "support@aerospay.com" || row.value === "aerospay.official@gmail.com")
+        ) {
+          result[row.key] = DEFAULT_PUBLIC_CONTENT.support_email.value;
+        } else {
+          result[row.key] = row.value;
+        }
       }
     }
   } catch (err) {

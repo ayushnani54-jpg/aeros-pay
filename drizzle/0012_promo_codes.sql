@@ -37,11 +37,11 @@ CREATE INDEX IF NOT EXISTS "promo_redemption_code_idx" ON "promo_code_redemption
 -- Update official support email & phone in existing rows
 UPDATE "government"
 SET "support_email" = 'aerospayofficial@gmail.com'
-WHERE "support_email" = 'aerospay.official@gmail.com';
+WHERE "support_email" IN ('aerospay.official@gmail.com', 'support@aerospay.com');
 
 UPDATE "government_public_content"
 SET "value" = 'aerospayofficial@gmail.com'
-WHERE "key" = 'support_email' AND "value" = 'aerospay.official@gmail.com';
+WHERE "key" = 'support_email' AND "value" IN ('aerospay.official@gmail.com', 'support@aerospay.com');
 
 INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order")
 VALUES ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2)
