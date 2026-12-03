@@ -6,7 +6,7 @@ import { REGISTRATION_CODE_LENGTH } from "./constants";
 import { isUniqueViolation } from "./db-errors";
 
 /**
- * Generates a cryptographically random 4-digit registration code and
+ * Generates a cryptographically random 6-digit registration code and
  * inserts it as UNUSED. Retries on the rare collision with an existing
  * code (global uniqueness, enforced at the database level).
  */

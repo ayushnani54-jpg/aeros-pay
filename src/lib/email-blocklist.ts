@@ -1,5 +1,5 @@
 /**
- * Backend Email Domain Blocklist
+ * Backend & Client Email Domain Blocklist
  * Blocks disposable, temporary, and restricted burner email providers
  * during account application and registration.
  */
@@ -25,6 +25,7 @@ const BLOCKED_EMAIL_DOMAINS = new Set<string>([
   "temp-mail.org",
   "temp-mail.io",
   "tempmailo.com",
+  "tempail.com",
   "trashmail.com",
   "trashmail.net",
   "throwawaymail.com",
@@ -83,4 +84,18 @@ export function isBlockedEmailDomain(email: string): {
     };
   }
   return { blocked: false, domain };
+}
+
+/**
+ * Live client-side helper: returns a block reason only once the user has typed
+ * a complete domain (contains "@" and "."), avoiding premature errors while typing.
+ */
+export function getBlockedEmailDomainReason(email: string): string | null {
+  const normalized = email.trim().toLowerCase();
+  const atIndex = normalized.lastIndexOf("@");
+  if (atIndex === -1) return null;
+  const domain = normalized.slice(atIndex + 1);
+  if (!domain || !domain.includes(".")) return null;
+  const check = isBlockedEmailDomain(normalized);
+  return check.blocked ? (check.reason ?? "Email domain is not permitted.") : null;
 }

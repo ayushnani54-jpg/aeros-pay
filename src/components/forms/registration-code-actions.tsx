@@ -1,10 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { generateCodeAction, revokeCodeAction } from "@/actions/government";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
+import {
+  dismissPendingApplicationAction,
+  generateCodeAction,
+  revokeCodeAction,
+} from "@/actions/government";
 
 export function buildAccountCreationTemplate(code: string, username?: string): string {
   const greeting = username ? `Hi @${username},` : "Hello,";
+  const stepTwo = username
+    ? "2. Enter your application email and the 6-digit code above"
+    : "2. Enter your email, desired username (if you haven't applied), and the 6-digit code above";
+
   return `${greeting}
 
 Thanks for submitting an application for account creation on Aeros Pay!
@@ -14,7 +22,7 @@ ${code}
 
 How to complete your registration:
 1. Open Aeros Pay -> Register -> "2. Enter 6-Digit Code"
-2. Enter your application email and the 6-digit code above
+${stepTwo}
 3. Create your password and enter Aeros Pay
 
 Welcome to Aeros Pay!`;
@@ -31,10 +39,20 @@ export function GenerateCodeButton({
   buttonLabel?: string;
   compact?: boolean;
 }) {
+  const templateFieldId = useId();
   const [pending, setPending] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; code?: string; error?: string } | null>(null);
+  const codeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const msgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (codeTimerRef.current) clearTimeout(codeTimerRef.current);
+      if (msgTimerRef.current) clearTimeout(msgTimerRef.current);
+    };
+  }, []);
 
   const template = result?.ok && result.code ? buildAccountCreationTemplate(result.code, applicantUsername) : "";
 
@@ -42,11 +60,13 @@ export function GenerateCodeButton({
     try {
       await navigator.clipboard.writeText(text);
       if (which === "code") {
+        if (codeTimerRef.current) clearTimeout(codeTimerRef.current);
         setCopiedCode(true);
-        setTimeout(() => setCopiedCode(false), 2000);
+        codeTimerRef.current = setTimeout(() => setCopiedCode(false), 2000);
       } else {
+        if (msgTimerRef.current) clearTimeout(msgTimerRef.current);
         setCopiedMsg(true);
-        setTimeout(() => setCopiedMsg(false), 2000);
+        msgTimerRef.current = setTimeout(() => setCopiedMsg(false), 2000);
       }
     } catch {
       // Clipboard API unavailable; textarea remains selectable
@@ -60,13 +80,19 @@ export function GenerateCodeButton({
         className={compact ? "btn btn-primary text-xs" : "btn btn-primary"}
         disabled={pending}
         onClick={async () => {
+          if (pending) return;
           setPending(true);
-          const res = await generateCodeAction();
-          setPending(false);
-          if (res.ok) {
-            setResult({ ok: true, code: res.data.code });
-          } else {
-            setResult({ ok: false, error: res.error });
+          try {
+            const res = await generateCodeAction();
+            if (res.ok) {
+              setResult({ ok: true, code: res.data.code });
+            } else {
+              setResult({ ok: false, error: res.error });
+            }
+          } catch {
+            setResult({ ok: false, error: "Could not generate a registration code. Please try again." });
+          } finally {
+            setPending(false);
           }
         }}
       >
@@ -95,7 +121,7 @@ export function GenerateCodeButton({
 
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-foreground">
+              <label htmlFor={templateFieldId} className="text-xs font-semibold text-foreground">
                 Copy-Pastable Email Message Template
               </label>
               <div className="flex items-center gap-2">
@@ -117,6 +143,7 @@ export function GenerateCodeButton({
               </div>
             </div>
             <textarea
+              id={templateFieldId}
               readOnly
               rows={8}
               value={template}
@@ -127,13 +154,24 @@ export function GenerateCodeButton({
         </div>
       )}
 
-      {result && !result.ok && <p className="text-sm text-danger">{result.error}</p>}
+      {result && !result.ok && (
+        <p role="alert" className="text-sm text-danger">
+          {result.error}
+        </p>
+      )}
     </div>
   );
 }
 
 export function CopyCodeTemplateButton({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   return (
     <button
@@ -142,8 +180,9 @@ export function CopyCodeTemplateButton({ code }: { code: string }) {
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(buildAccountCreationTemplate(code));
+          if (timerRef.current) clearTimeout(timerRef.current);
           setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          timerRef.current = setTimeout(() => setCopied(false), 2000);
         } catch {
           // Ignore clipboard errors
         }
@@ -162,7 +201,70 @@ export function RevokeCodeButton({ codeId }: { codeId: string }) {
       <button type="submit" className="btn btn-secondary text-xs" disabled={pending}>
         {pending ? "Revoking…" : "Revoke"}
       </button>
-      {state && !state.ok && <p className="mt-1 text-xs text-danger">{state.error}</p>}
+      {state && !state.ok && (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {state.error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function DismissApplicationButton({
+  applicationId,
+  username,
+}: {
+  applicationId: string;
+  username: string;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [state, formAction, pending] = useActionState(dismissPendingApplicationAction, null);
+
+  if (!confirming) {
+    return (
+      <div className="space-y-1">
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className="btn btn-secondary text-xs"
+          aria-label={`Dismiss application for @${username}`}
+        >
+          Dismiss
+        </button>
+        {state && !state.ok && (
+          <p role="alert" className="text-xs text-danger">
+            {state.error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} className="space-y-1">
+      <input type="hidden" name="applicationId" value={applicationId} />
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="submit"
+          disabled={pending}
+          className="btn btn-danger text-xs"
+        >
+          {pending ? "Dismissing…" : "Confirm Dismiss"}
+        </button>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => setConfirming(false)}
+          className="btn btn-secondary text-xs"
+        >
+          Cancel
+        </button>
+      </div>
+      {state && !state.ok && (
+        <p role="alert" className="text-xs text-danger">
+          {state.error}
+        </p>
+      )}
     </form>
   );
 }

@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.0.1";
+export const CURRENT_PLATFORM_VERSION = "6.0.2";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.0.2",
+    title: "Aeros Pay V6.0.2 — Reliable Account Creation & 6-Digit Activation",
+    releaseDate: "December 2026",
+    tagline: "Stabilized citizen onboarding, application submission, and 6-digit access code activation.",
+    highlights: [
+      "Seamless Account Activation: Fixed dashboard redirect after entering your 6-digit access code.",
+      "Zero-Loss Application Submissions: Account applications are reliably queued even if email delivery is busy.",
+      "Direct 6-Digit Code Support: Activate your account with a direct 6-digit invite code and desired username.",
+      "Clearer Validation Feedback: Unified email domain checks and improved error handling on registration.",
+    ],
+  },
   {
     version: "6.0.1",
     title: "Aeros Pay V6.0.1 — Interactive Preview, Onboarding & Reliability",

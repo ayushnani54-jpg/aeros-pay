@@ -2,16 +2,28 @@ import { getAllRegistrationCodes, getPendingAccountApplications } from "@/lib/qu
 import { CodeStatusBadge } from "@/components/status-badge";
 import {
   CopyCodeTemplateButton,
+  DismissApplicationButton,
   GenerateCodeButton,
   RevokeCodeButton,
 } from "@/components/forms/registration-code-actions";
 import { formatDateTime } from "@/lib/datetime";
 
 export default async function GovCodesPage() {
-  const [codes, pendingApps] = await Promise.all([
+  const [codes, pendingResult] = await Promise.all([
     getAllRegistrationCodes(),
-    getPendingAccountApplications().catch(() => []),
+    getPendingAccountApplications().then(
+      (apps) => ({ apps, error: null as string | null }),
+      (err) => {
+        console.error("[GovCodesPage] Failed to load pending_applications:", err);
+        return {
+          apps: [],
+          error: "Could not load pending account applications from the database. Refresh to retry.",
+        };
+      },
+    ),
   ]);
+  const pendingApps = pendingResult.apps;
+  const pendingAppsError = pendingResult.error;
 
   return (
     <div className="space-y-6">
@@ -43,6 +55,14 @@ export default async function GovCodesPage() {
             </p>
           </div>
         </div>
+        {pendingAppsError && (
+          <div
+            role="alert"
+            className="mx-4 mt-3 rounded-lg border border-danger/30 bg-[var(--danger-bg)] p-2.5 text-xs font-medium text-danger"
+          >
+            {pendingAppsError}
+          </div>
+        )}
         <table className="w-full text-left text-sm">
           <thead className="border-b border-border text-xs uppercase tracking-wide text-muted">
             <tr>
@@ -65,17 +85,21 @@ export default async function GovCodesPage() {
                   {app.referralDetail && <div className="italic">{app.referralDetail}</div>}
                 </td>
                 <td className="px-4 py-3 text-xs text-muted">{formatDateTime(app.createdAt)}</td>
-                <td className="px-4 py-3 min-w-[260px]">
+                <td className="px-4 py-3 min-w-[260px] space-y-2">
                   <GenerateCodeButton
                     applicantEmail={app.email}
                     applicantUsername={app.username}
                     buttonLabel="Generate Code & Template"
                     compact
                   />
+                  <DismissApplicationButton
+                    applicationId={app.id}
+                    username={app.username}
+                  />
                 </td>
               </tr>
             ))}
-            {pendingApps.length === 0 && (
+            {pendingApps.length === 0 && !pendingAppsError && (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-muted">
                   No pending account applications right now.

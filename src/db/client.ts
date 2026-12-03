@@ -504,8 +504,10 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
 ];
 
 async function runV5AutoMigrationInternal(): Promise<void> {
-  if (global.__aerosV5SchemaReady || !process.env.DATABASE_URL) {
-    global.__aerosV5SchemaReady = true;
+  if (global.__aerosV5SchemaReady) {
+    return;
+  }
+  if (!process.env.DATABASE_URL) {
     return;
   }
 
@@ -520,6 +522,7 @@ async function runV5AutoMigrationInternal(): Promise<void> {
           (table_name = 'users' AND column_name = 'max_leverage')
           OR (table_name = 'users' AND column_name = 'auth_email')
           OR (table_name = 'government' AND column_name = 'access_path_code')
+          OR (table_name = 'registration_codes' AND column_name = 'code' AND COALESCE(character_maximum_length, 0) >= 6)
         )
     `);
     const tblCheck = await client.query<{ cnt: string }>(`
@@ -529,7 +532,7 @@ async function runV5AutoMigrationInternal(): Promise<void> {
         AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions', 'pending_applications')
     `);
 
-    const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 3;
+    const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 4;
     const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 12;
 
     if (!hasCols || !hasTables) {

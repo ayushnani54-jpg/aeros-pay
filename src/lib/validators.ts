@@ -128,6 +128,12 @@ export const v6CompleteApplicationSchema = z.object({
   email: emailSchema,
   code: registrationCodeSchema,
   password: passwordSchema,
+  username: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined))
+    .pipe(usernameSchema.optional()),
 });
 
 export const v6RegisterInitiateSchema = z.object({
@@ -543,6 +549,10 @@ export const ipDecisionSchema = z.object({
 
 export const revokeCodeSchema = z.object({
   codeId: z.string().uuid(),
+});
+
+export const dismissPendingApplicationSchema = z.object({
+  applicationId: z.string().uuid(),
 });
 
 export const adjustBalanceSchema = z.object({

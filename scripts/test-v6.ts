@@ -42,12 +42,19 @@ import { canUserTransact, isUserLimited } from "../src/lib/status";
 import { DEFAULT_FEATURE_FLAGS, assertFeatureEnabled } from "../src/lib/feature-governance";
 import { generateSupportTicketNumber } from "../src/lib/support-web3forms";
 import {
+  v6ApplyAccountSchema,
+  v6CompleteApplicationSchema,
   v6RegisterInitiateSchema,
   v6EmailVerifySchema,
   v6ActivateGovCodeSchema,
   v6PhoneUpdateSchema,
+  dismissPendingApplicationSchema,
   supportRequestSchema,
 } from "../src/lib/validators";
+import {
+  getBlockedEmailDomainReason,
+  isBlockedEmailDomain,
+} from "../src/lib/email-blocklist";
 
 function logSection(title: string) {
   console.log(`\n\x1b[1m\x1b[36m=== ${title} ===\x1b[0m`);
@@ -474,8 +481,78 @@ async function runV6VerificationSuite() {
 
   logPass("Monetary supply invariant and whole-integer arithmetic strictly preserved");
 
+  // =========================================================================
+  // 11. V6.1 ACCOUNT CREATION, WEB3FORMS FALLBACK & DUAL-MODE 6-DIGIT ACTIVATION
+  // =========================================================================
+  logSection("11. V6.1 ACCOUNT CREATION, WEB3FORMS FALLBACK & DUAL-MODE ACTIVATION");
+
+  // 11a. Application schema & blocklist alignment
+  const validApp = v6ApplyAccountSchema.safeParse({
+    email: "citizen@gmail.com",
+    username: "Citizen_01",
+    phoneNumber: "+919876543210",
+    instagramHandle: "@citizen_01",
+    referralSource: "Instagram (@aerospay)",
+    referralDetail: "Excited to join Aeros Pay",
+  });
+  assert.ok(validApp.success, "v6ApplyAccountSchema must accept valid application input");
+  assert.equal(validApp.data.username, "citizen_01", "Username must be normalized to lowercase");
+
+  assert.equal(isBlockedEmailDomain("user@mailinator.com").blocked, true, "Disposable domain must be blocked");
+  assert.equal(isBlockedEmailDomain("user@tempail.com").blocked, true, "tempail.com must be blocked");
+  assert.equal(isBlockedEmailDomain("user@gmail.com").blocked, false, "Standard Gmail must be allowed");
+  assert.equal(getBlockedEmailDomainReason("user@gm"), null, "Live helper must not block incomplete domain while typing");
+  assert.ok(getBlockedEmailDomainReason("user@yopmail.com"), "Live helper must return block reason once complete domain is typed");
+
+  // 11b. Dual-mode activation schema (with and without optional username)
+  const appBasedActivation = v6CompleteApplicationSchema.safeParse({
+    email: "citizen@gmail.com",
+    code: "123456",
+    password: "StrongPassword123",
+    username: "",
+  });
+  assert.ok(appBasedActivation.success, "v6CompleteApplicationSchema must allow blank username for application-based activation");
+  assert.equal(appBasedActivation.data.username, undefined, "Blank username must normalize to undefined");
+
+  const directCodeActivation = v6CompleteApplicationSchema.safeParse({
+    email: "direct@gmail.com",
+    code: "654321",
+    password: "StrongPassword123",
+    username: "Direct_User",
+  });
+  assert.ok(directCodeActivation.success, "v6CompleteApplicationSchema must accept valid optional username for direct-code activation");
+  assert.equal(directCodeActivation.data.username, "direct_user", "Optional username must normalize to lowercase");
+
+  const badDirectUsername = v6CompleteApplicationSchema.safeParse({
+    email: "direct@gmail.com",
+    code: "654321",
+    password: "StrongPassword123",
+    username: "ab",
+  });
+  assert.ok(!badDirectUsername.success, "v6CompleteApplicationSchema must reject invalid optional username");
+
+  const validDismiss = dismissPendingApplicationSchema.safeParse({
+    applicationId: "550e8400-e29b-41d4-a716-446655440000",
+  });
+  assert.ok(validDismiss.success, "dismissPendingApplicationSchema must accept valid UUID");
+
+  // 11c. Source-level regression checks for confirmed V6.1 root causes
+  const authActionContent = fs.readFileSync(path.join(__dirname, "../src/actions/auth.ts"), "utf-8");
+  assert.ok(authActionContent.includes("reply_to: normalizedEmail"), "submitAccountApplicationAction must use reply_to");
+  assert.ok(!authActionContent.includes("to_email:"), "submitAccountApplicationAction must not send invalid to_email field to Web3Forms");
+  assert.ok(authActionContent.includes('"User-Agent"'), "submitAccountApplicationAction must send User-Agent header to Web3Forms");
+  assert.ok(authActionContent.includes("V6_1_DIRECT_CODE"), "completeApplicationActivationAction must support direct 6-digit code activation");
+  assert.ok(authActionContent.includes('redirectTo: "/dashboard"'), "completeApplicationActivationAction must return redirectTo payload");
+
+  const registerFormContent = fs.readFileSync(path.join(__dirname, "../src/components/forms/register-form.tsx"), "utf-8");
+  assert.ok(registerFormContent.includes("useRouter"), "RegisterForm must navigate via useRouter()");
+  assert.ok(registerFormContent.includes("isNextRedirectError"), "RegisterForm must rethrow NEXT_REDIRECT if ever thrown");
+  assert.ok(registerFormContent.includes('name="username"'), "RegisterForm must expose optional username input");
+
+  logPass("V6.1 account creation, Web3Forms fallback, dual-mode activation, and redirect regression checks passed");
+
   console.log("\n\x1b[1m\x1b[32m===================================================================\x1b[0m");
-  console.log("\x1b[1m\x1b[32mALL 10 AEROS PAY V6 ARCHITECTURAL VERIFICATION SUITES PASSED (100%)\x1b[0m");
+  console.log("\x1b[1m\x1b[32mALL 11 AEROS PAY V6 ARCHITECTURAL VERIFICATION SUITES PASSED (100%)\x1b[0m");
   console.log("\x1b[1m\x1b[32m===================================================================\x1b[0m\n");
 }
 

@@ -4,6 +4,7 @@ import { db } from "@/db/client";
 import {
   companies,
   government,
+  pendingApplications,
   registrationCodes,
   transactions,
   users,
@@ -78,6 +79,7 @@ import {
   resetPasswordSchema,
   retentionSettingsSchema,
   v3RetentionSettingsSchema,
+  dismissPendingApplicationSchema,
   reviewCompanySchema,
   revokeCodeSchema,
   setCompanyTaxSchema,
@@ -221,6 +223,51 @@ export async function revokeCodeAction(
 
   revalidatePath("/gov/codes");
   return { ok: true, data: undefined };
+}
+
+export async function dismissPendingApplicationAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  let g;
+  try {
+    g = await gov();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
+
+  const parsed = dismissPendingApplicationSchema.safeParse({
+    applicationId: formData.get("applicationId"),
+  });
+  if (!parsed.success) return { ok: false, error: "Invalid request." };
+
+  try {
+    const [deleted] = await db
+      .delete(pendingApplications)
+      .where(eq(pendingApplications.id, parsed.data.applicationId))
+      .returning();
+
+    if (!deleted) {
+      return { ok: false, error: "Pending application not found or already removed." };
+    }
+
+    await recordAudit(db, {
+      action: "PENDING_APPLICATION_DISMISSED",
+      actorType: "GOVERNMENT",
+      actorId: g.id,
+      actorLabel: g.username,
+      targetType: "PENDING_APPLICATION",
+      targetId: deleted.id,
+      previousValue: deleted.status,
+      newValue: "DISMISSED",
+      metadata: { email: deleted.email, username: deleted.username },
+    });
+
+    revalidatePath("/gov/codes");
+    return { ok: true, data: undefined };
+  } catch (e) {
+    return { ok: false, error: errMsg(e, "Could not dismiss the pending application.") };
+  }
 }
 
 // ---------------------------------------------------------------------------
