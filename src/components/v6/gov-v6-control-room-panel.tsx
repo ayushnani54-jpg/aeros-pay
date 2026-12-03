@@ -209,7 +209,7 @@ export function GovV6ControlRoomPanel({ initialFlags, initialContent }: GovV6Pan
         {codeError && <p className="text-xs text-danger">{codeError}</p>}
 
         {generatedCode && (
-          <div className="rounded-lg bg-emerald-500/10 p-4 border border-emerald-500/30 space-y-1">
+          <div className="rounded-lg bg-emerald-500/10 p-4 border border-emerald-500/30 space-y-2">
             <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
               Single-Use 6-Digit Activation Code Generated for @{targetUsername}:
             </p>
@@ -219,6 +219,30 @@ export function GovV6ControlRoomPanel({ initialFlags, initialContent }: GovV6Pan
             <p className="text-[11px] text-muted">
               Share this code securely with the citizen. It will expire in 24 hours and can be redeemed once.
             </p>
+            <div className="pt-1 space-y-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-foreground">
+                  Copy-Pastable Message Template
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = `Hi @${targetUsername},\n\nThanks for verifying your Aeros Pay account! Here is your 6-digit Government activation code to unlock Active Member access:\n${generatedCode}\n\nEnter this code in your Aeros Pay dashboard to activate full transfers and transactions.\n\nWelcome to Aeros Pay!`;
+                    navigator.clipboard?.writeText(msg).catch(() => {});
+                  }}
+                  className="btn btn-secondary text-xs"
+                >
+                  Copy Message
+                </button>
+              </div>
+              <textarea
+                readOnly
+                rows={5}
+                value={`Hi @${targetUsername},\n\nThanks for verifying your Aeros Pay account! Here is your 6-digit Government activation code to unlock Active Member access:\n${generatedCode}\n\nEnter this code in your Aeros Pay dashboard to activate full transfers and transactions.\n\nWelcome to Aeros Pay!`}
+                onClick={(e) => e.currentTarget.select()}
+                className="input font-mono text-xs"
+              />
+            </div>
           </div>
         )}
       </section>

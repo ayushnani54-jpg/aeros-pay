@@ -4,8 +4,11 @@ import { supportRequests } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import crypto from "crypto";
 
-const WEB3FORMS_ACCESS_KEY = "7e4e8509-dade-44e5-b3b3-62fbc0ad4796";
 const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+
+function getWeb3FormsAccessKey(): string {
+  return (process.env.WEB3FORMS_ACCESS_KEY ?? "").trim();
+}
 
 export interface CreateSupportRequestInput {
   userId?: string | null;
@@ -78,8 +81,13 @@ export async function submitSupportRequest(input: CreateSupportRequestInput): Pr
   let deliveryError: string | null = null;
 
   try {
+    const accessKey = getWeb3FormsAccessKey();
+    if (!accessKey) {
+      throw new Error("WEB3FORMS_ACCESS_KEY is not configured.");
+    }
+
     const payload = {
-      access_key: WEB3FORMS_ACCESS_KEY,
+      access_key: accessKey,
       subject: `[Aeros Pay Support] [${input.category}] [${severity}] ${input.subject}`,
       from_name: input.username ? `${input.username} (Aeros Citizen)` : "Aeros Pay Citizen",
       email: input.email.trim().toLowerCase(),

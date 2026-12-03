@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.0.0";
+export const CURRENT_PLATFORM_VERSION = "6.0.1";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.0.1",
+    title: "Aeros Pay V6.0.1 — Interactive Preview, Onboarding & Reliability",
+    releaseDate: "December 2026",
+    tagline: "Incremental platform update introducing the interactive preview experience, smoother onboarding, and stability improvements.",
+    highlights: [
+      "Interactive Platform Preview: Explore Aeros Pay workflows and features directly from the public preview.",
+      "Smoother Onboarding & Registration: Refined account registration, invite code handling, and profile settings.",
+      "Improved Support & Delivery Reliability: Enhanced in-app support routing and system stability.",
+      "Automatic Release Notifications: Every platform upgrade now notifies users cleanly on login.",
+    ],
+  },
   {
     version: "6.0.0",
     title: "Aeros Pay V6.0 — Identity, Security & Pure Dark Architecture",

@@ -13,13 +13,14 @@ import {
   loanInstalments,
   loans,
   notifications,
+  pendingApplications,
   registrationCodes,
   supportThreads,
   transactions,
   updates,
   users,
 } from "@/db/schema";
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { badgesOf } from "./badges";
 import { effectiveUserStatus } from "./status";
 
@@ -444,6 +445,14 @@ export async function getUserAdminProfile(userId: string) {
 
 export async function getAllRegistrationCodes() {
   return db.select().from(registrationCodes).orderBy(desc(registrationCodes.createdAt));
+}
+
+export async function getPendingAccountApplications() {
+  return db
+    .select()
+    .from(pendingApplications)
+    .where(and(eq(pendingApplications.status, "PENDING"), gt(pendingApplications.expiresAt, new Date())))
+    .orderBy(desc(pendingApplications.createdAt));
 }
 
 export async function getAllTransactions(limit = 200) {

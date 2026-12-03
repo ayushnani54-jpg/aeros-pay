@@ -411,10 +411,8 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
    VALUES
     ('support_email', 'aerospayofficial@gmail.com', 'Official Support Email', true, false, 1),
     ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2),
-    ('instagram_url', 'https://instagram.com/aerospay', 'Instagram Community', true, false, 2),
-    ('whatsapp_community_url', 'https://chat.whatsapp.com/invite/aerospay-community', 'WhatsApp Community', true, false, 3),
-    ('whatsapp_group_url', 'https://chat.whatsapp.com/invite/aerospay-official', 'WhatsApp Official Group', true, false, 4),
-    ('interdream_url', 'https://interdream.io/c/aerospay', 'Interdream / Entodream Platform', true, false, 5),
+    ('instagram_url', 'https://ig.me/j/z4UsyUJYrbo8xeH3/', 'Instagram Community', true, false, 2),
+    ('intridium_url', 'https://intridium.com/d/aerospaypublic', 'Intridium Community', true, false, 3),
     ('public_dock_url', 'https://docs.aerospay.com', 'Public Documentation & Dock', true, false, 6),
     ('private_dock_url', 'https://docs.aerospay.com/members', 'Member Private Updates Dock', true, true, 7)
    ON CONFLICT ("key") DO NOTHING`,

@@ -392,7 +392,7 @@ export const government = pgTable("government", {
     withTimezone: true,
   }),
   /** Hard cap on a single issuance request/execution. */
-  maxIssuanceAmount: integer("max_issuance_amount").notNull().default(10000),
+  maxIssuanceAmount: integer("max_issuance_amount").notNull().default(100000),
   maxIssuanceAmountUpdatedAt: timestamp("max_issuance_amount_updated_at", {
     withTimezone: true,
   }),

@@ -646,7 +646,7 @@ export const economyPolicySchema = z.object({
     .number()
     .int()
     .min(1, "Must be at least 1.")
-    .max(1_000_000, "Must be at most 1,000,000."),
+    .max(100_000, "Must be at most 100,000."),
   issuanceCooldownDays: z.coerce
     .number()
     .int()

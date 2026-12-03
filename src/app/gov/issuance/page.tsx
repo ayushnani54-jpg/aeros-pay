@@ -4,7 +4,7 @@ import { getApprovalProgress } from "@/lib/issuance";
 import { IssuanceStatusBadge } from "@/components/status-badge";
 import { CreateIssuanceForm } from "@/components/forms/create-issuance-form";
 import { formatDateTime } from "@/lib/datetime";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_NAME, MAX_ISSUANCE_AMOUNT } from "@/lib/constants";
 
 export default async function GovIssuancePage() {
   const [requests, gov] = await Promise.all([
@@ -21,7 +21,7 @@ export default async function GovIssuancePage() {
 
       <section className="card p-5">
         <h2 className="mb-3 font-medium">New issuance request</h2>
-        <CreateIssuanceForm maxAmount={gov?.maxIssuanceAmount ?? 10000} />
+        <CreateIssuanceForm maxAmount={Math.min(gov?.maxIssuanceAmount ?? MAX_ISSUANCE_AMOUNT, MAX_ISSUANCE_AMOUNT)} />
       </section>
 
       <section className="space-y-3">
@@ -39,7 +39,7 @@ export default async function GovIssuancePage() {
             </div>
             <p className="mt-1 text-sm text-muted">{request.reason}</p>
             <p className="mt-2 text-xs text-muted">
-              {progress.approveCount} of {progress.eligibleCount} users approved ·{" "}
+              {progress.approveCount} of {progress.eligibleCount} Government Members approved ·{" "}
               {formatDateTime(request.createdAt)}
             </p>
           </Link>

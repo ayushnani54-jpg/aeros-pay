@@ -9,9 +9,9 @@ import { OFFICIAL_SUPPORT_EMAIL } from "@/lib/constants";
 
 const REFERRAL_SOURCES = [
   "Instagram (@aerospay)",
-  "WhatsApp Community / Group",
+  "Intridium Community",
   "Friend or Citizen Referral",
-  "Pixelized Games / Interdream",
+  "Pixelized Games",
   "Google Search",
   "Other",
 ] as const;

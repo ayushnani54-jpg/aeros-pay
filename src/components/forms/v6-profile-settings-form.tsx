@@ -298,7 +298,7 @@ export function V6ProfileSettings({ user }: ProfileSettingsProps) {
             />
             <div>
               <span className="text-sm font-medium text-foreground">
-                Opt-in to Official Aeros Pay WhatsApp Community & Direct Alerts
+                Opt-in to Official Aeros Pay Direct WhatsApp Alerts
               </span>
               <p className="text-xs text-muted mt-0.5 leading-relaxed">
                 By enabling this, you authorize Aeros Pay administration to contact you via WhatsApp regarding important account notices and official community updates. We never auto-enroll phone numbers.

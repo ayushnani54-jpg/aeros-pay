@@ -810,31 +810,38 @@ export async function submitAccountApplicationAction(
     });
 
     const web3Key = (process.env.WEB3FORMS_ACCESS_KEY ?? "").trim();
-    if (web3Key) {
-      const wfRes = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-          access_key: web3Key,
-          subject: `[Aeros Pay] New Citizen Application: @${username}`,
-          from_name: "Aeros Pay Onboarding",
-          replyto: normalizedEmail,
-          to_email: OFFICIAL_SUPPORT_EMAIL,
-          email: normalizedEmail,
-          username,
-          phone_number: parsed.data.phoneNumber || "Not provided",
-          instagram_handle: parsed.data.instagramHandle || "Not provided",
-          what_led_you_here: parsed.data.referralSource,
-          details: parsed.data.referralDetail || "None",
-        }),
-      }).catch(() => null);
-      if (!wfRes || !wfRes.ok) {
-        return {
-          ok: false,
-          error: "Could not dispatch application email right now. Please try again shortly.",
-        };
-      }
+    if (!web3Key) {
+      return {
+        ok: false,
+        error: "Application email service is not configured. Please contact support.",
+      };
+    }
+
+    const wfRes = await fetch("https://api.web3forms.com/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({
+        access_key: web3Key,
+        subject: `[Aeros Pay] New Citizen Application: @${username}`,
+        from_name: "Aeros Pay Onboarding",
+        replyto: normalizedEmail,
+        to_email: OFFICIAL_SUPPORT_EMAIL,
+        email: normalizedEmail,
+        username,
+        phone_number: parsed.data.phoneNumber || "Not provided",
+        instagram_handle: parsed.data.instagramHandle || "Not provided",
+        what_led_you_here: parsed.data.referralSource,
+        details: parsed.data.referralDetail || "None",
+      }),
+    }).catch(() => null);
+
+    const wfJson = wfRes ? await wfRes.json().catch(() => null) : null;
+    if (!wfRes || !wfRes.ok || wfJson?.success !== true) {
+      return {
+        ok: false,
+        error: "Could not dispatch application email right now. Please try again shortly.",
+      };
     }
 
     return {

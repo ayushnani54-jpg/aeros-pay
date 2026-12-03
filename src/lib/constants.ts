@@ -33,7 +33,7 @@ export const MIN_TAX_RATE_BP = 0;
  * `government.max_issuance_amount`, editable from the Government panel
  * (src/app/gov/tax). This constant only seeds that column's default (see
  * drizzle/0004_configurable_policy.sql) and is kept here for reference. */
-export const MAX_ISSUANCE_AMOUNT = 10_000;
+export const MAX_ISSUANCE_AMOUNT = 100_000;
 export const MIN_ISSUANCE_AMOUNT = 1;
 /** V2.1: no longer the runtime source of truth. The live value is
  * `government.issuance_cooldown_days`, editable from the Government panel

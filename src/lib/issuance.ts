@@ -9,7 +9,7 @@ import {
   users,
 } from "@/db/schema";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
-import { MIN_ISSUANCE_AMOUNT } from "./constants";
+import { MAX_ISSUANCE_AMOUNT, MIN_ISSUANCE_AMOUNT } from "./constants";
 import { recordAudit } from "./audit";
 import { notifyEligibleVoters, notifyUser, publishUpdate } from "./notify";
 import { nextTxRef } from "./txref";
@@ -77,9 +77,10 @@ export async function createIssuanceRequest(params: {
     .where(eq(government.id, governmentId))
     .limit(1);
   if (!govForLimit) throw new IssuanceError("Government account not found.");
-  if (amount > govForLimit.maxIssuanceAmount) {
+  const effectiveMaxIssuance = Math.min(govForLimit.maxIssuanceAmount, MAX_ISSUANCE_AMOUNT);
+  if (amount > effectiveMaxIssuance) {
     throw new IssuanceError(
-      `Issuance amount cannot exceed ${govForLimit.maxIssuanceAmount.toLocaleString()} Aeros.`,
+      `Issuance amount cannot exceed ${effectiveMaxIssuance.toLocaleString()} Aeros.`,
     );
   }
 
@@ -89,12 +90,13 @@ export async function createIssuanceRequest(params: {
   await healExpiredSuspensions();
 
   return db.transaction(async (tx) => {
-    // Snapshot every currently-eligible user as a voter. This snapshot is
-    // immutable from here on — the Government cannot add or remove voters
-    // from an open request (spec §36).
+    // Snapshot every currently-eligible Government Member as a voter. This
+    // snapshot is immutable from here on — the Government cannot add or remove
+    // voters from an open request (spec §36).
     //
-    // Eligible = registered, not banned, not (still) suspended. The
-    // Government is not a voter.
+    // Eligible = registered Government Member (`isGovernmentMember === true`),
+    // not banned, not (still) suspended. Regular citizens cannot vote on
+    // treasury issuance.
     const candidates = await tx
       .select({
         id: users.id,
@@ -102,13 +104,13 @@ export async function createIssuanceRequest(params: {
         suspendedUntil: users.suspendedUntil,
       })
       .from(users)
-      .where(ne(users.status, "BANNED"));
+      .where(and(ne(users.status, "BANNED"), eq(users.isGovernmentMember, true)));
 
     const eligible = candidates.filter((u) => effectiveUserStatus(u) === "ACTIVE");
 
     if (eligible.length === 0) {
       throw new IssuanceError(
-        "There are no eligible active users to vote on an issuance request.",
+        "There are no eligible active Government Members to vote on an issuance request.",
       );
     }
 
@@ -286,9 +288,10 @@ export async function executeIssuance(params: {
       .for("update");
     if (!gov) throw new IssuanceError("Government account not found.");
 
-    if (request.amount > gov.maxIssuanceAmount) {
+    const effectiveMaxIssuance = Math.min(gov.maxIssuanceAmount, MAX_ISSUANCE_AMOUNT);
+    if (request.amount > effectiveMaxIssuance) {
       throw new IssuanceError(
-        `Issuance amount cannot exceed ${gov.maxIssuanceAmount.toLocaleString()} Aeros.`,
+        `Issuance amount cannot exceed ${effectiveMaxIssuance.toLocaleString()} Aeros.`,
       );
     }
 
@@ -317,7 +320,7 @@ export async function executeIssuance(params: {
 
     if (eligibleCount === 0 || approveCount < required) {
       throw new IssuanceError(
-        `Approval requirement has not been met. ${approveCount} of ${eligibleCount} eligible users approved; ${required} approvals are required.`,
+        `Approval requirement has not been met. ${approveCount} of ${eligibleCount} eligible Government Members approved; ${required} approvals are required.`,
       );
     }
 
@@ -381,7 +384,7 @@ export async function executeIssuance(params: {
 
     await publishUpdate(tx, {
       title: `Aeros issuance executed: ${request.amount.toLocaleString()} Aeros`,
-      content: `A community-approved issuance of ${request.amount.toLocaleString()} Aeros has been executed. Reason: ${request.reason}`,
+      content: `A Government-Member-approved issuance of ${request.amount.toLocaleString()} Aeros has been executed. Reason: ${request.reason}`,
       authorLabel: "Government",
     });
 

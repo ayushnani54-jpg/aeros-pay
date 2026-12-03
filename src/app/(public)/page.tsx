@@ -44,9 +44,8 @@ export default async function HomePage() {
   const supportPhone = communityContent.support_phone || OFFICIAL_SUPPORT_PHONE;
   const cleanPhone = supportPhone.replace(/[^0-9]/g, "");
   const whatsappDirectUrl = `https://wa.me/${cleanPhone}`;
-  const instagramUrl = communityContent.instagram_url || "https://instagram.com/aerospay";
-  const whatsappCommunityUrl = communityContent.whatsapp_community_url || "https://chat.whatsapp.com/invite/aerospay-community";
-  const interdreamUrl = communityContent.interdream_url || "https://interdream.io/c/aerospay";
+  const instagramUrl = communityContent.instagram_url || "https://ig.me/j/z4UsyUJYrbo8xeH3/";
+  const intridiumUrl = communityContent.intridium_url || "https://intridium.com/d/aerospaypublic";
   const baseUrl = getCanonicalBaseUrl();
 
   const jsonLd = {
@@ -60,7 +59,7 @@ export default async function HomePage() {
         url: baseUrl,
         email: supportEmail,
         telephone: `+${cleanPhone}`,
-        sameAs: [instagramUrl, whatsappCommunityUrl],
+        sameAs: [instagramUrl, intridiumUrl],
         contactPoint: [
           {
             "@type": "ContactPoint",
@@ -386,18 +385,6 @@ export default async function HomePage() {
               status={flagsMap.aeros_media ?? true ? "ACTIVE" : "PAUSED"}
             />
             <FeatureModuleCard
-              title="Aeros Exchange (INR Purchases)"
-              description="Official fiat conversion desk and package acquisition system. Temporarily disabled during V6 rollout."
-              status={flagsMap.aeros_exchange ? "ACTIVE" : "DISABLED"}
-              notice="Exchange purchases are paused for the V6 rollout. Existing balances remain fully intact."
-            />
-            <FeatureModuleCard
-              title="Synthetic Trading Terminal"
-              description="Aeros Market Index (AMI) charts, short-selling, and leverage positions. Temporarily paused for V6 stability."
-              status={flagsMap.trading_terminal ? "ACTIVE" : "DISABLED"}
-              notice="Trading execution is temporarily disabled. Collateral and positions remain preserved in Neon storage."
-            />
-            <FeatureModuleCard
               title="In-App Support Desk"
               description="Integrated ticket submission with verified email routing and Web3Forms priority dispatch."
               status="ACTIVE"
@@ -468,7 +455,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 max-w-3xl mx-auto">
             <a
               href={instagramUrl}
               target="_blank"
@@ -476,34 +463,21 @@ export default async function HomePage() {
               className="card p-4 hover:border-foreground/40 transition-colors flex items-center justify-between"
             >
               <div>
-                <div className="font-semibold text-sm text-foreground">Instagram</div>
-                <div className="text-xs text-muted">@aerospay updates</div>
+                <div className="font-semibold text-sm text-foreground">Instagram Community</div>
+                <div className="text-xs text-muted">Official @aerospay community &amp; updates</div>
               </div>
               <span className="text-muted text-sm">↗</span>
             </a>
 
             <a
-              href={whatsappCommunityUrl}
+              href={intridiumUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="card p-4 hover:border-foreground/40 transition-colors flex items-center justify-between"
             >
               <div>
-                <div className="font-semibold text-sm text-foreground">WhatsApp Community</div>
-                <div className="text-xs text-muted">Official citizen announcements</div>
-              </div>
-              <span className="text-muted text-sm">↗</span>
-            </a>
-
-            <a
-              href={interdreamUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card p-4 hover:border-foreground/40 transition-colors flex items-center justify-between"
-            >
-              <div>
-                <div className="font-semibold text-sm text-foreground">Interdream / Entodream</div>
-                <div className="text-xs text-muted">Community partner hub</div>
+                <div className="font-semibold text-sm text-foreground">Intridium Community</div>
+                <div className="text-xs text-muted">Aerospay public community on Intridium</div>
               </div>
               <span className="text-muted text-sm">↗</span>
             </a>
@@ -537,10 +511,6 @@ export default async function HomePage() {
               answer="When you verify your email address, your account is granted Limited Member status. This lets you explore the platform, read community posts, and browse the marketplace in safe read-only mode. Once the Government authority grants you a 6-digit activation code, your account becomes an Active Member with full permission to transfer Aeros and transact."
             />
             <FaqItem
-              question="Why are the Trading Terminal and Aeros Exchange currently disabled?"
-              answer="As part of the V6 Identity & Security upgrade, the Synthetic Trading Terminal and INR Exchange desks are temporarily paused. This ensures complete database stability and integrity while citizen accounts complete identity verification. All existing balances and positions remain preserved."
-            />
-            <FaqItem
               question="How do I contact support or report an issue?"
               answer={`You can reach our dedicated support desk directly inside the application via the Support page or by sending an email to ${supportEmail}. Inquiries are tracked via automated ticket references.`}
             />
@@ -561,7 +531,7 @@ export default async function HomePage() {
               <span>Official Support: <a href={`mailto:${supportEmail}`} className="text-foreground hover:underline">{supportEmail}</a></span>
               <span>Phone/WhatsApp: <a href={whatsappDirectUrl} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">{OFFICIAL_SUPPORT_PHONE_DISPLAY}</a></span>
               <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Instagram</a>
-              <a href={whatsappCommunityUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp</a>
+              <a href={intridiumUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Intridium</a>
             </div>
           </div>
 
