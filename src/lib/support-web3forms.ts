@@ -120,7 +120,9 @@ User Agent: ${input.userAgent ?? "Not supplied"}
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        "User-Agent": "AerosPay/6.1 (+https://aerospay.vercel.app)",
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify(payload),
     });
 
@@ -131,6 +133,7 @@ User Agent: ${input.userAgent ?? "Not supplied"}
       web3formsMessageId = resJson.message ?? "OK";
     } else {
       deliveryError = resJson?.message || `HTTP ${res.status}: ${res.statusText}`;
+      console.warn(`[support-web3forms] Web3Forms delivery failed (${deliveryError}); ticket ${ticketNumber} stored locally.`);
     }
   } catch (err: unknown) {
     deliveryError = err instanceof Error ? err.message : "Network fetch failed";
