@@ -176,6 +176,8 @@ export type OfferInput = {
   unitPrice: number;
   /** null = unlimited availability. 0 = temporarily out of stock. */
   quantityAvailable: number | null;
+  durationDays?: number;
+  imageDataUrl?: string | null;
 };
 
 function validateOfferInput(input: OfferInput): OfferInput {
@@ -202,7 +204,22 @@ function validateOfferInput(input: OfferInput): OfferInput {
     }
   }
 
-  return { title, description, category, unitPrice: input.unitPrice, quantityAvailable: input.quantityAvailable };
+  const durationDays = Math.min(30, Math.max(1, Math.trunc(input.durationDays ?? 30)));
+  const cleanImage =
+    input.imageDataUrl && input.imageDataUrl.trim().length > 0 ? input.imageDataUrl.trim() : null;
+  if (cleanImage && cleanImage.length > 145_000) {
+    throw new MarketplaceError("Listing image must be under 100 KB.");
+  }
+
+  return {
+    title,
+    description,
+    category,
+    unitPrice: input.unitPrice,
+    quantityAvailable: input.quantityAvailable,
+    durationDays,
+    imageDataUrl: cleanImage,
+  };
 }
 
 /**
@@ -229,6 +246,13 @@ export async function createOffer(params: {
       throw new MarketplaceError("Only an active company can list offers.");
     }
 
+    const now = new Date();
+    const durationDays = input.durationDays ?? 30;
+    const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+    const imageExpiresAt = input.imageDataUrl
+      ? new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+      : null;
+
     const [offer] = await tx
       .insert(marketplaceOffers)
       .values({
@@ -238,6 +262,10 @@ export async function createOffer(params: {
         category: input.category,
         unitPrice: input.unitPrice,
         quantityAvailable: input.quantityAvailable,
+        durationDays,
+        expiresAt,
+        imageDataUrl: input.imageDataUrl ?? null,
+        imageExpiresAt,
         status: "ACTIVE",
       })
       .returning();
@@ -402,6 +430,35 @@ export type BrowseResult = {
  *
  * Nothing about the query is recorded anywhere.
  */
+/** Closes active marketplace listings whose selected duration (max 30 days) has elapsed. */
+export async function expireOverdueMarketplaceOffers(): Promise<number> {
+  const now = new Date();
+  const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const expired = await db
+    .update(marketplaceOffers)
+    .set({ status: "CLOSED", closedAt: now, updatedAt: now })
+    .where(
+      and(
+        eq(marketplaceOffers.status, "ACTIVE"),
+        or(
+          sql`${marketplaceOffers.expiresAt} < ${now}`,
+          and(isNull(marketplaceOffers.expiresAt), sql`${marketplaceOffers.createdAt} < ${thirtyDaysAgo}`),
+        ),
+      ),
+    )
+    .returning({ id: marketplaceOffers.id });
+  return expired.length;
+}
+
+/** Government administrative removal of any marketplace listing. */
+export async function govRemoveOffer(offerId: string): Promise<void> {
+  const now = new Date();
+  await db
+    .update(marketplaceOffers)
+    .set({ status: "CLOSED", closedAt: now, imageDataUrl: null, updatedAt: now })
+    .where(eq(marketplaceOffers.id, offerId));
+}
+
 export async function browseOffers(filters: BrowseFilters = {}): Promise<BrowseResult> {
   const pageSize = Math.min(
     Math.max(Math.trunc(filters.pageSize ?? MARKETPLACE_BROWSE_PAGE_SIZE), 1),
@@ -411,6 +468,10 @@ export async function browseOffers(filters: BrowseFilters = {}): Promise<BrowseR
 
   const conditions: SQL<unknown>[] = [
     eq(marketplaceOffers.status, "ACTIVE") as SQL<unknown>,
+    or(
+      isNull(marketplaceOffers.expiresAt),
+      gte(marketplaceOffers.expiresAt, new Date()),
+    ) as SQL<unknown>,
     companyTradeableSql(),
   ];
 
@@ -544,6 +605,9 @@ export async function placeOrder(params: {
       }
       if (offer.status === "CLOSED") {
         throw new MarketplaceError("This listing has been closed.");
+      }
+      if (offer.expiresAt && offer.expiresAt.getTime() <= Date.now()) {
+        throw new MarketplaceError("This listing has expired.");
       }
 
       const [seller] = await tx

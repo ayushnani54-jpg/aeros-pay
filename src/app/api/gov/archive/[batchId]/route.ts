@@ -4,7 +4,9 @@ import { archiveBatches } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getCurrentGovernment } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
-import { markArchiveBatchDownloaded, sha256Hex } from "@/lib/archive";
+import { buildDeterministicZip, markArchiveBatchDownloaded, sha256Hex } from "@/lib/archive";
+import { fetchArchivedBatchRecordsFromGithub, serializeJsonl } from "@/lib/github-archive";
+import type { GithubArchiveRepoKey } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +37,37 @@ export async function GET(
     return NextResponse.json({ error: "Archive batch not found." }, { status: 404 });
   }
 
-  const zipBuffer = Buffer.from(batch.zipPayloadBase64, "base64");
-  const actualSha256 = sha256Hex(zipBuffer);
-  if (actualSha256 !== batch.sha256Checksum) {
+  let zipBuffer: Buffer;
+  if (batch.zipPayloadBase64 && batch.zipPayloadBase64.length > 0) {
+    zipBuffer = Buffer.from(batch.zipPayloadBase64, "base64");
+    const actualSha256 = sha256Hex(zipBuffer);
+    if (actualSha256 !== batch.sha256Checksum) {
+      return NextResponse.json(
+        { error: "Archive checksum verification failed." },
+        { status: 500 },
+      );
+    }
+  } else if (batch.remoteBatchPath) {
+    const rows = await fetchArchivedBatchRecordsFromGithub({
+      repoKey: batch.repoKey as GithubArchiveRepoKey,
+      batchPath: batch.remoteBatchPath,
+      repoNameOverride: batch.repoName,
+    });
+    if (!rows) {
+      return NextResponse.json(
+        { error: "Archive ZIP was pruned from Neon and could not be fetched from GitHub." },
+        { status: 502 },
+      );
+    }
+    const jsonlText = serializeJsonl(rows);
+    zipBuffer = buildDeterministicZip([
+      { name: "manifest.json", content: Buffer.from(JSON.stringify(batch.manifestJson, null, 2), "utf8") },
+      { name: `data/${batch.datasetKey}.jsonl`, content: Buffer.from(jsonlText, "utf8") },
+    ]);
+  } else {
     return NextResponse.json(
-      { error: "Archive checksum verification failed." },
-      { status: 500 },
+      { error: "Archive payload unavailable." },
+      { status: 404 },
     );
   }
 

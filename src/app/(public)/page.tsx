@@ -119,25 +119,32 @@ export default async function HomePage() {
       />
       {/* 1. Header Navigation */}
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <AerosLogo size={32} />
-            <span className="text-xl font-bold tracking-tight text-foreground">{APP_NAME}</span>
+            <span className="text-base font-bold tracking-tight text-foreground whitespace-nowrap sm:text-xl">{APP_NAME}</span>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <ThemeToggle />
             <Link
+              href="/preview"
+              className="btn btn-secondary hidden sm:inline-flex whitespace-nowrap text-sm px-3.5 py-1.5"
+            >
+              Preview
+            </Link>
+            <Link
               href="/login"
-              className="btn btn-secondary text-sm px-3.5 py-1.5"
+              className="btn btn-secondary whitespace-nowrap text-xs px-2.5 py-1.5 sm:text-sm sm:px-3.5"
             >
               Sign In
             </Link>
             <Link
               href="/register"
-              className="btn btn-primary text-sm px-4 py-1.5 shadow-sm"
+              className="btn btn-primary whitespace-nowrap text-xs px-3 py-1.5 shadow-sm sm:text-sm sm:px-4"
             >
-              Join Platform
+              <span className="sm:hidden">Join</span>
+              <span className="hidden sm:inline">Join Platform</span>
             </Link>
           </div>
         </div>
@@ -167,6 +174,12 @@ export default async function HomePage() {
                 <Link href="/login" className="btn btn-secondary text-base px-6 py-2.5">
                   Access Existing Wallet
                 </Link>
+                <Link
+                  href="/preview"
+                  className="text-sm font-medium text-muted hover:text-foreground transition-colors px-2 underline underline-offset-4 sm:hidden"
+                >
+                  Preview Economy →
+                </Link>
                 <a
                   href="#how-it-works"
                   className="text-sm font-medium text-muted hover:text-foreground transition-colors px-2"
@@ -186,7 +199,7 @@ export default async function HomePage() {
                   <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                     Sovereign Balance Engine
                   </span>
-                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-mono text-emerald-600 dark:text-emerald-400">
+                  <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-mono text-emerald-700 dark:text-emerald-400">
                     INVARIANT PRESERVED
                   </span>
                 </div>
@@ -210,9 +223,9 @@ export default async function HomePage() {
                   </div>
                 </div>
 
-                <div className="rounded bg-surface p-3 text-center border border-border/60">
+                <div className="rounded-lg bg-background p-3 text-center border border-border">
                   <span className="text-xs text-muted">Formula: </span>
-                  <span className="font-mono text-xs font-bold text-foreground">
+                  <span className="font-mono text-xs font-bold text-foreground break-words">
                     Total Supply = Σ Users + Σ Companies + Treasury
                   </span>
                 </div>
@@ -289,7 +302,7 @@ export default async function HomePage() {
 
           <div className="mt-12 grid gap-8 md:grid-cols-3">
             <div className="card p-6 space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center font-bold text-blue-500">
+              <div className="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center font-bold text-blue-700 dark:text-blue-400">
                 1
               </div>
               <h4 className="text-lg font-semibold text-foreground">Citizens (Users)</h4>
@@ -300,7 +313,7 @@ export default async function HomePage() {
             </div>
 
             <div className="card p-6 space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center font-bold text-emerald-500">
+              <div className="h-10 w-10 rounded-lg bg-emerald-500/10 flex items-center justify-center font-bold text-emerald-700 dark:text-emerald-400">
                 2
               </div>
               <h4 className="text-lg font-semibold text-foreground">Registered Companies</h4>
@@ -311,7 +324,7 @@ export default async function HomePage() {
             </div>
 
             <div className="card p-6 space-y-4">
-              <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center font-bold text-amber-500">
+              <div className="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center font-bold text-amber-800 dark:text-amber-300">
                 3
               </div>
               <h4 className="text-lg font-semibold text-foreground">Government Authority</h4>
@@ -582,13 +595,13 @@ function FeatureModuleCard({
   return (
     <div className={`card p-6 flex flex-col justify-between space-y-4 ${!isAvailable ? "opacity-85 border-dashed" : ""}`}>
       <div className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between gap-2">
           <h4 className="font-semibold text-foreground text-base">{title}</h4>
           <span
-            className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+            className={`shrink-0 text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
               isAvailable
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                : "bg-amber-500/10 text-amber-800 dark:text-amber-300"
             }`}
           >
             {status}
@@ -598,7 +611,7 @@ function FeatureModuleCard({
       </div>
 
       {notice && (
-        <div className="rounded bg-surface p-2.5 text-[11px] text-muted border border-border/80">
+        <div className="rounded-lg bg-background p-2.5 text-[11px] text-muted border border-border">
           <span className="font-semibold text-foreground">Notice: </span>
           {notice}
         </div>

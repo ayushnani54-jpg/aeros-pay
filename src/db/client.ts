@@ -480,6 +480,29 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `UPDATE "government" SET "support_email" = 'aerospayofficial@gmail.com' WHERE "support_email" IN ('aerospay.official@gmail.com', 'support@aerospay.com')`,
   `UPDATE "government_public_content" SET "value" = 'aerospayofficial@gmail.com' WHERE "key" = 'support_email' AND "value" IN ('aerospay.official@gmail.com', 'support@aerospay.com')`,
   `INSERT INTO "government_public_content" ("key", "value", "label", "enabled", "is_private", "sort_order") VALUES ('support_phone', '919477081764', 'Official Support Phone / WhatsApp', true, false, 2) ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
+
+  // --- V6.1: 6-digit codes, pending_applications (7-day TTL), marketplace images & expiry ---
+  `ALTER TABLE "registration_codes" ALTER COLUMN "code" TYPE varchar(6)`,
+  `ALTER TABLE "registration_codes" DROP CONSTRAINT IF EXISTS "registration_code_format"`,
+  `ALTER TABLE "registration_codes" ADD CONSTRAINT "registration_code_format" CHECK ("code" ~ '^[0-9]{4,6}$')`,
+  `CREATE TABLE IF NOT EXISTS "pending_applications" (
+    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    "email" varchar(255) NOT NULL UNIQUE,
+    "username" varchar(32) NOT NULL UNIQUE,
+    "phone_number" varchar(32),
+    "instagram_handle" varchar(64),
+    "referral_source" varchar(80) NOT NULL,
+    "referral_detail" text,
+    "status" varchar(24) DEFAULT 'PENDING' NOT NULL,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "expires_at" timestamp with time zone NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS "pending_applications_expires_idx" ON "pending_applications" ("expires_at")`,
+  `CREATE INDEX IF NOT EXISTS "pending_applications_status_idx" ON "pending_applications" ("status")`,
+  `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "image_data_url" text`,
+  `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "image_expires_at" timestamp with time zone`,
+  `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "duration_days" integer DEFAULT 30 NOT NULL`,
+  `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone`,
 ];
 
 async function runV5AutoMigrationInternal(): Promise<void> {
@@ -505,11 +528,11 @@ async function runV5AutoMigrationInternal(): Promise<void> {
       SELECT count(*)::text AS cnt
       FROM information_schema.tables
       WHERE table_schema = 'public'
-        AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions')
+        AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions', 'pending_applications')
     `);
 
     const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 3;
-    const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 11;
+    const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 12;
 
     if (!hasCols || !hasTables) {
       try {

@@ -528,7 +528,7 @@ export const government = pgTable("government", {
 
 export const registrationCodes = pgTable("registration_codes", {
   id: uuid("id").primaryKey().defaultRandom(),
-  code: varchar("code", { length: 4 }).notNull().unique(),
+  code: varchar("code", { length: 6 }).notNull().unique(),
   status: codeStatusEnum("status").notNull().default("UNUSED"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -537,7 +537,23 @@ export const registrationCodes = pgTable("registration_codes", {
   usedByUserId: uuid("used_by_user_id"),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 }, (t) => ([
-  check("registration_code_format", sql`${t.code} ~ '^[0-9]{4}$'`),
+  check("registration_code_format", sql`${t.code} ~ '^[0-9]{4,6}$'`),
+]));
+
+export const pendingApplications = pgTable("pending_applications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: varchar("email", { length: 255 }).notNull().unique(),
+  username: varchar("username", { length: 32 }).notNull().unique(),
+  phoneNumber: varchar("phone_number", { length: 32 }),
+  instagramHandle: varchar("instagram_handle", { length: 64 }),
+  referralSource: varchar("referral_source", { length: 80 }).notNull(),
+  referralDetail: text("referral_detail"),
+  status: varchar("status", { length: 24 }).notNull().default("PENDING"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => ([
+  index("pending_applications_expires_idx").on(t.expiresAt),
+  index("pending_applications_status_idx").on(t.status),
 ]));
 
 // ---------------------------------------------------------------------------
@@ -1566,6 +1582,12 @@ export const marketplaceOffers = pgTable("marketplace_offers", {
   quantityAvailable: integer("quantity_available"),
 
   status: marketplaceOfferStatusEnum("status").notNull().default("ACTIVE"),
+  /** Lightweight compressed WebP image (<100 KB), auto-cleared after 7 days. */
+  imageDataUrl: text("image_data_url"),
+  imageExpiresAt: timestamp("image_expires_at", { withTimezone: true }),
+  /** User-selected listing duration (max 30 days) and automatic expiry timestamp. */
+  durationDays: integer("duration_days").notNull().default(30),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   /** Set whenever status becomes PAUSED; the deterministic basis for the
    * 14-day paused-offer cleanup rule. Cleared on resume. */
   pausedAt: timestamp("paused_at", { withTimezone: true }),

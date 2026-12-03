@@ -41,7 +41,7 @@ export const MIN_ISSUANCE_AMOUNT = 1;
  * drizzle/0004_configurable_policy.sql) and is kept here for reference. */
 export const ISSUANCE_COOLDOWN_DAYS = 1;
 
-export const REGISTRATION_CODE_LENGTH = 4;
+export const REGISTRATION_CODE_LENGTH = 6;
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 24;
@@ -542,7 +542,7 @@ export const GITHUB_ARCHIVE_REPOS_V5: Record<
   },
 };
 
-export const DATASET_TO_GITHUB_REPO_V5: Record<ArchiveDatasetKeyV5, GithubArchiveRepoKeyV5> = {
+export const DATASET_TO_GITHUB_REPO_V5: Record<ArchiveDatasetKeyV5 | "closed_company_sales", GithubArchiveRepoKeyV5> = {
   old_market_candles: "aeros-archive-market-index",
   settled_market_orders: "aeros-archive-trading-ledger",
   transactions_history: "aeros-archive-payments",
@@ -554,6 +554,7 @@ export const DATASET_TO_GITHUB_REPO_V5: Record<ArchiveDatasetKeyV5, GithubArchiv
   settled_contracts: "aeros-archive-contracts",
   settled_partnerships: "aeros-archive-company-partnerships",
   settled_invoices: "aeros-archive-company-finances",
+  closed_company_sales: "aeros-archive-company-finances",
   repaid_loans: "aeros-archive-loans",
   archived_media_posts: "aeros-archive-media",
   government_decisions: "aeros-archive-government",

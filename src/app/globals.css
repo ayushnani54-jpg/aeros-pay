@@ -1,6 +1,8 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #111111;
   --muted: #6b6b6b;
@@ -18,6 +20,7 @@
 /* Pure Dark & Grayish Institutional Theme (Zero Neon, Clean Slate/Zinc) */
 :root[data-theme="dark"],
 html.dark {
+  color-scheme: dark;
   --background: #09090b;       /* Pure deep dark (Zinc 950) */
   --foreground: #f4f4f5;       /* Crisp clean light text (Zinc 100) */
   --muted: #a1a1aa;            /* Balanced readable gray (Zinc 400) */
@@ -25,9 +28,9 @@ html.dark {
   --border-strong: #3f3f46;    /* Distinct divider / card border (Zinc 700) */
   --surface: #121215;          /* Sleek surface / card background */
   --surface-hover: #18181b;    /* Hover state (Zinc 900) */
-  --danger: #ef4444;           /* Refined crimson */
+  --danger: #f87171;           /* High-contrast crimson (Red 400 — 6.7:1 on danger-bg) */
   --danger-bg: #261214;        /* Deep crimson tone */
-  --success: #22c55e;          /* Refined emerald */
+  --success: #4ade80;          /* High-contrast emerald (Green 400 — 9.1:1 on success-bg) */
   --success-bg: #0d2818;       /* Deep emerald tone */
   --accent: #f4f4f5;           /* Clean monochrome accent */
 }
@@ -65,10 +68,39 @@ body {
   width: 100%;
   background: var(--background);
   color: var(--foreground);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.input::file-selector-button {
+  margin-right: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--foreground);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.input::file-selector-button:hover {
+  background: var(--surface-hover);
 }
 
 .input:focus {
   outline: none;
+  border-color: var(--foreground);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
   border-color: var(--foreground);
 }
 
@@ -83,6 +115,11 @@ body {
   font-weight: 500;
   transition: background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
   cursor: pointer;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {
@@ -117,42 +154,50 @@ body {
   background: var(--danger-bg);
 }
 
-/* Pure Dark Mode Refinements */
-html.dark .input {
+/* Pure Dark Mode Refinements (matching both html.dark and [data-theme="dark"]) */
+:is(html.dark, :root[data-theme="dark"]) .input {
   background: #0f0f12;
   color: #f4f4f5;
-  border-color: #27272a;
+  border-color: #3f3f46;
 }
-html.dark .input:focus {
-  border-color: #71717a;
+:is(html.dark, :root[data-theme="dark"]) .input:focus {
+  border-color: #a1a1aa;
 }
-html.dark .btn-primary {
+:is(html.dark, :root[data-theme="dark"]) .input::file-selector-button {
+  background: #18181b;
+  color: #f4f4f5;
+  border-color: #3f3f46;
+}
+:is(html.dark, :root[data-theme="dark"]) .input::file-selector-button:hover {
+  background: #27272a;
+}
+:is(html.dark, :root[data-theme="dark"]) .btn-primary {
   background: #f4f4f5;
   color: #09090b;
   border-color: #f4f4f5;
 }
-html.dark .btn-primary:hover {
+:is(html.dark, :root[data-theme="dark"]) .btn-primary:hover {
   background: #e4e4e7;
   border-color: #e4e4e7;
 }
-html.dark .btn-secondary {
+:is(html.dark, :root[data-theme="dark"]) .btn-secondary {
   background: #121215;
   color: #f4f4f5;
   border-color: #27272a;
 }
-html.dark .btn-secondary:hover {
+:is(html.dark, :root[data-theme="dark"]) .btn-secondary:hover {
   background: #1c1c21;
   border-color: #3f3f46;
 }
-html.dark .btn-danger {
+:is(html.dark, :root[data-theme="dark"]) .btn-danger {
   background: #121215;
-  color: #ef4444;
+  color: var(--danger);
   border-color: #7f1d1d;
 }
-html.dark .btn-danger:hover {
+:is(html.dark, :root[data-theme="dark"]) .btn-danger:hover {
   background: var(--danger-bg);
 }
-html.dark ::selection {
+:is(html.dark, :root[data-theme="dark"]) ::selection {
   background: #3f3f46;
   color: #f4f4f5;
 }
@@ -169,6 +214,7 @@ html.dark ::selection {
 
 .badge-active { background: var(--success-bg); color: var(--success); }
 .badge-suspended { background: #fff6e0; color: #8a5a00; }
+:is(html.dark, :root[data-theme="dark"]) .badge-suspended { background: #3b2806; color: #fcd34d; }
 .badge-banned { background: var(--danger-bg); color: var(--danger); }
 
 /* V5 Section Accent Themes */
@@ -190,9 +236,10 @@ html.dark ::selection {
 }
 
 /* Mobile-first ergonomics & anti-zoom input sizing on phones */
+/* overflow-x: clip preserves position: sticky headers while preventing horizontal scroll */
 html, body {
   max-width: 100vw;
-  overflow-x: hidden;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
 }
 

@@ -186,8 +186,121 @@ export function MarketSearchBar({
 // Offers (company side)
 // ---------------------------------------------------------------------------
 
+function estimateDataUrlBytes(dataUrl: string): number {
+  const commaIdx = dataUrl.indexOf(",");
+  if (commaIdx === -1) return 0;
+  const b64 = dataUrl.slice(commaIdx + 1);
+  const padding = b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0;
+  return Math.max(0, Math.floor((b64.length * 3) / 4) - padding);
+}
+
+const MAX_WEBP_BYTES = 100 * 1024; // Strictly <= 100 KB decoded
+
 export function CreateOfferForm() {
   const [state, formAction, pending] = useActionState(createOfferAction, null);
+  const [imageDataUrl, setImageDataUrl] = useState("");
+  const [imageInfo, setImageInfo] = useState<string | null>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearImage = () => {
+    setImageDataUrl("");
+    setImageInfo(null);
+    setImageError(null);
+    setIsCompressing(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    setImageError(null);
+    setImageDataUrl("");
+    setImageInfo(null);
+    if (!file) {
+      setIsCompressing(false);
+      return;
+    }
+    if (!file.type.startsWith("image/")) {
+      setImageError("Please select a valid image file (PNG, JPG, or WebP).");
+      e.target.value = "";
+      return;
+    }
+
+    setIsCompressing(true);
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setIsCompressing(false);
+      setImageError("Could not read the selected file. Please try another image.");
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    };
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => {
+        setIsCompressing(false);
+        setImageError("Unsupported or corrupted image format. Please choose a standard PNG, JPG, or WebP.");
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      };
+      img.onload = () => {
+        const dimSteps = [640, 480, 360];
+        let bestDataUrl = "";
+        let bestWidth = 0;
+        let bestHeight = 0;
+        let bestBytes = Infinity;
+        let webpSupported = true;
+
+        for (const maxDim of dimSteps) {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            setIsCompressing(false);
+            setImageError("Canvas compression is unavailable in this browser.");
+            return;
+          }
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          let quality = 0.76;
+          while (quality >= 0.24) {
+            const candidate = canvas.toDataURL("image/webp", Number(quality.toFixed(2)));
+            if (!candidate.startsWith("data:image/webp")) {
+              webpSupported = false;
+              break;
+            }
+            const bytes = estimateDataUrlBytes(candidate);
+            if (bytes <= MAX_WEBP_BYTES) {
+              bestDataUrl = candidate;
+              bestWidth = canvas.width;
+              bestHeight = canvas.height;
+              bestBytes = bytes;
+              break;
+            }
+            quality -= 0.12;
+          }
+          if (!webpSupported || bestDataUrl) break;
+        }
+
+        setIsCompressing(false);
+        if (!webpSupported) {
+          setImageError("Your browser does not support WebP canvas encoding. Please upload a pre-compressed WebP or use a modern browser.");
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          return;
+        }
+        if (!bestDataUrl || bestBytes > MAX_WEBP_BYTES) {
+          setImageError("Compressed image still exceeds 100 KB. Please choose a simpler or smaller image.");
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          return;
+        }
+        const approxKb = Math.max(1, Math.round(bestBytes / 1024));
+        setImageDataUrl(bestDataUrl);
+        setImageInfo(`Compressed WebP (${bestWidth}x${bestHeight}, ~${approxKb} KB · auto-clears in 7 days)`);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  };
 
   return (
     <form action={formAction} className="card space-y-4 p-6">
@@ -258,29 +371,101 @@ export function CreateOfferForm() {
         </div>
       </div>
 
-      <div>
-        <label htmlFor="offerQuantity" className="mb-1 block text-sm font-medium">
-          Availability
-        </label>
-        <input
-          id="offerQuantity"
-          name="quantityAvailable"
-          className="input"
-          type="number"
-          min={0}
-          step={1}
-          placeholder="Leave blank for unlimited"
-        />
-        <p className="mt-1 text-xs text-muted">
-          Blank means unlimited. A number is reserved as orders come in.
-        </p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="offerQuantity" className="mb-1 block text-sm font-medium">
+            Availability
+          </label>
+          <input
+            id="offerQuantity"
+            name="quantityAvailable"
+            className="input"
+            type="number"
+            min={0}
+            step={1}
+            placeholder="Leave blank for unlimited"
+          />
+          <p className="mt-1 text-xs text-muted">
+            Blank means unlimited. A number is reserved as orders come in.
+          </p>
+        </div>
+        <div>
+          <label htmlFor="offerDurationDays" className="mb-1 block text-sm font-medium">
+            Listing Duration
+          </label>
+          <select id="offerDurationDays" name="durationDays" className="input" defaultValue="30">
+            <option value="7">7 days</option>
+            <option value="14">14 days</option>
+            <option value="30">30 days (Max)</option>
+          </select>
+          <p className="mt-1 text-xs text-muted">
+            Automatically expires &amp; closes after selected days.
+          </p>
+        </div>
       </div>
 
-      {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}
-      {state?.ok && <p className="text-sm text-success">Listing added.</p>}
+      <div>
+        <label htmlFor="offerImageFile" className="mb-1 block text-sm font-medium">
+          Product Image <span className="text-muted font-normal">(Optional · WebP &lt;100 KB, auto-deleted in 7d)</span>
+        </label>
+        <input
+          ref={fileInputRef}
+          id="offerImageFile"
+          type="file"
+          accept="image/*"
+          onChange={handleImageChange}
+          className="input text-xs"
+        />
+        <input type="hidden" name="imageDataUrl" value={imageDataUrl} />
+        {isCompressing && (
+          <p role="status" aria-live="polite" className="mt-1 text-xs text-muted">
+            Compressing image to WebP (&lt;100 KB)…
+          </p>
+        )}
+        {imageDataUrl && (
+          <div className="mt-2 flex items-center gap-3 rounded-lg border border-border bg-background p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageDataUrl}
+              alt="Compressed product preview"
+              className="h-12 w-12 shrink-0 rounded object-cover border border-border"
+            />
+            <div className="min-w-0 flex-1">
+              {imageInfo && (
+                <p role="status" aria-live="polite" className="text-xs text-success break-words">
+                  {imageInfo}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={clearImage}
+              className="btn btn-secondary shrink-0 text-xs px-2.5 py-1"
+            >
+              Remove
+            </button>
+          </div>
+        )}
+        {imageError && (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {imageError}
+          </p>
+        )}
+      </div>
 
-      <button type="submit" className="btn btn-primary" disabled={pending}>
-        {pending ? "Adding…" : "Add listing"}
+      {state && !state.ok && (
+        <p role="alert" className="text-sm text-danger">
+          {state.error}
+        </p>
+      )}
+      {state?.ok && (
+        <p role="status" aria-live="polite" className="text-sm text-success">
+          Listing added.
+        </p>
+      )}
+
+      <button type="submit" className="btn btn-primary" disabled={pending || isCompressing}>
+        {pending ? "Adding…" : isCompressing ? "Compressing image…" : "Add listing"}
       </button>
     </form>
   );

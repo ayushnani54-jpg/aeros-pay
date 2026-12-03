@@ -115,6 +115,21 @@ export const emailSchema = z
   .email("Please provide a valid email address.")
   .max(255, "Email address is too long.");
 
+export const v6ApplyAccountSchema = z.object({
+  email: emailSchema,
+  username: usernameSchema,
+  phoneNumber: z.string().trim().max(32, "Phone number is too long.").optional(),
+  instagramHandle: z.string().trim().max(64, "Instagram handle is too long.").optional(),
+  referralSource: z.string().trim().min(1, "Please tell us what led you here.").max(80),
+  referralDetail: z.string().trim().max(400, "Details must be under 400 characters.").optional(),
+});
+
+export const v6CompleteApplicationSchema = z.object({
+  email: emailSchema,
+  code: registrationCodeSchema,
+  password: passwordSchema,
+});
+
 export const v6RegisterInitiateSchema = z.object({
   username: usernameSchema,
   email: emailSchema,
@@ -717,6 +732,22 @@ export const offerSchema = z.object({
     .min(1, "The price must be at least 1 Aeros.")
     .max(MARKETPLACE_MAX_UNIT_PRICE, "That price is too large."),
   quantityAvailable: availabilitySchema,
+  durationDays: z.coerce
+    .number()
+    .int("Listing duration must be whole days.")
+    .min(1, "Minimum listing duration is 1 day.")
+    .max(30, "Maximum listing duration is 30 days.")
+    .optional()
+    .default(30),
+  imageDataUrl: z
+    .string()
+    .max(145_000, "Listing image must be under 100 KB.")
+    .refine(
+      (v) => v === "" || /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v),
+      "Image must be a compressed WebP, JPEG, or PNG under 100 KB.",
+    )
+    .optional()
+    .or(z.literal("")),
 });
 
 export const offerIdSchema = z.object({ offerId: z.string().uuid() });

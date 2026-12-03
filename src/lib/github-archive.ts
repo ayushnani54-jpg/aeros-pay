@@ -435,6 +435,13 @@ export function getActiveGithubTransport(): GithubArchiveTransport {
   if (cfg.hasLiveCredentials) {
     return createLiveGithubTransport(cfg.token);
   }
+  if (process.env.NODE_ENV === "production" && cfg.enabled) {
+    throw new GithubArchiveRemoteError(
+      "GITHUB_ARCHIVE_TOKEN is not configured in production; refusing silent in-memory fallback.",
+      401,
+      false,
+    );
+  }
   return localFallbackTransport;
 }
 
@@ -573,6 +580,7 @@ export async function uploadAndVerifyGithubArchiveBatch(params: {
   periodStart: Date | null;
   periodEnd: Date | null;
   entityIds: string[];
+  targetRepoName?: string | null;
 }): Promise<{
   repoKey: GithubArchiveRepoKey;
   repoName: string;
@@ -586,19 +594,21 @@ export async function uploadAndVerifyGithubArchiveBatch(params: {
   const cfg = getGithubArchiveEnvConfig();
   const cfgV5 = getGithubArchiveEnvConfigV5();
   const transport = getActiveGithubTransport();
+  const useContinuationRepo = Boolean(params.targetRepoName && params.shardGeneration > 1);
   const paths = buildPartitionedRepoPaths({
     batchNumber: params.batchNumber,
     datasetKey: params.datasetKey,
     referenceDate: params.referenceDate,
-    shardGeneration: params.shardGeneration,
+    shardGeneration: useContinuationRepo ? 1 : params.shardGeneration,
   });
 
   const v5RepoKey =
     DATASET_TO_GITHUB_REPO_V5[params.datasetKey as keyof typeof DATASET_TO_GITHUB_REPO_V5];
   const repoName =
-    customTestTransport === null && cfg.hasLiveCredentials && v5RepoKey
+    params.targetRepoName ||
+    (customTestTransport === null && cfg.hasLiveCredentials && v5RepoKey
       ? cfgV5.repos[v5RepoKey]
-      : cfg.repos[paths.repoKey];
+      : cfg.repos[paths.repoKey]);
 
   // Step A: Upload immutable .jsonl batch file
   const batchUpload = await transport.putFile({
@@ -746,29 +756,35 @@ export async function uploadAndVerifyGithubArchiveBatch(params: {
  * fallback to the local `archive_batches` ZIP/manifest payload if offline).
  */
 export async function fetchArchivedBatchRecordsFromGithub<T = Record<string, unknown>>(params: {
-  repoKey: GithubArchiveRepoKey;
+  repoKey: GithubArchiveRepoKey | GithubArchiveRepoKeyV5;
   batchPath: string;
+  repoNameOverride?: string | null;
 }): Promise<T[] | null> {
   try {
     const cfg = getGithubArchiveEnvConfig();
     const cfgV5 = getGithubArchiveEnvConfigV5();
     const transport = getActiveGithubTransport();
+    const fallbackRepo =
+      (cfg.repos as Record<string, string>)[params.repoKey] ??
+      (cfgV5.repos as Record<string, string>)[params.repoKey] ??
+      params.repoKey;
     const primaryRepoName =
-      customTestTransport === null &&
+      params.repoNameOverride ||
+      (customTestTransport === null &&
       cfg.hasLiveCredentials &&
       params.repoKey === "aeros-archive-ledger"
         ? cfgV5.repos["aeros-archive-payments"]
-        : cfg.repos[params.repoKey];
+        : fallbackRepo);
     let file = await transport.getFile({
       owner: cfg.owner,
       repo: primaryRepoName,
       branch: cfg.branch,
       path: params.batchPath,
     });
-    if ((!file.exists || !file.contentUtf8) && primaryRepoName !== cfg.repos[params.repoKey]) {
+    if ((!file.exists || !file.contentUtf8) && primaryRepoName !== fallbackRepo) {
       file = await transport.getFile({
         owner: cfg.owner,
-        repo: cfg.repos[params.repoKey],
+        repo: fallbackRepo,
         branch: cfg.branch,
         path: params.batchPath,
       });
@@ -954,26 +970,29 @@ export async function uploadAndVerifyV5CategoryBatch(params: {
   batchNumber: string;
   referenceDate: Date;
   rows: Record<string, unknown>[];
+  targetRepoName?: string | null;
 }): Promise<{
   verified: boolean;
   repoName: string;
   commitSha: string | null;
   bytesWritten: number;
+  batchPath?: string;
+  manifestPath?: string;
+  sha256?: string;
   error?: string;
 }> {
+  const cfg = getGithubArchiveEnvConfigV5();
+  const repoName = params.targetRepoName || cfg.repos[params.repoKey];
   if (params.rows.length === 0) {
-    const cfg = getGithubArchiveEnvConfigV5();
     return {
       verified: true,
-      repoName: cfg.repos[params.repoKey],
+      repoName,
       commitSha: null,
       bytesWritten: 0,
     };
   }
 
-  const cfg = getGithubArchiveEnvConfigV5();
   const transport = getActiveGithubTransport();
-  const repoName = cfg.repos[params.repoKey];
   const yyyy = String(params.referenceDate.getUTCFullYear());
   const mm = String(params.referenceDate.getUTCMonth() + 1).padStart(2, "0");
   const dd = String(params.referenceDate.getUTCDate()).padStart(2, "0");
@@ -1118,6 +1137,9 @@ export async function uploadAndVerifyV5CategoryBatch(params: {
       commitSha: putBatch.commitSha,
       bytesWritten:
         Buffer.byteLength(jsonlContent, "utf8") + Buffer.byteLength(manifestContent, "utf8"),
+      batchPath,
+      manifestPath,
+      sha256: actualSha256,
     };
   } catch (err) {
     return {

@@ -1365,8 +1365,18 @@ export async function createArchiveBatch(params: {
     .where(eq(archiveRepositories.repoKey, selection.repoKey))
     .limit(1);
 
-  let activeShard = repoRow?.shardGeneration ?? 1;
-  if (repoRow && repoRow.estimatedBytesUsed >= repoRow.hardLimitBytes) {
+  const v5RepoKey = DATASET_TO_GITHUB_REPO_V5[params.datasetKey as keyof typeof DATASET_TO_GITHUB_REPO_V5];
+  const [v5RepoRow] = v5RepoKey
+    ? await db
+        .select()
+        .from(archiveRepositories)
+        .where(eq(archiveRepositories.repoKey, v5RepoKey))
+        .limit(1)
+    : [];
+
+  let activeShard = v5RepoRow?.shardGeneration ?? repoRow?.shardGeneration ?? 1;
+  const targetRepoName = v5RepoRow?.continuationRepoName || null;
+  if (repoRow && repoRow.estimatedBytesUsed >= repoRow.hardLimitBytes && !targetRepoName) {
     activeShard = repoRow.shardGeneration + 1;
   }
 
@@ -1510,6 +1520,7 @@ export async function createArchiveBatch(params: {
         periodStart: selection.periodStart,
         periodEnd: selection.periodEnd,
         entityIds: selection.entityIds,
+        targetRepoName,
       });
 
       const now = new Date();
@@ -1569,6 +1580,23 @@ export async function createArchiveBatch(params: {
           updatedAt: now,
         })
         .where(eq(archiveRepositories.repoKey, ghResult.repoKey));
+
+      if (v5RepoKey && v5RepoKey !== ghResult.repoKey) {
+        const nextV5Bytes = (v5RepoRow?.estimatedBytesUsed ?? 0) + ghResult.bytesWritten;
+        const nextV5Health = evaluateRepoStorageHealthV5(nextV5Bytes);
+        await db
+          .update(archiveRepositories)
+          .set({
+            estimatedBytesUsed: nextV5Bytes,
+            lastCommitSha: ghResult.commitSha,
+            lastPushAt: now,
+            lastVerifiedAt: now,
+            healthStatus: nextV5Health === "CRITICAL" ? "ROTATION_REQUIRED" : nextV5Health === "WARNING" ? "WARNING_STORAGE" : "HEALTHY",
+            lastError: null,
+            updatedAt: now,
+          })
+          .where(eq(archiveRepositories.repoKey, v5RepoKey));
+      }
 
       return updatedBatch;
     } catch (err) {
@@ -2169,6 +2197,7 @@ export async function clearArchiveBatch(params: {
       .set({ clearedFromNeonAt: now })
       .where(eq(archivedRecordLedger.batchId, batch.id));
 
+    const canDropLocalZip = Boolean(batch.verifiedRemoteSha256 && batch.remoteBatchPath);
     const [updatedBatch] = await tx
       .update(archiveBatches)
       .set({
@@ -2176,6 +2205,7 @@ export async function clearArchiveBatch(params: {
         stateMachineStatus: "COMPLETED",
         clearedAt: now,
         clearedRecordCount: clearedCount,
+        ...(canDropLocalZip ? { zipPayloadBase64: "" } : {}),
       })
       .where(eq(archiveBatches.id, batch.id))
       .returning();
@@ -2537,9 +2567,10 @@ export async function getWalletTransactionsWithArchiveFallback(params: {
         batchRecords = await fetchArchivedBatchRecordsFromGithub({
           repoKey: "aeros-archive-ledger",
           batchPath: b.remoteBatchPath,
+          repoNameOverride: b.repoName,
         });
       }
-      if (!batchRecords) {
+      if (!batchRecords && b.zipPayloadBase64) {
         try {
           const entries = extractDeterministicZipEntries(
             Buffer.from(b.zipPayloadBase64, "base64"),
@@ -2880,22 +2911,24 @@ export async function startOrResumeV5ArchiveJob(params: {
       if (health === "CRITICAL") {
         const nextGen = (repo.shardGeneration || 1) + 1;
         const nextName = getContinuationRepoName(repo.repoName, nextGen);
-        await createContinuationArchiveRepository({
+        const contRes = await createContinuationArchiveRepository({
           repoKey: `${repo.repoKey}-${nextGen}`,
           repoName: nextName,
           description: `Aeros Pay Continuation Archive (${repo.repoKey} shard #${nextGen})`,
         });
-        await db
-          .update(archiveRepositories)
-          .set({
-            shardGeneration: nextGen,
-            continuationRepoKey: `${repo.repoKey}-${nextGen}`,
-            continuationRepoName: nextName,
-            estimatedBytesUsed: 0,
-            healthStatus: "HEALTHY",
-            updatedAt: new Date(),
-          })
-          .where(eq(archiveRepositories.repoKey, repo.repoKey));
+        if (contRes.ok) {
+          await db
+            .update(archiveRepositories)
+            .set({
+              shardGeneration: nextGen,
+              continuationRepoKey: `${repo.repoKey}-${nextGen}`,
+              continuationRepoName: nextName,
+              estimatedBytesUsed: 0,
+              healthStatus: "HEALTHY",
+              updatedAt: new Date(),
+            })
+            .where(eq(archiveRepositories.repoKey, repo.repoKey));
+        }
       }
     }
 
@@ -2940,12 +2973,14 @@ export async function startOrResumeV5ArchiveJob(params: {
     const mediaCutoff = new Date(Date.now() - MEDIA_RETENTION_DAYS * 24 * 60 * 60 * 1000);
 
     const [
-      closedPositions,
-      closedListings,
-      completedJobRows,
-      partnershipRows,
-      expiredMediaRows,
-      govDecisionRows,
+      closedPositionsRaw,
+      closedListingsRaw,
+      completedJobRowsRaw,
+      partnershipRowsRaw,
+      expiredMediaRowsRaw,
+      govDecisionRowsRaw,
+      v5LedgerRows,
+      allRepoRowsAfterRollover,
     ] = await Promise.all([
       db
         .select()
@@ -2956,7 +2991,7 @@ export async function startOrResumeV5ArchiveJob(params: {
             eq(marketTradePositions.status, "CLOSED"),
           ),
         )
-        .limit(200),
+        .limit(400),
       db
         .select()
         .from(marketplaceOffers)
@@ -2966,7 +3001,7 @@ export async function startOrResumeV5ArchiveJob(params: {
             eq(marketplaceOffers.status, "CLOSED"),
           ),
         )
-        .limit(200),
+        .limit(400),
       db
         .select()
         .from(jobs)
@@ -2976,17 +3011,17 @@ export async function startOrResumeV5ArchiveJob(params: {
             inArray(jobs.status, ["COMPLETED", "CANCELLED", "CLOSED"]),
           ),
         )
-        .limit(200),
+        .limit(400),
       db
         .select()
         .from(partnershipSettlements)
         .where(lt(partnershipSettlements.createdAt, cutoff24h))
-        .limit(200),
+        .limit(400),
       db
         .select()
         .from(mediaPosts)
-        .where(lt(mediaPosts.createdAt, mediaCutoff))
-        .limit(200),
+        .where(and(lt(mediaPosts.createdAt, mediaCutoff), eq(mediaPosts.isExpired, false)))
+        .limit(400),
       db
         .select()
         .from(issuanceRequests)
@@ -2996,43 +3031,93 @@ export async function startOrResumeV5ArchiveJob(params: {
             eq(issuanceRequests.status, "EXECUTED"),
           ),
         )
-        .limit(200),
+        .limit(400),
+      db
+        .select({
+          datasetKey: archivedRecordLedger.datasetKey,
+          recordId: archivedRecordLedger.recordId,
+        })
+        .from(archivedRecordLedger)
+        .where(
+          inArray(archivedRecordLedger.datasetKey, [
+            "settled_hedge_positions",
+            "closed_marketplace_listings",
+            "completed_jobs",
+            "settled_partnerships",
+            "archived_media_posts",
+            "government_decisions",
+          ]),
+        ),
+      db.select().from(archiveRepositories),
     ]);
+
+    const archivedByDataset = new Map<string, Set<string>>();
+    for (const lr of v5LedgerRows) {
+      let set = archivedByDataset.get(lr.datasetKey);
+      if (!set) {
+        set = new Set<string>();
+        archivedByDataset.set(lr.datasetKey, set);
+      }
+      set.add(lr.recordId);
+    }
+    const filterNewV5 = <T extends { id: string }>(ds: string, list: T[]): T[] => {
+      const seen = archivedByDataset.get(ds);
+      if (!seen) return list.slice(0, 200);
+      return list.filter((item) => !seen.has(item.id)).slice(0, 200);
+    };
+
+    const closedPositions = filterNewV5("settled_hedge_positions", closedPositionsRaw);
+    const closedListings = filterNewV5("closed_marketplace_listings", closedListingsRaw);
+    const completedJobRows = filterNewV5("completed_jobs", completedJobRowsRaw);
+    const partnershipRows = filterNewV5("settled_partnerships", partnershipRowsRaw);
+    const expiredMediaRows = filterNewV5("archived_media_posts", expiredMediaRowsRaw);
+    const govDecisionRows = filterNewV5("government_decisions", govDecisionRowsRaw);
+
+    const repoTargetMap = new Map(
+      allRepoRowsAfterRollover.map((r) => [r.repoKey, r.continuationRepoName || null]),
+    );
 
     const v5CategoryPayloads: Array<{
       datasetKey: ArchiveDatasetKeyV5;
+      ledgerKey: string;
       repoKey: GithubArchiveRepoKeyV5;
-      rows: Record<string, unknown>[];
+      rows: Array<{ id: string } & Record<string, unknown>>;
     }> = [
       {
         datasetKey: "settled_market_orders",
+        ledgerKey: "settled_hedge_positions",
         repoKey: "aeros-archive-trading-ledger",
-        rows: closedPositions as unknown as Record<string, unknown>[],
+        rows: closedPositions as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
       {
         datasetKey: "closed_marketplace_listings",
+        ledgerKey: "closed_marketplace_listings",
         repoKey: "aeros-archive-marketplace-listings",
-        rows: closedListings as unknown as Record<string, unknown>[],
+        rows: closedListings as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
       {
         datasetKey: "completed_jobs",
+        ledgerKey: "completed_jobs",
         repoKey: "aeros-archive-jobs",
-        rows: completedJobRows as unknown as Record<string, unknown>[],
+        rows: completedJobRows as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
       {
         datasetKey: "settled_partnerships",
+        ledgerKey: "settled_partnerships",
         repoKey: "aeros-archive-company-partnerships",
-        rows: partnershipRows as unknown as Record<string, unknown>[],
+        rows: partnershipRows as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
       {
         datasetKey: "archived_media_posts",
+        ledgerKey: "archived_media_posts",
         repoKey: "aeros-archive-media",
-        rows: expiredMediaRows as unknown as Record<string, unknown>[],
+        rows: expiredMediaRows as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
       {
         datasetKey: "government_decisions",
+        ledgerKey: "government_decisions",
         repoKey: "aeros-archive-government",
-        rows: govDecisionRows as unknown as Record<string, unknown>[],
+        rows: govDecisionRows as unknown as Array<{ id: string } & Record<string, unknown>>,
       },
     ];
 
@@ -3043,16 +3128,80 @@ export async function startOrResumeV5ArchiveJob(params: {
     for (const cat of v5CategoryPayloads) {
       if (cat.rows.length === 0) continue;
       v5ExtraUploaded += cat.rows.length;
+      const batchNum = `${jobNumber}-${cat.ledgerKey}`;
       const uploadRes = await uploadAndVerifyV5CategoryBatch({
         datasetKey: cat.datasetKey,
         repoKey: cat.repoKey,
-        batchNumber: `${jobNumber}-${cat.datasetKey}`,
+        batchNumber: batchNum,
         referenceDate: now,
         rows: cat.rows,
+        targetRepoName: repoTargetMap.get(cat.repoKey) ?? null,
       });
 
       if (uploadRes.verified) {
         v5ExtraVerified += cat.rows.length;
+        const recordIds = cat.rows.map((r) => r.id);
+        const [v5Batch] = await db
+          .insert(archiveBatches)
+          .values({
+            batchNumber: batchNum.slice(0, 24),
+            datasetKey: cat.ledgerKey.slice(0, 48),
+            archiveVersion: "V5.0",
+            schemaVersion: "0010",
+            cutoffDate: cutoff24h,
+            periodStart: cutoff24h,
+            periodEnd: now,
+            recordCount: cat.rows.length,
+            sha256Checksum: uploadRes.sha256 ?? sha256Hex(batchNum),
+            verificationToken: deriveVerificationToken(batchNum, uploadRes.sha256 ?? batchNum),
+            manifestJson: {
+              schemaVersion: "V5.0",
+              repoKey: cat.repoKey,
+              repoName: uploadRes.repoName,
+              batchPath: uploadRes.batchPath ?? null,
+            },
+            recordIdsJson: recordIds,
+            zipPayloadBase64: "",
+            byteSize: Math.max(1, uploadRes.bytesWritten),
+            status:
+              autoClearPrunable && cat.datasetKey === "archived_media_posts"
+                ? "CLEARED"
+                : "VERIFIED",
+            repoKey: cat.repoKey,
+            repoName: uploadRes.repoName,
+            shardGeneration: 1,
+            stateMachineStatus: "COMPLETED",
+            remoteCommitSha: uploadRes.commitSha,
+            remoteBatchPath: uploadRes.batchPath ?? null,
+            remoteManifestPath: uploadRes.manifestPath ?? null,
+            verifiedRemoteSha256: uploadRes.sha256 ?? null,
+            verifiedAt: now,
+            clearedAt:
+              autoClearPrunable && cat.datasetKey === "archived_media_posts" ? now : null,
+            clearedRecordCount:
+              autoClearPrunable && cat.datasetKey === "archived_media_posts" ? cat.rows.length : 0,
+            createdByGovId: params.triggeredByGovId ?? null,
+          })
+          .onConflictDoNothing()
+          .returning({ id: archiveBatches.id });
+
+        if (v5Batch) {
+          await db
+            .insert(archivedRecordLedger)
+            .values(
+              recordIds.map((rid) => ({
+                datasetKey: cat.ledgerKey,
+                recordId: rid,
+                batchId: v5Batch.id,
+                repoKey: cat.repoKey,
+                remoteBatchPath: uploadRes.batchPath ?? null,
+                archivedAt: now,
+                clearedFromNeonAt: cat.datasetKey === "archived_media_posts" ? now : null,
+              })),
+            )
+            .onConflictDoNothing();
+        }
+
         await db
           .update(archiveRepositories)
           .set({

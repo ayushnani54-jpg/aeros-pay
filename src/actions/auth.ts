@@ -1,8 +1,8 @@
 "use server";
 
 import { db, ensureV5SchemaMigrated } from "@/db/client";
-import { government, registrationCodes, users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { government, pendingApplications, registrationCodes, users } from "@/db/schema";
+import { and, eq, gt, or } from "drizzle-orm";
 import { hashSecret, verifySecret } from "@/lib/password";
 import {
   createGovSession,
@@ -14,6 +14,8 @@ import {
   govLoginSchema,
   loginSchema,
   registerSchema,
+  v6ApplyAccountSchema,
+  v6CompleteApplicationSchema,
   v6RegisterInitiateSchema,
   v6EmailVerifySchema,
   v6ActivateGovCodeSchema,
@@ -40,6 +42,8 @@ import {
 } from "@/lib/ratelimit";
 import { redirect } from "next/navigation";
 import { MAINTENANCE_MODE } from "@/lib/maintenance";
+import { isBlockedEmailDomain } from "@/lib/email-blocklist";
+import { OFFICIAL_SUPPORT_EMAIL } from "@/lib/constants";
 
 export type ActionResult<T = undefined> =
   | (T extends undefined
@@ -704,6 +708,283 @@ export async function v6UpdateProfilePrivacyAction(
       error: err instanceof Error ? err.message : "Failed to update profile settings.",
     };
   }
+}
+
+/**
+ * V6.1 Application Flow:
+ * 1) Blocks disposable/temporary/restricted email domains on backend.
+ * 2) Checks uniqueness in users & pending_applications (no plaintext passwords stored/emailed).
+ * 3) Stores 7-day auto-TTL pending_applications row and dispatches via Web3Forms to official Gmail.
+ */
+export async function submitAccountApplicationAction(
+  _prev: ActionResult<{ email: string; username: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ email: string; username: string }>> {
+  if (MAINTENANCE_MODE) {
+    return {
+      ok: false,
+      error: "Aeros Pay is temporarily unavailable due to scheduled upgrades. Applications are paused.",
+    };
+  }
+
+  const rlKey = await registerKey();
+  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
+
+  const parsed = v6ApplyAccountSchema.safeParse({
+    email: formData.get("email"),
+    username: formData.get("username"),
+    phoneNumber: formData.get("phoneNumber") || undefined,
+    instagramHandle: formData.get("instagramHandle") || undefined,
+    referralSource: formData.get("referralSource"),
+    referralDetail: formData.get("referralDetail") || undefined,
+  });
+
+  if (!parsed.success) {
+    return { ok: false, error: firstZodError(parsed.error) };
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const domainCheck = isBlockedEmailDomain(normalizedEmail);
+  if (domainCheck.blocked) {
+    return { ok: false, error: domainCheck.reason ?? "Email domain is not permitted." };
+  }
+
+  const username = parsed.data.username;
+
+  try {
+    await ensureV5SchemaMigrated();
+
+    const [existingUser] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.username, username))
+      .limit(1);
+    if (existingUser) {
+      return { ok: false, error: "Username is already taken. Please choose another." };
+    }
+
+    const [existingEmail] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.authEmail, normalizedEmail))
+      .limit(1);
+    if (existingEmail) {
+      return { ok: false, error: "This email address is already registered." };
+    }
+
+    const [existingPending] = await db
+      .select({ id: pendingApplications.id, email: pendingApplications.email })
+      .from(pendingApplications)
+      .where(
+        and(
+          or(
+            eq(pendingApplications.email, normalizedEmail),
+            eq(pendingApplications.username, username),
+          ),
+          gt(pendingApplications.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+
+    if (existingPending) {
+      return {
+        ok: false,
+        error: "An active application for this email or username is already pending review.",
+      };
+    }
+
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    await db
+      .delete(pendingApplications)
+      .where(eq(pendingApplications.email, normalizedEmail));
+    await db.insert(pendingApplications).values({
+      email: normalizedEmail,
+      username,
+      phoneNumber: parsed.data.phoneNumber || null,
+      instagramHandle: parsed.data.instagramHandle || null,
+      referralSource: parsed.data.referralSource,
+      referralDetail: parsed.data.referralDetail || null,
+      status: "PENDING",
+      expiresAt,
+    });
+
+    const web3Key = (process.env.WEB3FORMS_ACCESS_KEY ?? "").trim();
+    if (web3Key) {
+      const wfRes = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({
+          access_key: web3Key,
+          subject: `[Aeros Pay] New Citizen Application: @${username}`,
+          from_name: "Aeros Pay Onboarding",
+          replyto: normalizedEmail,
+          to_email: OFFICIAL_SUPPORT_EMAIL,
+          email: normalizedEmail,
+          username,
+          phone_number: parsed.data.phoneNumber || "Not provided",
+          instagram_handle: parsed.data.instagramHandle || "Not provided",
+          what_led_you_here: parsed.data.referralSource,
+          details: parsed.data.referralDetail || "None",
+        }),
+      }).catch(() => null);
+      if (!wfRes || !wfRes.ok) {
+        return {
+          ok: false,
+          error: "Could not dispatch application email right now. Please try again shortly.",
+        };
+      }
+    }
+
+    return {
+      ok: true,
+      data: { email: normalizedEmail, username },
+      message:
+        "Your account application has been submitted! You will receive your 6-digit access code via email within 24 hours (may extend up to 48 hours if the server is busy).",
+    };
+  } catch (err: unknown) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, error: "This username or email already has a pending application." };
+    }
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Failed to submit application.",
+    };
+  }
+}
+
+/**
+ * V6.1 Activation Step:
+ * User enters their approved email, 6-digit access code, and chooses their password.
+ * Creates the user row in Neon and purges the pending application.
+ */
+export async function completeApplicationActivationAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  if (MAINTENANCE_MODE) {
+    return {
+      ok: false,
+      error: "Aeros Pay is temporarily unavailable due to scheduled upgrades.",
+    };
+  }
+
+  const rlKey = await registerKey();
+  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
+  if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
+
+  const parsed = v6CompleteApplicationSchema.safeParse({
+    email: formData.get("email"),
+    code: formData.get("code"),
+    password: formData.get("password"),
+  });
+  if (!parsed.success) {
+    return { ok: false, error: firstZodError(parsed.error) };
+  }
+
+  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const emailRl = consumeRateLimit(`activate:${normalizedEmail}`, LOGIN_RULE);
+  if (!emailRl.allowed) return { ok: false, error: rateLimitMessage(emailRl) };
+
+  const domainCheck = isBlockedEmailDomain(normalizedEmail);
+  if (domainCheck.blocked) {
+    return { ok: false, error: domainCheck.reason ?? "Email domain is not permitted." };
+  }
+
+  try {
+    await ensureV5SchemaMigrated();
+
+    const newUser = await db.transaction(async (tx) => {
+      const [app] = await tx
+        .select()
+        .from(pendingApplications)
+        .where(
+          and(
+            eq(pendingApplications.email, normalizedEmail),
+            eq(pendingApplications.status, "PENDING"),
+            gt(pendingApplications.expiresAt, new Date()),
+          ),
+        )
+        .limit(1)
+        .for("update");
+
+      if (!app) {
+        throw new Error("No pending application found for this email. Please apply first.");
+      }
+
+      const [codeRow] = await tx
+        .select()
+        .from(registrationCodes)
+        .where(eq(registrationCodes.code, parsed.data.code))
+        .for("update");
+
+      if (!codeRow) {
+        throw new Error("Invalid 6-digit access code.");
+      }
+      if (codeRow.status === "USED") {
+        throw new Error("This access code has already been used.");
+      }
+      if (codeRow.status === "REVOKED") {
+        throw new Error("This access code has been revoked.");
+      }
+
+      const passwordHash = await hashSecret(parsed.data.password);
+      const [inserted] = await tx
+        .insert(users)
+        .values({
+          username: app.username,
+          passwordHash,
+          displayName: app.username,
+          registrationCodeId: codeRow.id,
+          authEmail: normalizedEmail,
+          authEmailVerified: true,
+          authEmailVerifiedAt: new Date(),
+          phoneNumber: app.phoneNumber,
+          phoneVerified: false,
+          accessLevel: "ACTIVE_MEMBER",
+          emailMigrationRequired: false,
+        })
+        .returning();
+
+      await tx
+        .update(registrationCodes)
+        .set({ status: "USED", usedAt: new Date(), usedByUserId: inserted.id })
+        .where(eq(registrationCodes.id, codeRow.id));
+
+      await tx
+        .delete(pendingApplications)
+        .where(eq(pendingApplications.id, app.id));
+
+      await recordAudit(tx, {
+        action: "ACCOUNT_CREATED",
+        actorType: "USER",
+        actorId: inserted.id,
+        actorLabel: inserted.username,
+        targetType: "REGISTRATION_CODE",
+        targetId: codeRow.id,
+        metadata: { email: normalizedEmail, flow: "V6_1_APPLICATION" },
+      });
+
+      return inserted;
+    });
+
+    await createUserSession({
+      id: newUser.id,
+      username: newUser.username,
+      sessionEpoch: newUser.sessionEpoch,
+    });
+  } catch (err: unknown) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, error: "Username or email is already registered." };
+    }
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Activation failed.",
+    };
+  }
+
+  redirect("/dashboard");
 }
 
 

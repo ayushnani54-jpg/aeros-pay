@@ -1139,6 +1139,12 @@ export async function runFullCleanup(
     ...(ok ? { lastCleanupSuccessAt: finished } : {}),
   });
 
+  // Zero-bloat maintenance: clear expired 7-day marketplace images & expired pending applications
+  await Promise.all([
+    db.execute(sql`UPDATE "marketplace_offers" SET "image_data_url" = NULL WHERE "image_data_url" IS NOT NULL AND "image_expires_at" IS NOT NULL AND "image_expires_at" < now()`).catch(() => null),
+    db.execute(sql`DELETE FROM "pending_applications" WHERE "expires_at" < now()`).catch(() => null),
+  ]);
+
   // A Government-initiated run is a Government action and is audited, exactly
   // once. An automatic run is routine and writes nothing to the audit log —
   // a daily row in a table that can never be deleted is a leak, not a record.

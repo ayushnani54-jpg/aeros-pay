@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { APP_NAME, getCanonicalBaseUrl } from "@/lib/constants";
 import { PwaRegister } from "@/components/offline/pwa-register";
@@ -64,16 +64,28 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
 };
 
-export const viewport = {
-  themeColor: "#ffffff",
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#09090b" },
+  ],
 };
 
 const themeScript = `
 (function() {
   try {
-    document.documentElement.classList.remove('dark');
-    document.documentElement.removeAttribute('data-theme');
-    localStorage.setItem('aeros-theme', 'light');
+    var saved = localStorage.getItem('aeros-theme') || 'system';
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var isDark = saved === 'dark' || (saved === 'system' && prefersDark);
+    if (isDark) {
+      document.documentElement.classList.add('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.style.colorScheme = 'dark';
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.documentElement.removeAttribute('data-theme');
+      document.documentElement.style.colorScheme = 'light';
+    }
   } catch (e) {}
 })();
 `;

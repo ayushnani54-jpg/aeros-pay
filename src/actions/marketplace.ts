@@ -1,13 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireActingContext } from "@/lib/auth";
+import { requireActingContext, requireGovernment } from "@/lib/auth";
 import { requireOwnedCompany, CompanyError } from "@/lib/companies";
 import {
   acceptOrder,
   cancelOrder,
   completeOrder,
   createOffer,
+  govRemoveOffer,
   issueInvoiceForOrder,
   MarketplaceError,
   placeOrder,
@@ -62,6 +63,7 @@ import {
   contractSchema,
   editOfferSchema,
   issueOrderInvoiceSchema,
+  offerIdSchema,
   offerSchema,
   offerStatusSchema,
   orderActionSchema,
@@ -154,6 +156,8 @@ export async function createOfferAction(
     category: formData.get("category"),
     unitPrice: formData.get("unitPrice"),
     quantityAvailable: formData.get("quantityAvailable") ?? "",
+    durationDays: formData.get("durationDays") ?? 30,
+    imageDataUrl: formData.get("imageDataUrl") ?? "",
   });
   if (!parsed.success) {
     return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input." };
@@ -166,6 +170,24 @@ export async function createOfferAction(
     return { ok: false, error: errMsg(e, "Could not create that listing.") };
   }
 
+  refreshMarket();
+  return { ok: true, data: undefined };
+}
+
+export async function govRemoveOfferAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
+  const parsed = offerIdSchema.safeParse({ offerId: formData.get("offerId") });
+  if (!parsed.success) {
+    return { ok: false, error: "Invalid listing ID." };
+  }
+  await govRemoveOffer(parsed.data.offerId);
   refreshMarket();
   return { ok: true, data: undefined };
 }

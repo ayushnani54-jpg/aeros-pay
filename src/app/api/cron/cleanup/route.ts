@@ -1,7 +1,7 @@
 import { authorizeCronRequest, cronRejection } from "@/lib/cron";
 import { runFullCleanup } from "@/lib/retention";
 import { expireOverdueInvoices } from "@/lib/invoices";
-import { expireOverdueOrders } from "@/lib/marketplace";
+import { expireOverdueOrders, expireOverdueMarketplaceOffers } from "@/lib/marketplace";
 import { expireOverdueWantedRequests } from "@/lib/wanted";
 import { expireOverdueContracts } from "@/lib/contracts";
 import { cleanupExpiredMediaPosts } from "@/lib/media";
@@ -76,6 +76,7 @@ async function handle(request: Request): Promise<Response> {
   const sweepList = [
     ["invoicesExpired", expireOverdueInvoices],
     ["ordersExpired", () => expireOverdueOrders(200)],
+    ["offersExpired", expireOverdueMarketplaceOffers],
     ["wantedExpired", expireOverdueWantedRequests],
     ["contractsExpired", expireOverdueContracts],
     ["mediaPostsExpired", cleanupExpiredMediaPosts],
