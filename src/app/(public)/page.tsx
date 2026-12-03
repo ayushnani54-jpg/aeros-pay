@@ -47,7 +47,6 @@ export default async function HomePage() {
   const instagramUrl = communityContent.instagram_url || "https://instagram.com/aerospay";
   const whatsappCommunityUrl = communityContent.whatsapp_community_url || "https://chat.whatsapp.com/invite/aerospay-community";
   const interdreamUrl = communityContent.interdream_url || "https://interdream.io/c/aerospay";
-  const publicDockUrl = communityContent.public_dock_url || "https://docs.aerospay.com";
   const baseUrl = getCanonicalBaseUrl();
 
   const jsonLd = {
@@ -456,7 +455,7 @@ export default async function HomePage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-3">
             <a
               href={instagramUrl}
               target="_blank"
@@ -492,19 +491,6 @@ export default async function HomePage() {
               <div>
                 <div className="font-semibold text-sm text-foreground">Interdream / Entodream</div>
                 <div className="text-xs text-muted">Community partner hub</div>
-              </div>
-              <span className="text-muted text-sm">↗</span>
-            </a>
-
-            <a
-              href={publicDockUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="card p-4 hover:border-foreground/40 transition-colors flex items-center justify-between"
-            >
-              <div>
-                <div className="font-semibold text-sm text-foreground">Documentation Dock</div>
-                <div className="text-xs text-muted">Platform guides & policies</div>
               </div>
               <span className="text-muted text-sm">↗</span>
             </a>
@@ -563,7 +549,6 @@ export default async function HomePage() {
               <span>Phone/WhatsApp: <a href={whatsappDirectUrl} target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">{OFFICIAL_SUPPORT_PHONE_DISPLAY}</a></span>
               <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Instagram</a>
               <a href={whatsappCommunityUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">WhatsApp</a>
-              <a href={publicDockUrl} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Dock</a>
             </div>
           </div>
 
