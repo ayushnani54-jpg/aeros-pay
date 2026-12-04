@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   v6UpdateProfilePrivacyAction,
-  v6ActivateMembershipAction,
   v6SubmitExistingUserEmailAction,
   v6VerifyExistingUserEmailAction,
 } from "@/actions/auth";
@@ -30,14 +29,7 @@ export function V6ProfileSettings({ user }: ProfileSettingsProps) {
   const [profileMessage, setProfileMessage] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  // 2. Government Activation
-  const [actCode, setActCode] = useState("");
-  const [actPending, setActPending] = useState(false);
-  const [actMessage, setActMessage] = useState<string | null>(null);
-  const [actError, setActError] = useState<string | null>(null);
-  const [currentLevel, setCurrentLevel] = useState(user.accessLevel);
-
-  // 3. Email Migration
+  // 2. Email Migration
   const [migStep, setMigStep] = useState<"EMAIL" | "VERIFY">("EMAIL");
   const [migEmail, setMigEmail] = useState("");
   const [migCode, setMigCode] = useState("");
@@ -60,25 +52,6 @@ export function V6ProfileSettings({ user }: ProfileSettingsProps) {
       setProfileError(res.error);
     } else {
       setProfileMessage(res.message ?? "Profile saved successfully.");
-    }
-  };
-
-  const handleActivate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setActPending(true);
-    setActError(null);
-    setActMessage(null);
-
-    const formData = new FormData();
-    formData.set("code", actCode.trim());
-    const res = await v6ActivateMembershipAction(null, formData);
-
-    setActPending(false);
-    if (!res.ok) {
-      setActError(res.error);
-    } else {
-      setActMessage(res.message ?? "Membership activated!");
-      setCurrentLevel("ACTIVE_MEMBER");
     }
   };
 
@@ -123,7 +96,7 @@ export function V6ProfileSettings({ user }: ProfileSettingsProps) {
   return (
     <div className="space-y-8">
       {/* Email Migration Warning Banner if required */}
-      {migRequired && (
+      {(migRequired || !user.authEmailVerified) && (
         <div className="card p-6 border-amber-500/40 bg-amber-500/10 space-y-4">
           <div className="flex items-center gap-2">
             <span className="text-amber-500 font-bold text-lg">⚠️</span>
@@ -186,48 +159,6 @@ export function V6ProfileSettings({ user }: ProfileSettingsProps) {
               </div>
             </form>
           )}
-        </div>
-      )}
-
-      {/* Limited Member Activation Card */}
-      {currentLevel === "VERIFIED_LIMITED" && (
-        <div className="card p-6 border-blue-500/40 bg-blue-500/5 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold">
-                TIER: VERIFIED LIMITED
-              </span>
-              <h3 className="mt-2 text-base font-semibold text-foreground">
-                Activate Full Platform Membership
-              </h3>
-            </div>
-          </div>
-          <p className="text-xs text-muted leading-relaxed">
-            Your email is verified! To unlock financial balance transfers, marketplace seller features, and job creation, enter the 6-digit activation code issued by the Government administration.
-          </p>
-
-          <form onSubmit={handleActivate} className="space-y-3 max-w-sm">
-            <div>
-              <label className="block text-xs font-semibold uppercase text-muted mb-1">
-                6-Digit Government Code
-              </label>
-              <input
-                type="text"
-                value={actCode}
-                onChange={(e) => setActCode(e.target.value)}
-                placeholder="123456"
-                maxLength={6}
-                minLength={6}
-                className="input font-mono text-center tracking-widest text-base"
-                required
-              />
-            </div>
-            {actError && <p className="text-xs text-danger">{actError}</p>}
-            {actMessage && <p className="text-xs text-success">{actMessage}</p>}
-            <button type="submit" className="btn btn-primary text-xs w-full" disabled={actPending}>
-              {actPending ? "Activating…" : "Unlock Active Membership"}
-            </button>
-          </form>
         </div>
       )}
 

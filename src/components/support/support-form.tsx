@@ -76,8 +76,8 @@ export function SupportForm(props: {
         </div>
         <p className="text-xs text-muted">
           {emailDelivered
-            ? "Email notification dispatched to the Government support desk. Our team will review your report and reply via email."
-            : "Your ticket is saved in the Government Support Desk queue for review."}
+            ? "Email notification dispatched to the Aeros Pay Support Desk. Our team will review your ticket and reply via email."
+            : "Your ticket is saved in the Aeros Pay Support Desk queue for review."}
         </p>
         <button
           type="button"
@@ -131,10 +131,10 @@ export function SupportForm(props: {
             required
           >
             <option value="BUG_REPORT">Bug / Technical Issue</option>
-            <option value="ACCOUNT_ACCESS">Account & Activation</option>
-            <option value="GENERAL">General Inquiries</option>
-            <option value="FEATURE_REQUEST">Feature Request</option>
+            <option value="ACCOUNT_ACCESS">Help &amp; Support (Account / Access)</option>
+            <option value="FEATURE_REQUEST">Improvement / Feature Request</option>
             <option value="FEEDBACK">Platform Feedback</option>
+            <option value="GENERAL">General Inquiries</option>
             <option value="OTHER">Other</option>
           </select>
         </div>

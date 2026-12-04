@@ -1,8 +1,9 @@
 "use server";
 
 import { db, ensureV5SchemaMigrated } from "@/db/client";
-import { government, pendingApplications, registrationCodes, users } from "@/db/schema";
-import { and, eq, gt, lte, or } from "drizzle-orm";
+import { government, pendingApplications, registrationCodes, transactions, users } from "@/db/schema";
+import { and, eq, gt, lte, or, sql } from "drizzle-orm";
+import { nextTxRef } from "@/lib/txref";
 import { hashSecret, verifySecret } from "@/lib/password";
 import {
   createGovSession,
@@ -640,6 +641,8 @@ export async function v6VerifyExistingUserEmailAction(
       })
       .where(eq(users.id, user.id));
 
+    revalidatePath("/", "layout");
+
     return {
       ok: true,
       message: "Email successfully verified. Your account is fully active.",
@@ -1033,12 +1036,31 @@ export async function completeApplicationActivationAction(
       }
 
       const passwordHash = await hashSecret(parsed.data.password);
+
+      // Lock government row to atomically check & award configurable signup bonus cap
+      const [govRow] = await tx
+        .select()
+        .from(government)
+        .limit(1)
+        .for("update");
+
+      let signupBonus = 0;
+      if (
+        govRow &&
+        govRow.signupBonusAmount > 0 &&
+        govRow.signupBonusAwardedCount < govRow.signupBonusMaxUsers &&
+        govRow.balance >= govRow.signupBonusAmount
+      ) {
+        signupBonus = govRow.signupBonusAmount;
+      }
+
       const [inserted] = await tx
         .insert(users)
         .values({
           username: resolvedUsername,
           passwordHash,
           displayName: resolvedUsername,
+          balance: signupBonus,
           registrationCodeId: codeRow.id,
           authEmail: normalizedEmail,
           authEmailVerified: true,
@@ -1049,6 +1071,33 @@ export async function completeApplicationActivationAction(
           emailMigrationRequired: false,
         })
         .returning();
+
+      if (signupBonus > 0 && govRow) {
+        await tx
+          .update(government)
+          .set({
+            balance: sql`${government.balance} - ${signupBonus}`,
+            signupBonusAwardedCount: sql`${government.signupBonusAwardedCount} + 1`,
+          })
+          .where(eq(government.id, govRow.id));
+
+        const txRef = await nextTxRef(tx);
+        await tx.insert(transactions).values({
+          txRef,
+          type: "GOVERNMENT_FUNDING",
+          senderType: "GOVERNMENT",
+          senderId: govRow.id,
+          senderUsername: govRow.username,
+          receiverType: "USER",
+          receiverId: inserted.id,
+          receiverUsername: inserted.username,
+          grossAmount: signupBonus,
+          taxAmount: 0,
+          netAmount: signupBonus,
+          taxRateBpApplied: 0,
+          reason: "Welcome signup allocation",
+        });
+      }
 
       await tx
         .update(registrationCodes)

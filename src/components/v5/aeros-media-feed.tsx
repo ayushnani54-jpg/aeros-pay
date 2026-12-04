@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   createMediaPostAction,
@@ -56,6 +56,16 @@ function formatMediaTimestamp(iso: string): string {
   });
 }
 
+function formatMediaDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 function renderContentWithMentions(content: string) {
   const parts = content.split(/(@[a-zA-Z0-9_]{3,24})/g);
   return parts.map((part, idx) => {
@@ -64,8 +74,8 @@ function renderContentWithMentions(content: string) {
       return (
         <Link
           key={idx}
-          href={`/u/${handle}`}
-          className="rounded bg-violet-100 px-1 py-0.5 font-mono text-xs font-semibold text-violet-900 hover:underline"
+          href={`/u/${encodeURIComponent(handle)}`}
+          className="rounded border border-border bg-surface px-1 py-0.5 font-mono text-xs font-semibold text-foreground hover:underline"
         >
           {part}
         </Link>
@@ -84,55 +94,67 @@ export function AerosMediaFeedClient({
   currentUsername: string;
   canModerate?: boolean;
 }) {
-  const [postText, setPostText] = useState("");
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [charCount, setCharCount] = useState(0);
+  const [hasPostContent, setHasPostContent] = useState(false);
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [filterMention, setFilterMention] = useState<string>("");
 
-  const filteredPosts = filterMention
+  // Sync character counter when V5ActionForm's onSuccessReset calls native form.reset()
+  useEffect(() => {
+    const form = textareaRef.current?.form;
+    if (!form) return;
+    const onReset = () => {
+      setCharCount(0);
+      setHasPostContent(false);
+    };
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, []);
+
+  const nearLimit = charCount >= Math.floor(MEDIA_POST_MAX_LENGTH * 0.9);
+  const normalizedFilter = filterMention.trim().toLowerCase().replace(/^@/, "");
+
+  const filteredPosts = normalizedFilter
     ? posts.filter(
         (p) =>
-          p.mentions.includes(filterMention.toLowerCase().replace(/^@/, "")) ||
-          p.authorUsername.toLowerCase().includes(filterMention.toLowerCase().replace(/^@/, "")),
+          p.mentions.includes(normalizedFilter) ||
+          p.authorUsername.toLowerCase().includes(normalizedFilter),
       )
     : posts;
 
   return (
     <div className="space-y-5">
-      {/* Aeros Media Coordinated Header Banner */}
-      <div className="theme-media-banner rounded-xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-violet-400/25 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-violet-100">
-                Aeros Media · Text-Only Network
-              </span>
-              <span className="rounded bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white/95">
-                {MEDIA_RETENTION_DAYS}-Day Public Feed Retention
-              </span>
-              <span className="rounded bg-white/15 px-2 py-0.5 text-[11px] font-medium text-white/95">
-                Archived to aeros-archive-media
-              </span>
-            </div>
-            <h1 className="mt-1.5 text-xl font-semibold sm:text-2xl">
-              Aeros Media — Community Updates &amp; Economic Discourse
-            </h1>
-            <p className="mt-0.5 text-xs text-violet-100/85">
-              Share text updates, tag citizens with <code className="font-mono">@username</code>,
-              discuss market movements, and tip creators directly in whole Aeros. Public posts
-              remain live for {MEDIA_RETENTION_DAYS} days before permanent GitHub archival.
-            </p>
+      {/* Clean Compact Aeros Media Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Aeros Media</h1>
+            <span className="rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted">
+              {MEDIA_RETENTION_DAYS}-Day Feed
+            </span>
           </div>
+          <p className="mt-1 text-xs text-muted">
+            Text-only community feed. Mention citizens with{" "}
+            <code className="font-mono">@username</code>. Posts automatically expire after{" "}
+            {MEDIA_RETENTION_DAYS} days.
+          </p>
         </div>
       </div>
 
       {/* Compose New Text-Only Post Card */}
       <div className="card p-4 sm:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <h2 className="min-w-0 truncate text-sm font-semibold">
             Publish Text Post as @{currentUsername}
           </h2>
-          <span className="text-[11px] text-muted">
-            Text-only (no images) · {postText.length}/{MEDIA_POST_MAX_LENGTH}
+          <span
+            aria-live={nearLimit ? "polite" : "off"}
+            className={`shrink-0 text-[11px] tabular-nums ${
+              nearLimit ? "font-semibold text-danger" : "text-muted"
+            }`}
+          >
+            Text-only (no images) · {charCount}/{MEDIA_POST_MAX_LENGTH}
           </span>
         </div>
 
@@ -147,12 +169,17 @@ export function AerosMediaFeedClient({
           {(pending) => (
             <>
               <textarea
+                ref={textareaRef}
                 name="content"
                 rows={3}
                 maxLength={MEDIA_POST_MAX_LENGTH}
                 required
-                value={postText}
-                onChange={(e) => setPostText(e.target.value)}
+                defaultValue=""
+                aria-label="Write a new Aeros Media post"
+                onChange={(e) => {
+                  setCharCount(e.target.value.length);
+                  setHasPostContent(e.target.value.trim().length > 0);
+                }}
                 placeholder="What is happening in the Aeros economy? Tag citizens using @username..."
                 className="input text-sm"
               />
@@ -163,11 +190,8 @@ export function AerosMediaFeedClient({
                 </span>
                 <button
                   type="submit"
-                  disabled={pending || postText.trim().length === 0}
-                  onClick={() => {
-                    setTimeout(() => setPostText(""), 150);
-                  }}
-                  className="btn btn-primary text-xs"
+                  disabled={pending || !hasPostContent}
+                  className="btn btn-primary min-h-[40px] text-xs"
                 >
                   {pending ? "Publishing..." : "Publish Post"}
                 </button>
@@ -179,18 +203,20 @@ export function AerosMediaFeedClient({
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <input
+            type="search"
             value={filterMention}
             onChange={(e) => setFilterMention(e.target.value)}
+            aria-label="Filter posts by username or mention"
             placeholder="Filter by @username or mention..."
-            className="input max-w-xs py-1.5 text-xs"
+            className="input w-full py-1.5 text-xs sm:max-w-xs"
           />
           {filterMention && (
             <button
               type="button"
               onClick={() => setFilterMention("")}
-              className="btn btn-secondary py-1.5 text-xs"
+              className="btn btn-secondary shrink-0 py-1.5 text-xs"
             >
               Clear
             </button>
@@ -212,26 +238,27 @@ export function AerosMediaFeedClient({
         <div className="space-y-3.5">
           {filteredPosts.map((post) => {
             const commentsOpen = openCommentsId === post.id;
+            const commentsPanelId = `comments-${post.id}`;
 
             return (
               <article key={post.id} className="card p-4 sm:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <Link
-                      href={`/u/${post.authorUsername}`}
-                      className="font-semibold hover:underline"
+                      href={`/u/${encodeURIComponent(post.authorUsername)}`}
+                      className="break-words font-semibold hover:underline"
                     >
                       {post.authorDisplayName}
                     </Link>
                     <Link
-                      href={`/u/${post.authorUsername}`}
+                      href={`/u/${encodeURIComponent(post.authorUsername)}`}
                       className="font-mono text-xs text-muted hover:underline"
                     >
                       @{post.authorUsername}
                     </Link>
                     {post.isOfficialGov && (
-                      <span className="rounded bg-black px-2 py-0.5 text-[10px] font-bold text-white">
-                        OFFICIAL GOV
+                      <span className="rounded bg-foreground px-2 py-0.5 text-[10px] font-bold text-background">
+                        OFFICIAL
                       </span>
                     )}
                     {post.moderationStatus === "FLAGGED" && (
@@ -241,22 +268,22 @@ export function AerosMediaFeedClient({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-[11px] text-muted">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                     <time dateTime={post.createdAt} title={post.postNumber}>
                       {formatMediaTimestamp(post.createdAt)}
                     </time>
-                    <span>·</span>
+                    <span aria-hidden="true">·</span>
                     <Link
-                      href={`/pay?to=${post.authorUsername}`}
-                      className="rounded border border-border bg-surface px-2 py-0.5 font-semibold text-foreground hover:bg-black hover:text-white"
+                      href={`/pay?to=${encodeURIComponent(post.authorUsername)}`}
+                      className="rounded border border-border bg-surface px-2 py-0.5 font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background"
                     >
-                      Send Aeros →
+                      Send Aeros <span aria-hidden="true">→</span>
                     </Link>
                   </div>
                 </div>
 
                 {/* Post Content with clickable @mentions */}
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">
+                <p className="mt-3 whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-sm leading-relaxed">
                   {renderContentWithMentions(post.content)}
                 </p>
 
@@ -275,13 +302,15 @@ export function AerosMediaFeedClient({
                           <button
                             type="submit"
                             disabled={pending}
-                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                            aria-pressed={post.likedByMe}
+                            aria-label={`${post.likedByMe ? "Unlike" : "Like"} post (${post.likesCount})`}
+                            className={`inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50 ${
                               post.likedByMe
-                                ? "border-violet-700 bg-violet-700 text-white"
-                                : "border-border bg-surface text-foreground hover:border-black"
+                                ? "border-foreground bg-foreground text-background"
+                                : "border-border bg-surface text-foreground hover:border-foreground"
                             }`}
                           >
-                            ♥ {post.likesCount}
+                            <span aria-hidden="true">♥</span> {post.likesCount}
                           </button>
                         </>
                       )}
@@ -289,10 +318,13 @@ export function AerosMediaFeedClient({
 
                     <button
                       type="button"
+                      aria-expanded={commentsOpen}
+                      aria-controls={commentsPanelId}
                       onClick={() => setOpenCommentsId(commentsOpen ? null : post.id)}
-                      className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold hover:border-black"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
                     >
-                      💬 {post.commentsCount} Comment{post.commentsCount === 1 ? "" : "s"}
+                      <span aria-hidden="true">💬</span> {post.commentsCount} Comment
+                      {post.commentsCount === 1 ? "" : "s"}
                     </button>
 
                     <V5ActionForm
@@ -307,9 +339,10 @@ export function AerosMediaFeedClient({
                           <button
                             type="submit"
                             disabled={pending}
-                            className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold hover:border-black"
+                            aria-label={`Share post (${post.sharesCount})`}
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50"
                           >
-                            ↻ Share ({post.sharesCount})
+                            <span aria-hidden="true">↻</span> Share ({post.sharesCount})
                           </button>
                         </>
                       )}
@@ -317,13 +350,16 @@ export function AerosMediaFeedClient({
                   </div>
 
                   <span className="text-[11px] text-muted">
-                    7d public window · Expires {new Date(post.expiresAt).toLocaleDateString()}
+                    7d public window · Expires {formatMediaDate(post.expiresAt)}
                   </span>
                 </div>
 
                 {/* Expandable Comments Section */}
                 {commentsOpen && (
-                  <div className="mt-3 space-y-2.5 rounded-xl bg-surface p-3 text-xs">
+                  <div
+                    id={commentsPanelId}
+                    className="mt-3 space-y-2.5 rounded-xl bg-surface p-3 text-xs"
+                  >
                     {post.comments.length === 0 ? (
                       <p className="text-muted">No comments yet. Start the conversation below.</p>
                     ) : (
@@ -331,9 +367,9 @@ export function AerosMediaFeedClient({
                         {post.comments.map((c) => (
                           <div key={c.id} className="pt-2 first:pt-0">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 <Link
-                                  href={`/u/${c.authorUsername}`}
+                                  href={`/u/${encodeURIComponent(c.authorUsername)}`}
                                   className="font-semibold hover:underline"
                                 >
                                   {c.authorDisplayName}
@@ -346,7 +382,7 @@ export function AerosMediaFeedClient({
                                 {formatMediaTimestamp(c.createdAt)}
                               </time>
                             </div>
-                            <p className="mt-0.5 text-foreground">
+                            <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-foreground">
                               {renderContentWithMentions(c.content)}
                             </p>
                           </div>
@@ -368,13 +404,15 @@ export function AerosMediaFeedClient({
                             name="content"
                             maxLength={MEDIA_COMMENT_MAX_LENGTH}
                             required
+                            pattern=".*\S.*"
+                            aria-label={`Write a comment on ${post.authorDisplayName}'s post`}
                             placeholder="Write a comment..."
-                            className="input py-1.5 text-xs"
+                            className="input min-w-0 flex-1 py-1.5 text-xs"
                           />
                           <button
                             type="submit"
                             disabled={pending}
-                            className="btn btn-primary shrink-0 px-3 py-1.5 text-xs"
+                            className="btn btn-primary min-h-[36px] shrink-0 px-3 py-1.5 text-xs"
                           >
                             {pending ? "..." : "Reply"}
                           </button>
@@ -387,7 +425,7 @@ export function AerosMediaFeedClient({
                 {/* Optional Moderator Controls */}
                 {canModerate && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-2.5 text-xs">
-                    <span className="font-semibold text-muted">Gov Moderation:</span>
+                    <span className="font-semibold text-muted">Platform Moderation:</span>
                     <V5ActionForm
                       action={moderateMediaPostAction}
                       operationKey={`mod-flag-${post.id}`}
@@ -426,7 +464,7 @@ export function AerosMediaFeedClient({
                           <input
                             type="hidden"
                             name="reason"
-                            value="Removed by Government moderation"
+                            value="Removed by platform moderation"
                           />
                           <button
                             type="submit"
@@ -448,4 +486,3 @@ export function AerosMediaFeedClient({
     </div>
   );
 }
-

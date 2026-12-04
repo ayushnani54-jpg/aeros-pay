@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { db } from "@/db/client";
+import { companies, friendships } from "@/db/schema";
+import { and, eq, or } from "drizzle-orm";
 import { requireGovernment, requireUser, getCurrentActor, getActingContext } from "@/lib/auth";
 import { assertFeatureEnabled } from "@/lib/feature-governance";
 import { canUserTransact } from "@/lib/status";
@@ -535,6 +538,35 @@ export async function proposePartnershipAction(
   }
 
   try {
+    // V6.3 Invariant: Company partnerships require an accepted friendship between owners
+    const [partnerComp] = await db
+      .select({ ownerUserId: companies.ownerUserId })
+      .from(companies)
+      .where(eq(companies.username, parsed.data.partnerCompanyUsername.trim().toLowerCase()))
+      .limit(1);
+
+    if (partnerComp && partnerComp.ownerUserId && partnerComp.ownerUserId !== u.id) {
+      const [friendRow] = await db
+        .select({ id: friendships.id })
+        .from(friendships)
+        .where(
+          and(
+            eq(friendships.status, "ACCEPTED"),
+            or(
+              and(eq(friendships.requesterId, u.id), eq(friendships.addresseeId, partnerComp.ownerUserId)),
+              and(eq(friendships.requesterId, partnerComp.ownerUserId), eq(friendships.addresseeId, u.id)),
+            ),
+          ),
+        )
+        .limit(1);
+      if (!friendRow) {
+        return {
+          ok: false,
+          error: "You must be friends with the partner company's owner before proposing a partnership. Send a friend request in People first.",
+        };
+      }
+    }
+
     const p = await proposeCompanyPartnership({
       actorUserId: u.id,
       initiatorCompanyId: parsed.data.initiatorCompanyId,

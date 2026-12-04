@@ -38,8 +38,8 @@ export default async function MyCompanyPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Create a company</h1>
           <p className="mt-1 text-sm text-muted">
             A company gets its own wallet and username, separate from your personal account.
-            The Government reviews every application and funds approved companies from the
-            treasury.
+            The Aeros Reserve Authority reviews every application and funds approved companies from the
+            Central Reserve.
           </p>
         </div>
         <CreateCompanyForm />
@@ -68,7 +68,7 @@ export default async function MyCompanyPage() {
               <CompanyStatusBadge status={c.status} />
             </div>
             <p className="mt-3 text-sm text-muted">
-              Your application is with the Government. You will be notified when it is reviewed.
+              Your application is with the Aeros Reserve Authority. You will be notified when it is reviewed.
             </p>
           </div>
         ))}
@@ -92,7 +92,7 @@ export default async function MyCompanyPage() {
           ) : (
             <p className="text-sm text-muted">
               You already own {allowance.owned} of the {allowance.max} compan
-              {allowance.max === 1 ? "y" : "ies"} the Government allows per person.
+              {allowance.max === 1 ? "y" : "ies"} the system allows per person.
             </p>
           ))}
       </div>
@@ -366,12 +366,12 @@ export default async function MyCompanyPage() {
         <h2 className="font-medium">Your companies</h2>
         <p className="mt-1 text-sm text-muted">
           You own {allowance.owned} of the {allowance.max} compan{allowance.max === 1 ? "y" : "ies"}{" "}
-          the Government allows per person.
+          the system allows per person.
         </p>
         {pending.map((c) => (
           <p key={c.id} className="mt-2 text-sm">
             <span className="font-medium">{c.name}</span>{" "}
-            <span className="text-muted">@{c.username} — application awaiting Government review.</span>
+            <span className="text-muted">@{c.username} — application awaiting review.</span>
           </p>
         ))}
         {allowance.canCreate && pending.length === 0 && (

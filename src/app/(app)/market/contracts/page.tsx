@@ -54,7 +54,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/market
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Contracts</h1>
         <p className="mt-1 text-sm text-muted">
-          Work put out to tender by the Government and by companies. Apply once; the issuer awards
+          Work put out to tender by the Central Reserve and by companies. Apply once; the issuer awards
           one applicant.
         </p>
       </div>

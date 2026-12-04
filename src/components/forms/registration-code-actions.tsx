@@ -29,11 +29,13 @@ Welcome to Aeros Pay!`;
 }
 
 export function GenerateCodeButton({
+  applicationId,
   applicantEmail,
   applicantUsername,
   buttonLabel = "Generate new code",
   compact = false,
 }: {
+  applicationId?: string;
   applicantEmail?: string;
   applicantUsername?: string;
   buttonLabel?: string;
@@ -84,6 +86,7 @@ export function GenerateCodeButton({
           setPending(true);
           try {
             const res = await generateCodeAction({
+              applicationId,
               applicantEmail,
               applicantUsername,
             });

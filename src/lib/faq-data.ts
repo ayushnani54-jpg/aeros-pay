@@ -1,0 +1,147 @@
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category:
+    | "Top Relevant"
+    | "Account & Verification"
+    | "Payments & Aeros"
+    | "Friends & Privacy"
+    | "Companies & Partnerships"
+    | "Aeros Media"
+    | "Marketplace, Market & Games";
+  isTopRelevant?: boolean;
+}
+
+export const AEROS_FAQS: FaqItem[] = [
+  // --- Top Relevant FAQs ---
+  {
+    id: "what-is-aeros-pay",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "What is Aeros Pay (Aerospay)?",
+    answer:
+      "Aeros Pay is a closed-loop virtual economic platform for verified citizens and registered enterprises. It provides an atomic digital ledger to send and receive whole-number Aeros, manage company treasuries, settle marketplace orders, and participate in the community.",
+  },
+  {
+    id: "is-aeros-real-money",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "Is Aeros real money or cryptocurrency?",
+    answer:
+      "No. Aeros is strictly a virtual, whole-number integer unit native to Aeros Pay. It is NOT legal tender, NOT fiat currency, and NOT a cryptocurrency or blockchain token. It cannot be mined or traded on external crypto exchanges.",
+  },
+  {
+    id: "old-user-email-popup",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "Why am I seeing an email verification pop-up when I log in?",
+    answer:
+      "Accounts created before our V6 identity upgrade did not have a verified email linked. Linking and verifying your email with an 8-digit code immediately unlocks full payments, marketplace, and social features while keeping your existing Aeros balance and history safe.",
+  },
+  {
+    id: "payment-processing-time",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "Why can a payment take a few seconds to complete?",
+    answer:
+      "Every transfer on Aeros Pay runs inside an atomic database transaction with row-level locks, idempotency protection, and supply-invariant verification. Because of these security checks, confirmation may take a few seconds.",
+  },
+  {
+    id: "where-are-missed-updates",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "How do I see updates if I haven't logged in for a month?",
+    answer:
+      "Click the Notification Bell icon at the top of the app to open your Notifications & Platform Updates center. Every missed release, support reply, friend request, and account alert is preserved there.",
+  },
+
+  // --- Account & Verification ---
+  {
+    id: "how-to-register",
+    category: "Account & Verification",
+    question: "How do I create a new citizen account?",
+    answer:
+      "Open Register, verify your email with the 8-digit verification code, submit your citizen application, and enter the 8-digit account creation code issued to you. Once completed, your account is immediately active.",
+  },
+  {
+    id: "signup-bonus-cap",
+    category: "Account & Verification",
+    question: "Do all new accounts receive a welcome Aeros allocation?",
+    answer:
+      "Welcome allocations are subject to a configurable cap set by the Aeros Reserve Authority (for example, the first 10 new citizens). Once the cap is reached, new citizens can still join with 0 Aeros and earn Aeros through jobs, marketplace sales, or transfers.",
+  },
+  {
+    id: "banned-account-purge",
+    category: "Account & Verification",
+    question: "What happens to banned vs. suspended accounts?",
+    answer:
+      "Suspended accounts retain their balances and can still view their history until the suspension expires. Permanently banned accounts have any remaining personal or company Aeros swept back to the Central Reserve after 24 hours, and all personal data is permanently purged.",
+  },
+
+  // --- Payments & Aeros ---
+  {
+    id: "whole-number-aeros",
+    category: "Payments & Aeros",
+    question: "Why are there no decimals or cents in Aeros?",
+    answer:
+      "Aeros Pay enforces strict integer-only accounting at the database level so rounding drift or floating-point errors can never occur. Every balance, fee, and settlement is an exact whole integer.",
+  },
+  {
+    id: "transaction-history-storage",
+    category: "Payments & Aeros",
+    question: "How is my transaction history stored?",
+    answer:
+      "Active operational balances and recent transactions live in our primary database for instant access, while older terminal records are cryptographically verified and archived to our append-only historical ledger.",
+  },
+
+  // --- Friends & Privacy ---
+  {
+    id: "friends-vs-strangers",
+    category: "Friends & Privacy",
+    question: "Why do we have Friends on Aeros Pay?",
+    answer:
+      "You can pay any citizen or buy/sell on the Marketplace without being friends. However, forming Company Partnerships and deeper business collaborations requires an accepted Friendship (via People & Friends) to protect against unauthorized proposals.",
+  },
+  {
+    id: "directory-privacy",
+    category: "Friends & Privacy",
+    question: "Is my phone number or email visible in the People directory?",
+    answer:
+      "Never. The People directory only displays your Display Name and @username. Your private sign-in email, phone number, and wallet balance are never exposed to other users.",
+  },
+
+  // --- Companies & Partnerships ---
+  {
+    id: "create-company",
+    category: "Companies & Partnerships",
+    question: "How do Companies and Corporate Treasuries work?",
+    answer:
+      "Verified citizens can apply to register a Company wallet with its own @handle, invoicing tools, marketplace listings, job postings, and separate corporate balance. You can switch between your personal wallet and company wallet from the dashboard.",
+  },
+
+  // --- Aeros Media ---
+  {
+    id: "aeros-media-7-days",
+    category: "Aeros Media",
+    question: "Why do Aeros Media posts expire after 7 days?",
+    answer:
+      "Aeros Media is an ephemeral text-first community feed with a strict 7-day hot retention window. Posts automatically expire after 7 days to keep the feed fresh, lightweight, and fast.",
+  },
+
+  // --- Marketplace, Market & Games ---
+  {
+    id: "games-and-promo-codes",
+    category: "Marketplace, Market & Games",
+    question: "How do Games Hub & Pixelized Gems promo codes work?",
+    answer:
+      "Visit the Games Hub from the navigation bar to play featured Pixelized Gems titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros directly inside Aeros Pay.",
+  },
+  {
+    id: "synthetic-market-ami",
+    category: "Marketplace, Market & Games",
+    question: "What is the Aeros Market Index (AMI)?",
+    answer:
+      "AMI is our internal deterministic synthetic market index driven by platform economic velocity and reserve metrics, supporting both Long and collateralized Short positions with strict risk controls.",
+  },
+];

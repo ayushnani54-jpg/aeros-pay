@@ -175,6 +175,20 @@ export async function generateCodeAction(options?: {
       if (appRow) applicationId = appRow.id;
     }
 
+    // Revoke any prior UNUSED registration code for this pending application
+    // so re-issuing never leaves duplicate active codes or glitches the UI.
+    if (applicationId) {
+      await db
+        .update(registrationCodes)
+        .set({ status: "REVOKED", revokedAt: new Date() })
+        .where(
+          and(
+            eq(registrationCodes.pendingApplicationId, applicationId),
+            eq(registrationCodes.status, "UNUSED"),
+          ),
+        );
+    }
+
     const code = await generateRegistrationCode({
       recipientEmail: normalizedEmail,
       pendingApplicationId: applicationId,

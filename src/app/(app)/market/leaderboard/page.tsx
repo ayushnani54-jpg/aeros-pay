@@ -96,7 +96,7 @@ export default async function LeaderboardPage({
                 </Link>
                 <p className="truncate text-xs text-muted">
                   @{row.companyUsername} · {row.category}
-                  {row.governmentOwned ? " · Government stewardship" : ""}
+                  {row.governmentOwned ? " · Central Reserve stewardship" : ""}
                 </p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                   <span>

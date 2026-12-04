@@ -42,6 +42,9 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
             ? `Paying as ${ctx.company.name} — tax on a payment to a person is ${formatTaxRateBp(hintRateBp)}`
             : `Current tax rate: ${formatTaxRateBp(hintRateBp)} (a payment of exactly 1 ${CURRENCY_NAME} is always tax-free)`}
         </p>
+        <p className="mt-1 text-xs text-muted">
+          Security notice: Every payment is cryptographically verified and atomically settled, so confirmation may take a few seconds.
+        </p>
       </div>
 
       {status === "SUSPENDED" ? (

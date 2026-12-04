@@ -6,6 +6,7 @@ import { getUnreadSupportCountForGovernment } from "@/lib/support";
 import { getOpenComplaintCount } from "@/lib/ip";
 import { getLoanCounts } from "@/lib/loans";
 import { GlobalActionFeedbackProvider } from "@/components/v5/action-feedback";
+import { GovAutoDiagnosticsBanner } from "@/components/v6/gov-auto-diagnostics-banner";
 import { getV5RepositoriesStorageStatus } from "@/lib/archive";
 
 export default async function GovLayout({ children }: LayoutProps<"/gov">) {
@@ -43,6 +44,7 @@ export default async function GovLayout({ children }: LayoutProps<"/gov">) {
       <GovNavbar alerts={alerts} />
       <GlobalActionFeedbackProvider storageAlertNotice={storageAlertNotice}>
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 sm:px-6 sm:py-6">
+          <GovAutoDiagnosticsBanner />
           {children}
         </main>
       </GlobalActionFeedbackProvider>

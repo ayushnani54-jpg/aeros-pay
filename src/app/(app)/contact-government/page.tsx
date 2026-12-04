@@ -24,9 +24,9 @@ export default async function ContactGovernmentPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Contact Government</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Contact Aeros Reserve Authority</h1>
           <p className="mt-1 text-sm text-muted">
-            A private conversation between you and the Government. No one else can see it.
+            A private conversation between you and the Reserve Administration. No one else can see it.
           </p>
         </div>
         <SupportStatusBadge status={thread.status} />
@@ -35,7 +35,7 @@ export default async function ContactGovernmentPage() {
       {messages.length === 0 ? (
         <div className="card p-6">
           <p className="text-sm text-muted">
-            No messages yet. Send the first one below and the Government will reply here.
+            No messages yet. Send the first one below and our team will reply here.
           </p>
         </div>
       ) : (
@@ -49,7 +49,7 @@ export default async function ContactGovernmentPage() {
               >
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-xs font-medium">
-                    {fromGov ? "Government" : "You"}
+                    {fromGov ? "Reserve Admin" : "You"}
                   </p>
                   <p className="text-xs text-muted">
                     {formatDateTime(message.createdAt)}

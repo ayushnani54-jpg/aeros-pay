@@ -6,6 +6,7 @@ import { effectiveUserStatus, formatSuspensionRemaining } from "@/lib/status";
 import { formatDateTime } from "@/lib/datetime";
 import { GlobalActionFeedbackProvider } from "@/components/v5/action-feedback";
 import { PixelizedGemsCollabBanner } from "@/components/v6/collab-banner";
+import { EmailVerificationModal } from "@/components/v6/email-verification-modal";
 import { getV5RepositoriesStorageStatus } from "@/lib/archive";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -29,10 +30,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       ? `System Notice: ${storageStatus.criticalCount + storageStatus.warningCount} historical archive repository is approaching the 900 MB storage threshold and is rolling over to a continuation shard.`
       : null;
 
+  const needsEmailVerification =
+    user.authEmailVerified === false || !user.authEmail || user.emailMigrationRequired;
+
   return (
     <div className="flex min-h-screen flex-col">
       <UserNavbar hasCompany={hasCompany} unreadCount={unreadCount} />
       <PixelizedGemsCollabBanner />
+      <EmailVerificationModal
+        username={user.username}
+        needsVerification={needsEmailVerification}
+      />
 
       <GlobalActionFeedbackProvider storageAlertNotice={storageAlertNotice}>
         {status === "SUSPENDED" && (

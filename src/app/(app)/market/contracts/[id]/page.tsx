@@ -290,8 +290,8 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
 
       {contract.issuerType === "GOVERNMENT" && (
         <p className="text-xs text-muted">
-          This contract was issued by the Government. Awarding and Treasury payment happen from
-          the Government panel.
+          This contract was issued by the Central Reserve. Awarding and settlement are managed through
+          the reserve administration.
         </p>
       )}
     </div>

@@ -54,7 +54,7 @@ export default async function CompanyInvoicesPage({
         </Link>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Sent invoices</h1>
         <p className="mt-1 text-sm text-muted">
-          Invoices {company.name} has issued to people, companies and the Government.
+          Invoices {company.name} has issued to people, companies, and the Central Reserve.
         </p>
       </div>
 

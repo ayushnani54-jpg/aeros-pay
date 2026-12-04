@@ -72,8 +72,8 @@ export default async function CompanyPromotionsPage() {
         <p className="mt-1 text-sm text-muted">
           Advertise one of your listings in the single Aeros Pay ad slot.
           {policy.enabled
-            ? ` The Government's rate is ${policy.dailyRate.toLocaleString()} ${CURRENCY_NAME} per day.`
-            : " The Government has paused promotions for now."}
+            ? ` The current rate is ${policy.dailyRate.toLocaleString()} ${CURRENCY_NAME} per day.`
+            : " Promotions are paused for now."}
         </p>
       </div>
 
@@ -148,7 +148,7 @@ export default async function CompanyPromotionsPage() {
       ) : !policy.enabled ? (
         <div className="card p-5">
           <p className="text-sm text-muted">
-            Promotions are switched off by the Government at the moment.
+            Promotions are switched off at the moment.
           </p>
         </div>
       ) : (

@@ -31,7 +31,7 @@ export default async function GovCodesPage() {
         <div>
           <h1 className="text-xl font-semibold">Registration Codes &amp; Applications</h1>
           <p className="text-xs text-muted mt-0.5">
-            Review incoming citizen applications, generate 6-digit account creation codes, and copy the email template.
+            Review incoming citizen applications, generate 8-digit account creation codes, and copy the email template.
           </p>
         </div>
       </div>
@@ -87,9 +87,10 @@ export default async function GovCodesPage() {
                 <td className="px-4 py-3 text-xs text-muted">{formatDateTime(app.createdAt)}</td>
                 <td className="px-4 py-3 min-w-[260px] space-y-2">
                   <GenerateCodeButton
+                    applicationId={app.id}
                     applicantEmail={app.email}
                     applicantUsername={app.username}
-                    buttonLabel="Generate Code & Template"
+                    buttonLabel={app.status === "CODE_ISSUED" ? "Re-issue Code & Template" : "Generate Code & Template"}
                     compact
                   />
                   <DismissApplicationButton

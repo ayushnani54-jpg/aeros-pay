@@ -24,11 +24,11 @@ export default async function NewCompanyPage() {
         <h1 className="text-2xl font-semibold tracking-tight">Create another company</h1>
         <p className="mt-1 text-sm text-muted">
           Each company has its own wallet and username, separate from your personal account. The
-          Government reviews every application and funds approved companies from the treasury.
+          Aeros Reserve Authority reviews every application and funds approved companies from the Central Reserve.
         </p>
         <p className="mt-1 text-xs text-muted">
           You own {allowance.owned} of the {allowance.max} compan{allowance.max === 1 ? "y" : "ies"}{" "}
-          the Government allows per person.
+          the system allows per person.
         </p>
       </div>
       {pending.length > 0 ? (
@@ -40,7 +40,7 @@ export default async function NewCompanyPage() {
             </p>
           ))}
           <p className="mt-2 text-sm text-muted">
-            Your application is with the Government. You will be notified when it is reviewed, and
+            Your application is with the Aeros Reserve Authority. You will be notified when it is reviewed, and
             can apply for another company after that if the limit allows it.
           </p>
           <Link href="/my-company" className="btn btn-secondary mt-3 inline-block text-sm">

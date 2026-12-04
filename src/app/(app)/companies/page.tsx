@@ -78,7 +78,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
                   <p className="mt-2 line-clamp-3 text-sm text-muted">{company.description}</p>
                   <p className="mt-2 text-xs text-muted">
                     {company.governmentOwned
-                      ? "Under Government stewardship"
+                      ? "Under Central Reserve stewardship"
                       : `Run by @${company.ownerUsername}`}
                   </p>
                   {listing && (

@@ -37,7 +37,7 @@ export default async function AerosExchangePage() {
             <h3 className="font-semibold text-foreground text-sm">Exchange Purchases Temporarily Paused</h3>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            New INR exchange package acquisitions are currently disabled by Government administration for the V6 rollout. Existing Aeros balances and completed purchases remain fully intact.
+            New INR exchange package acquisitions are currently paused by the Aeros Reserve Authority. Existing Aeros balances and completed purchases remain fully intact.
           </p>
         </div>
       )}
@@ -45,7 +45,7 @@ export default async function AerosExchangePage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Aeros Exchange</h1>
           <p className="mt-1 text-sm text-muted">
-            Government-controlled INR package policies for acquiring virtual {CURRENCY_NAME} from the Treasury.
+            Controlled INR package policies for acquiring virtual {CURRENCY_NAME} from the Central Reserve.
           </p>
         </div>
         <div className="rounded-md border border-border bg-surface px-3 py-2 text-right">
@@ -72,14 +72,14 @@ export default async function AerosExchangePage() {
         </p>
         <p className="mt-2 text-xs text-muted">
           <strong>Strict separation from Aeros Market:</strong> Package contents and INR reference
-          tiers below are set exclusively by versioned Government policy and never change
+          tiers below are set exclusively by versioned reserve policy and never change
           automatically when the synthetic{" "}
           <Link href="/aeros-market" className="underline">
             Aeros Market index
           </Link>{" "}
           moves. Clicking a package records an uncredited acquisition request with an immutable
-          policy snapshot; virtual {CURRENCY_NAME} are transferred from the Government Treasury only
-          after explicit Government verification.
+          policy snapshot; virtual {CURRENCY_NAME} are transferred from the Central Reserve only
+          after explicit verification.
         </p>
       </section>
 
@@ -87,7 +87,7 @@ export default async function AerosExchangePage() {
         <section className="card p-6 text-center">
           <h2 className="font-medium">Aeros Exchange is currently paused</h2>
           <p className="mt-1 text-sm text-muted">
-            The Government has temporarily disabled new Exchange package requests. Your existing
+            The Aeros Reserve Authority has temporarily paused new Exchange package requests. Your existing
             purchase records and wallet balances remain intact.
           </p>
         </section>
@@ -99,7 +99,7 @@ export default async function AerosExchangePage() {
         </section>
       ) : (
         <section className="space-y-3">
-          <h2 className="font-medium">Available Government packages</h2>
+          <h2 className="font-medium">Available Exchange Packages</h2>
           <div className="grid gap-4 sm:grid-cols-3">
             {policies.map((pkg) => (
               <div

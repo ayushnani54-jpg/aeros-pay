@@ -67,7 +67,7 @@ export default async function CompanySalePage() {
               <RespondToOfferForm
                 offerId={offer.id}
                 amount={offer.amount}
-                fromLabel={offer.offerorType === "GOVERNMENT" ? "The Government" : "A buyer"}
+                fromLabel={offer.offerorType === "GOVERNMENT" ? "Central Reserve" : "A buyer"}
               />
               {offer.message && (
                 <p className="mt-3 rounded-md bg-surface p-3 text-sm">{offer.message}</p>
@@ -102,8 +102,8 @@ export default async function CompanySalePage() {
             </div>
           </div>
           <p className="mt-3 text-xs text-muted">
-            This price is frozen. It will not change even if your sales grow or the Government
-            changes the multiplier.
+            This price is frozen. It will not change even if your sales grow or the valuation
+            multiplier changes.
           </p>
           <div className="mt-4">
             <CancelListingButton listingId={listing.id} />
@@ -137,7 +137,7 @@ export default async function CompanySalePage() {
                     {offer.amount.toLocaleString()} {CURRENCY_NAME}
                   </p>
                   <p className="text-xs text-muted">
-                    {offer.offerorType === "GOVERNMENT" ? "Government" : "User"} ·{" "}
+                    {offer.offerorType === "GOVERNMENT" ? "Central Reserve" : "User"} ·{" "}
                     {formatDate(offer.createdAt)}
                   </p>
                 </div>

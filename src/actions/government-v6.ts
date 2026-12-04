@@ -4,8 +4,9 @@ import { requireGovernment } from "@/lib/auth";
 import { setFeatureFlag } from "@/lib/feature-governance";
 import { generateGovernmentActivationCode } from "@/lib/government-activation";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
-import { governmentPublicContent, users } from "@/db/schema";
+import { government, governmentPublicContent, users } from "@/db/schema";
 import { DEFAULT_PUBLIC_CONTENT } from "@/lib/public-content";
+import { purgeExpiredBannedAccounts } from "@/lib/ban-purge";
 import { eq } from "drizzle-orm";
 import type { ActionResult } from "./auth";
 import { revalidatePath } from "next/cache";
@@ -105,10 +106,14 @@ export async function updateGovernmentPublicContentAction(
     return { ok: false, error: "Government authorization required." };
   }
   const key = (formData.get("key") as string)?.trim();
-  const value = (formData.get("value") as string)?.trim();
+  const rawValue = formData.get("value");
+  const value = typeof rawValue === "string" ? rawValue.trim() : "";
 
-  if (!key || !value) {
-    return { ok: false, error: "Content key and value are required." };
+  if (!key) {
+    return { ok: false, error: "Content key is required." };
+  }
+  if (!value && key !== "landing_announcement_banner") {
+    return { ok: false, error: "Content value is required." };
   }
 
   try {
@@ -149,4 +154,63 @@ export async function updateGovernmentPublicContentAction(
       error: err instanceof Error ? err.message : "Failed to update public content.",
     };
   }
+}
+
+export async function setSignupBonusPolicyAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
+
+  const amount = Number.parseInt(String(formData.get("signupBonusAmount") ?? "0"), 10);
+  const maxUsers = Number.parseInt(String(formData.get("signupBonusMaxUsers") ?? "0"), 10);
+  const resetCount = formData.get("resetAwardedCount") === "true";
+
+  if (!Number.isInteger(amount) || amount < 0 || amount > 100000) {
+    return { ok: false, error: "Signup bonus amount must be a whole integer between 0 and 100,000." };
+  }
+  if (!Number.isInteger(maxUsers) || maxUsers < 0 || maxUsers > 100000) {
+    return { ok: false, error: "Max bonus users must be a whole integer between 0 and 100,000." };
+  }
+
+  const [govRow] = await db.select({ id: government.id }).from(government).limit(1);
+  if (!govRow) return { ok: false, error: "Government singleton not found." };
+
+  await db
+    .update(government)
+    .set({
+      signupBonusAmount: amount,
+      signupBonusMaxUsers: maxUsers,
+      ...(resetCount ? { signupBonusAwardedCount: 0 } : {}),
+    })
+    .where(eq(government.id, govRow.id));
+
+  revalidatePath("/gov/control-room");
+  return {
+    ok: true,
+    message: `Signup bonus policy saved: ${amount} Aeros for up to ${maxUsers} new users${resetCount ? " (counter reset to 0)" : ""}.`,
+  };
+}
+
+export async function runBanPurgeNowAction(): Promise<
+  ActionResult<{ purgedUsers: number; sweptAeros: number; skippedUsernames: string[] }>
+> {
+  try {
+    await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
+
+  const res = await purgeExpiredBannedAccounts(24);
+  revalidatePath("/gov/users");
+  revalidatePath("/gov/treasury");
+  return {
+    ok: true,
+    data: res,
+    message: `Purged ${res.purgedUsers} expired banned account(s) and swept ${res.sweptAeros.toLocaleString()} Aeros to Treasury.`,
+  };
 }

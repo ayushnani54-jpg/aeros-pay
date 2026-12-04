@@ -5,6 +5,7 @@ import { expireOverdueOrders, expireOverdueMarketplaceOffers } from "@/lib/marke
 import { expireOverdueWantedRequests } from "@/lib/wanted";
 import { expireOverdueContracts } from "@/lib/contracts";
 import { cleanupExpiredMediaPosts } from "@/lib/media";
+import { purgeExpiredBannedAccounts } from "@/lib/ban-purge";
 import { run24HourGithubArchivalCycle, startOrResumeV5ArchiveJob } from "@/lib/archive";
 
 /**
@@ -80,6 +81,7 @@ async function handle(request: Request): Promise<Response> {
     ["wantedExpired", expireOverdueWantedRequests],
     ["contractsExpired", expireOverdueContracts],
     ["mediaPostsExpired", cleanupExpiredMediaPosts],
+    ["bannedAccountsPurged", () => purgeExpiredBannedAccounts(24).then((r) => r.purgedUsers)],
   ] as const;
 
   for (const [name, run] of sweepList) {

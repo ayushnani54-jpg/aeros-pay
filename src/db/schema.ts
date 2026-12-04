@@ -476,6 +476,10 @@ export const government = pgTable("government", {
   // --- V5: Configurable Market Update Frequency (1 minute or 5 minutes) ------
   marketUpdateIntervalMinutes: integer("market_update_interval_minutes").notNull().default(1),
 
+  // --- V6.3: Configurable Signup Bonus Cap ----------------------------------
+  signupBonusAmount: integer("signup_bonus_amount").notNull().default(300),
+  signupBonusMaxUsers: integer("signup_bonus_max_users").notNull().default(10),
+  signupBonusAwardedCount: integer("signup_bonus_awarded_count").notNull().default(0),
 
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -520,6 +524,9 @@ export const government = pgTable("government", {
   check("government_archived_debits_nonnegative", sql`${t.archivedDebits} >= 0`),
   check("government_archived_tax_nonnegative", sql`${t.archivedTaxCollected} >= 0`),
   check("government_archived_tx_count_nonnegative", sql`${t.archivedTxCount} >= 0`),
+  check("government_signup_bonus_amount_nonnegative", sql`${t.signupBonusAmount} >= 0`),
+  check("government_signup_bonus_max_users_nonnegative", sql`${t.signupBonusMaxUsers} >= 0`),
+  check("government_signup_bonus_awarded_nonnegative", sql`${t.signupBonusAwardedCount} >= 0`),
 ]));
 
 // ---------------------------------------------------------------------------
@@ -3130,6 +3137,35 @@ export type GovernmentPublicContent = typeof governmentPublicContent.$inferSelec
 export type SupportRequest = typeof supportRequests.$inferSelect;
 export type PromoCode = typeof promoCodes.$inferSelect;
 export type PromoCodeRedemption = typeof promoCodeRedemptions.$inferSelect;
+
+// --- V6.3: Friendships (Follow / Friend Request System) ---------------------
+export const friendships = pgTable(
+  "friendships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    requesterId: uuid("requester_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    addresseeId: uuid("addressee_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: varchar("status", { length: 16 }).notNull().default("PENDING"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ([
+    uniqueIndex("friendships_pair_unique").on(t.requesterId, t.addresseeId),
+    index("friendships_addressee_status_idx").on(t.addresseeId, t.status),
+    index("friendships_requester_status_idx").on(t.requesterId, t.status),
+    check("friendships_no_self", sql`${t.requesterId} <> ${t.addresseeId}`),
+    check(
+      "friendships_status_valid",
+      sql`${t.status} IN ('PENDING', 'ACCEPTED', 'DECLINED')`,
+    ),
+  ]),
+);
+
+export type Friendship = typeof friendships.$inferSelect;
 
 
 

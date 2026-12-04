@@ -76,7 +76,7 @@ export default async function DashboardPage() {
     return {
       id: tx.id,
       txRef: tx.txRef,
-      counterparty: counterpartyType === "GOVERNMENT" ? "Government" : `@${counterpartyUsername}`,
+      counterparty: counterpartyType === "GOVERNMENT" ? "Central Reserve" : `@${counterpartyUsername}`,
       direction: outgoing ? ("out" as const) : ("in" as const),
       amount: outgoing ? tx.grossAmount : tx.netAmount,
       createdAt: tx.createdAt.toISOString(),
@@ -219,7 +219,7 @@ export default async function DashboardPage() {
         <Alert
           tone="danger"
           title={`${overdue.length} overdue loan instalment${overdue.length === 1 ? "" : "s"}`}
-          body="A repayment is past its due date. Pay it to avoid further Government action."
+          body="A repayment is past its due date. Pay it to avoid further reserve enforcement."
           href="/my-company/loans"
           cta="View loans"
         />
@@ -249,7 +249,7 @@ export default async function DashboardPage() {
         <Alert
           tone="normal"
           title="Aeros issuance vote requested"
-          body="The Government has proposed new Aeros issuance and needs your vote."
+          body="The Aeros Reserve Authority has proposed new Aeros issuance and needs your vote."
           href="/updates"
           cta="Review and vote"
         />

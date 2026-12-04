@@ -94,8 +94,8 @@ export default async function PublicUserProfile({ params }: PageProps<"/u/[usern
         {(badges.official || badges.member) && (
           <p className="mt-3 text-xs text-muted">
             {badges.official
-              ? "Linked by the Government as an Official Government User."
-              : "Tagged by the Government as a Government Member."}{" "}
+              ? "Verified as an Official Reserve Authority Account."
+              : "Tagged as a Verified Authority Member."}{" "}
             This is a label only — it grants no administrative powers, and this account trades
             like any other.
           </p>
@@ -133,8 +133,7 @@ export default async function PublicUserProfile({ params }: PageProps<"/u/[usern
       )}
 
       <p className="text-xs text-muted">
-        Balances and payment history are private. Only the account owner and the Government can
-        see them.
+        Balances and payment history are strictly private and visible only to the account owner and authorized system auditors.
       </p>
     </div>
   );

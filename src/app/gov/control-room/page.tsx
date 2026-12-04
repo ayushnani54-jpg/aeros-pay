@@ -10,7 +10,10 @@ import { CURRENCY_NAME } from "@/lib/constants";
 import { GovV4FeatureTogglesForm } from "@/components/v4/v4-forms";
 import { GovControlRoomV5Panel } from "@/components/v5/gov-control-room-v5-panel";
 import { GovV6ControlRoomPanel } from "@/components/v6/gov-v6-control-room-panel";
+import { GovV63Controls } from "@/components/v6/gov-v63-controls";
 import { GovPromoCodesPanel } from "@/components/gov-promo-codes-panel";
+import { db } from "@/db/client";
+import { government } from "@/db/schema";
 import { getPlatformFeatureFlags } from "@/lib/feature-governance";
 import { getAllGovernmentContent } from "@/lib/public-content";
 import { listPromoCodesForGovernment } from "@/lib/promo-codes";
@@ -27,7 +30,7 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
 
-  const [results, overview, flags, allPublicJobs, govApplications, recentMediaPosts, v6Flags, govContent, promoData] =
+  const [results, overview, flags, allPublicJobs, govApplications, recentMediaPosts, v6Flags, govContent, promoData, govRows] =
     await Promise.all([
       q ? adminSearch(q) : null,
       getEconomicOverview(),
@@ -38,7 +41,21 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
       getPlatformFeatureFlags(),
       getAllGovernmentContent(),
       listPromoCodesForGovernment().catch(() => ({ promoCodes: [], nowMs: 0 })),
+      db
+        .select({
+          signupBonusAmount: government.signupBonusAmount,
+          signupBonusMaxUsers: government.signupBonusMaxUsers,
+          signupBonusAwardedCount: government.signupBonusAwardedCount,
+        })
+        .from(government)
+        .limit(1)
+        .catch(() => []),
     ]);
+  const govBonusPolicy = govRows[0] ?? {
+    signupBonusAmount: 300,
+    signupBonusMaxUsers: 10,
+    signupBonusAwardedCount: 0,
+  };
 
   const govJobs = allPublicJobs
     .filter((j) => j.job.employerType === "GOVERNMENT")
@@ -259,6 +276,12 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
           </Link>
         </div>
       </section>
+
+      <GovV63Controls
+        signupBonusAmount={govBonusPolicy.signupBonusAmount}
+        signupBonusMaxUsers={govBonusPolicy.signupBonusMaxUsers}
+        signupBonusAwardedCount={govBonusPolicy.signupBonusAwardedCount}
+      />
 
       <GovPromoCodesPanel promoCodes={promoData.promoCodes} nowMs={promoData.nowMs} />
     </div>

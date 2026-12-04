@@ -29,7 +29,7 @@ export default async function UpdatesPage() {
           {withProgress.map(({ request, myVote, progress }) => (
             <div key={request.id} className="card p-5">
               <p className="font-medium">
-                Government requests {request.amount.toLocaleString()} {CURRENCY_NAME}
+                Central Reserve requests {request.amount.toLocaleString()} {CURRENCY_NAME}
               </p>
               <p className="mt-1 text-sm text-muted">&ldquo;{request.reason}&rdquo;</p>
               {request.note && <p className="mt-1 text-sm text-muted">{request.note}</p>}

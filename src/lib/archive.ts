@@ -555,11 +555,26 @@ export async function selectEligibleDatasetRecords(params: {
     ? await getAlreadyArchivedIdSet(txOrDb, datasetKey)
     : new Set<string>();
 
-  const filterOutArchived = <T extends { id: string; createdAt?: Date }>(list: T[]): T[] => {
+  const bannedRows = await txOrDb
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.status, "BANNED"))
+    .catch(() => []);
+  const bannedUserIds = new Set(bannedRows.map((r) => String(r.id)));
+
+  const filterOutArchived = <T extends Record<string, unknown> & { id: string; createdAt?: Date }>(
+    list: T[],
+  ): T[] => {
     return list
       .filter((item) => {
         if (alreadyArchived.has(String(item.id))) return false;
         if (params.dateFrom && item.createdAt && item.createdAt < params.dateFrom) return false;
+        if (bannedUserIds.size > 0) {
+          for (const key of ["userId", "authorId", "senderId", "receiverId", "buyerUserId", "sellerUserId", "hiredUserId"]) {
+            const val = item[key];
+            if (typeof val === "string" && bannedUserIds.has(val)) return false;
+          }
+        }
         return true;
       })
       .slice(0, maxRecords);

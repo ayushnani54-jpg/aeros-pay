@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.1.0";
+export const CURRENT_PLATFORM_VERSION = "6.3.0";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,19 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.0",
+    title: "Aeros Pay V6.3 — Friends, Structured Profile, Notifications & Deep FAQs",
+    releaseDate: "December 2026",
+    tagline:
+      "A major usability, security, and social upgrade introducing Friends, a global Hamburger Menu with deep FAQs & legal policies, unified Notifications, and smoother mobile layouts.",
+    highlights: [
+      "Global Hamburger Menu & Notification Bell: Quick access to FAQs, Contact & Support, Terms & Conditions, Privacy Policy, and your full release & alert history.",
+      "People & Friends System: Search citizens safely by display name or @username and send friend requests to collaborate on company partnerships.",
+      "Seamless Email Verification Unlock: Returning accounts can verify their email directly from the security prompt to unlock all payment and marketplace features.",
+      "Structured Profile & Cleaner Aeros Media: Organized Profile tabs (Overview, Edit Profile, Security, Companies) and a streamlined 7-day Aeros Media feed.",
+    ],
+  },
   {
     version: "6.1.0",
     title: "Aeros Pay V6.1 — Pixelized Gems Collaboration & Games Hub",

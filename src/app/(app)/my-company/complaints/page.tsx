@@ -97,7 +97,7 @@ export default async function CompanyComplaintsPage() {
                 </div>
                 {row.complaint.decision && (
                   <p className="mt-2 text-sm">
-                    <span className="text-muted">Government decision: </span>
+                    <span className="text-muted">Resolution decision: </span>
                     {row.complaint.decision.replace(/_/g, " ").toLowerCase()}
                     {row.complaint.decisionReason ? ` — ${row.complaint.decisionReason}` : ""}
                   </p>
@@ -109,7 +109,7 @@ export default async function CompanyComplaintsPage() {
       </section>
 
       <p className="text-xs text-muted">
-        The Government reviews each complaint on its evidence. Sales figures are context only —
+        The Aeros Reserve Authority reviews each complaint on its evidence. Sales figures are context only —
         there is no rule that the bigger company automatically wins.
       </p>
     </div>

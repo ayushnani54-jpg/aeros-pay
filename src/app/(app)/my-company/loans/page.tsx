@@ -73,9 +73,9 @@ export default async function CompanyLoansPage() {
         <Link href="/my-company" className="text-sm text-muted hover:text-foreground">
           ← {company.name}
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Government loans</h1>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Reserve loans</h1>
         <p className="mt-1 text-sm text-muted">
-          Borrow from the Government treasury and repay in instalments from your company wallet.
+          Borrow from the Central Reserve and repay in instalments from your company wallet.
         </p>
       </div>
 
@@ -155,7 +155,7 @@ function LoanCard({
         {loan.status === "PENDING" && (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted">
-              Awaiting Government review. You requested{" "}
+              Awaiting Reserve Authority review. You requested{" "}
               {loan.requestedAmount.toLocaleString()} {CURRENCY_NAME}.
             </p>
             <CancelLoanButton loanId={loan.id} />
@@ -228,7 +228,7 @@ function LoanCard({
             )}
             {loan.status === "RESTRUCTURED" && (
               <p className="mt-3 text-sm text-muted">
-                Restructured by the Government. {loan.restructureNote}
+                Restructured by the Aeros Reserve Authority. {loan.restructureNote}
               </p>
             )}
           </>

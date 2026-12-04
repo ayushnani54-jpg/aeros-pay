@@ -17,6 +17,7 @@
     "test:v4:1": "tsx --conditions react-server scripts/test-v4-1.ts",
     "test:v5": "tsx --conditions react-server scripts/test-v5.ts",
     "test:v6": "tsx --conditions react-server scripts/test-v6.ts",
+    "test:v6:3": "tsx --conditions react-server scripts/test-v6-3.ts",
     "test:e2e": "playwright test",
     "visual:shot": "playwright-shot"
   },
