@@ -33,7 +33,7 @@ export default async function CitizenGamesPage() {
         </div>
         {collabActive && (
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            <span>3-Day Collab Live</span>
+            <span>14-Day Collab Live</span>
             <span className="text-muted">•</span>
             <span>{remainingLabel}</span>
           </span>

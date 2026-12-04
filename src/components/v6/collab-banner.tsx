@@ -26,7 +26,7 @@ export function PixelizedGemsCollabBanner() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
-            3-Day Collab Event
+            14-Day Collab Event
           </span>
           <span className="font-medium text-slate-100">
             Aeros Pay × Pixelized Gems:

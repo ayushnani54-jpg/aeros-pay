@@ -37,7 +37,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
     highlights: [
       "New Games Hub (/games): Explore featured Pixelized Gems titles and launch directly into gameplay.",
       "Win Diamonds & Special-Event Aeros: Earn Diamonds in every game and redeem collaboration promo codes right inside Aeros Pay.",
-      "3-Day Launch Collaboration Event: Limited-time collaboration banner & special promo drops live for 3 days.",
+      "14-Day Launch Collaboration Event: Limited-time collaboration banner & special promo drops live for 14 days.",
       "Mystery Boxes Preview: Coming soon — spend Diamonds on Mystery Boxes for bonus Diamonds and Aeros.",
     ],
   },

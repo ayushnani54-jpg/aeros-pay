@@ -1,14 +1,14 @@
 /**
- * AEROS PAY × PIXELIZED GEMS — 3-Day Collaboration Window
+ * AEROS PAY × PIXELIZED GEMS — 14-Day Collaboration Window
  *
  * The collaboration tag/banner automatically activates at launch and
- * automatically removes itself after exactly 3 days (72 hours).
+ * automatically removes itself after exactly 14 days.
  */
 
 export const PIXELIZED_GEMS_PUBLIC_URL =
   process.env.NEXT_PUBLIC_PIXELIZED_GEMS_URL || "https://pixelizedgems.vercel.app";
 
-export const PIXELIZED_GEMS_COLLAB_DURATION_MS = 3 * 24 * 60 * 60 * 1000;
+export const PIXELIZED_GEMS_COLLAB_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
 
 export function getCollabStartMs(): number {
   const raw =

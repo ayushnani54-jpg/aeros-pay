@@ -54,12 +54,12 @@ export default async function GovPixelizedGemsPage() {
       {/* Status Summary */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="card p-4">
-          <div className="text-xs font-medium text-muted">3-Day Collab Event</div>
+          <div className="text-xs font-medium text-muted">14-Day Collab Event</div>
           <div className="mt-1 text-lg font-semibold">
             {collabActive ? `Active (${remainingLabel})` : "Completed"}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Top collaboration tag auto-removes after 3 days.
+            Top collaboration tag auto-removes after 14 days.
           </p>
         </div>
 
