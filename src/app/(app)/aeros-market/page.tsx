@@ -7,7 +7,11 @@ import {
   getUserHedgePositions,
   getUserMarketPortfolio,
 } from "@/lib/synthetic-market";
-import { CURRENCY_NAME, DEFAULT_MARKET_DISCLOSURE } from "@/lib/constants";
+import {
+  CURRENCY_NAME,
+  DEFAULT_MARKET_DISCLOSURE,
+  TRADING_TERMINAL_HARD_DISABLED,
+} from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { SyntheticMarketTerminal } from "@/components/v4/synthetic-market-chart";
 import {
@@ -20,6 +24,24 @@ import { government } from "@/db/schema";
 import { isFeatureEnabled } from "@/lib/feature-governance";
 
 export default async function AerosMarketPage() {
+  if (TRADING_TERMINAL_HARD_DISABLED) {
+    return (
+      <div className="mx-auto max-w-xl py-10">
+        <div className="card p-6 text-center space-y-2">
+          <h1 className="text-xl font-semibold">Feature Currently Unavailable</h1>
+          <p className="text-sm text-muted">
+            This section is disabled in the current platform release.
+          </p>
+          <div className="pt-2">
+            <Link href="/dashboard" className="btn btn-primary text-xs">
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const ctx = await getActingContext();
   if (!ctx) return null;
 

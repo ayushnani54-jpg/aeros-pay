@@ -19,8 +19,8 @@ async function main() {
   console.log("\x1b[1m\x1b[35mStarting Aeros Pay V6.3 End-to-End Verification Suite...\x1b[0m");
 
   // 1. Version Registry & Release History
-  assert.equal(CURRENT_PLATFORM_VERSION, "6.3.0", "CURRENT_PLATFORM_VERSION must be 6.3.0");
-  assert.equal(PLATFORM_RELEASES[0]?.version, "6.3.0", "Latest release entry must be 6.3.0");
+  assert.equal(CURRENT_PLATFORM_VERSION, "6.3.2", "CURRENT_PLATFORM_VERSION must be 6.3.2");
+  assert.equal(PLATFORM_RELEASES[0]?.version, "6.3.2", "Latest release entry must be 6.3.2");
   assert.ok(PLATFORM_RELEASES.length >= 4, "Platform release history preserved for returning users");
   pass("Platform version registry bumped to 6.3.0 with release history");
 

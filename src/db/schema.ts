@@ -481,6 +481,10 @@ export const government = pgTable("government", {
   signupBonusMaxUsers: integer("signup_bonus_max_users").notNull().default(10),
   signupBonusAwardedCount: integer("signup_bonus_awarded_count").notNull().default(0),
 
+  // --- V6.3.2: Referral / Invitation Link Bonus -----------------------------
+  referralBonusEnabled: boolean("referral_bonus_enabled").notNull().default(true),
+  referralBonusAmount: integer("referral_bonus_amount").notNull().default(100),
+
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -660,6 +664,9 @@ export const users = pgTable("users", {
 
   // --- V5: Approved leverage progression cap (2x, 4x, 8x, 10x) --------------
   maxLeverage: integer("max_leverage").notNull().default(2),
+
+  // --- V6.3.2: Referral inviter tracking ------------------------------------
+  invitedByUserId: uuid("invited_by_user_id"),
 }, (t) => ([
   uniqueIndex("users_registration_code_unique").on(t.registrationCodeId),
   check("users_username_lowercase", sql`${t.username} = lower(${t.username})`),

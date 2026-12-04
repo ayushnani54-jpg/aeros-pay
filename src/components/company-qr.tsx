@@ -1,5 +1,6 @@
 import { companyQrSvg } from "@/lib/qr";
 import { COMPANY_QR_PIXEL_SIZE } from "@/lib/constants";
+import { QrDownloadButton } from "@/components/v6/qr-download-share";
 
 /**
  * A company's public-profile QR code (V3 Phase F, spec §21).
@@ -48,6 +49,7 @@ export function CompanyQr({
           The code holds this link and nothing else — no balance, no orders, no payment history.
           Nothing about a scan is recorded.
         </p>
+        <QrDownloadButton svgMarkup={rendered.svg} filename={`${username}-company-qr.png`} />
       </div>
     </div>
   );

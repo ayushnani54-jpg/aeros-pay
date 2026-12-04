@@ -620,3 +620,27 @@ export function companyQrSvg(
     }),
   };
 }
+
+/** The inline SVG for a citizen's direct payment QR code (`<origin>/pay?to=<username>`). */
+export function userPayQrSvg(
+  origin: string,
+  username: string,
+  options: { pixelSize?: number } = {},
+): { svg: string; url: string } {
+  const handle = String(username).trim().toLowerCase();
+  if (!/^[a-z0-9_]{1,32}$/.test(handle)) {
+    throw new QrError("That is not a valid username.");
+  }
+  const base = origin.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/[^\s/]+$/i.test(base)) {
+    throw new QrError("A QR code needs a valid site origin.");
+  }
+  const url = `${base}/pay?to=${handle}`;
+  return {
+    url,
+    svg: renderQrSvg(url, {
+      pixelSize: options.pixelSize ?? 200,
+      title: `Payment QR code for @${handle}`,
+    }),
+  };
+}

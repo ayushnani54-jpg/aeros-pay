@@ -91,12 +91,13 @@ export function leaderboardWindowStart(
  * eligible: a company appears when it did something in the window.
  */
 export async function getLeaderboard(
-  options: { sort?: LeaderboardSort; limit?: number; now?: Date } = {},
+  options: { sort?: LeaderboardSort; limit?: number; now?: Date; windowDays?: number } = {},
 ): Promise<Leaderboard> {
   const now = options.now ?? new Date();
   const sort: LeaderboardSort = options.sort ?? "orders";
   const limit = options.limit ?? LEADERBOARD_SIZE;
-  const windowStart = leaderboardWindowStart(now);
+  const windowDays = options.windowDays ?? LEADERBOARD_WINDOW_DAYS;
+  const windowStart = leaderboardWindowStart(now, windowDays);
 
   // --- completed orders and what they were worth ---------------------------
   const completedRows = await db
@@ -217,7 +218,7 @@ export async function getLeaderboard(
   rows.sort((a, b) => compare(a, b) || a.companyName.localeCompare(b.companyName));
 
   return {
-    windowDays: LEADERBOARD_WINDOW_DAYS,
+    windowDays,
     windowStart,
     generatedAt: now,
     sort,

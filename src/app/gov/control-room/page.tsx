@@ -46,6 +46,8 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
           signupBonusAmount: government.signupBonusAmount,
           signupBonusMaxUsers: government.signupBonusMaxUsers,
           signupBonusAwardedCount: government.signupBonusAwardedCount,
+          referralBonusEnabled: government.referralBonusEnabled,
+          referralBonusAmount: government.referralBonusAmount,
         })
         .from(government)
         .limit(1)
@@ -55,6 +57,8 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
     signupBonusAmount: 300,
     signupBonusMaxUsers: 10,
     signupBonusAwardedCount: 0,
+    referralBonusEnabled: true,
+    referralBonusAmount: 100,
   };
 
   const govJobs = allPublicJobs
@@ -281,6 +285,8 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
         signupBonusAmount={govBonusPolicy.signupBonusAmount}
         signupBonusMaxUsers={govBonusPolicy.signupBonusMaxUsers}
         signupBonusAwardedCount={govBonusPolicy.signupBonusAwardedCount}
+        referralBonusEnabled={govBonusPolicy.referralBonusEnabled}
+        referralBonusAmount={govBonusPolicy.referralBonusAmount}
       />
 
       <GovPromoCodesPanel promoCodes={promoData.promoCodes} nowMs={promoData.nowMs} />

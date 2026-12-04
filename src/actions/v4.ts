@@ -130,10 +130,10 @@ export async function updateV4FeatureTogglesAction(
     };
 
     const nextSnapshot = {
-      exchangeEnabled: parsed.data.exchangeEnabled,
+      exchangeEnabled: false,
       exchangeLivePaymentsEnabled: false,
-      marketEnabled: parsed.data.marketEnabled,
-      tradingEnabled: parsed.data.marketEnabled && parsed.data.tradingEnabled,
+      marketEnabled: false,
+      tradingEnabled: false,
       refundCenterEnabled: parsed.data.refundCenterEnabled,
       retentionEnabled: parsed.data.retentionEnabled,
       archiveCenterEnabled: parsed.data.archiveCenterEnabled,

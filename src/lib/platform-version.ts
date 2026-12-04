@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.0";
+export const CURRENT_PLATFORM_VERSION = "6.3.2";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,19 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.2",
+    title: "Aeros Pay V6.3.2 — Instant Signup, Invite Rewards, Downloadable QR & Cleaner UI",
+    releaseDate: "December 2026",
+    tagline:
+      "Instant automated email signup, shareable invitation links with bonus Aeros, downloadable payment QR codes, Top-3 Leaderboard podium, and Instagram-style notifications.",
+    highlights: [
+      "Instant Email Signup: Verify your email with an instant 8-digit code and enter Aeros Pay immediately — no waiting.",
+      "Shareable Profile & Invite Links: Share your profile or invitation link so friends receive bonus Aeros on signup, plus downloadable PNG payment QR codes.",
+      "Instagram-Style Notifications & Top-3 Leaderboard: Compact expandable alerts, 7d/30d/All-Time Top-3 podiums, and 9 verifiable activity milestones.",
+      "Dismissible Event Banner: Close the Pixelized Gems event banner anytime during your session.",
+    ],
+  },
   {
     version: "6.3.0",
     title: "Aeros Pay V6.3 — Friends, Structured Profile, Notifications & Deep FAQs",
@@ -85,7 +98,7 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
     tagline: "A foundational upgrade bringing automated email verification, pure institutional dark mode, in-app support, and enhanced sovereign identity controls.",
     highlights: [
       "Automated 8-Digit Email Verification: Safe account onboarding with secure email code delivery.",
-      "Pure Dark & Grayish Theme: Sleek, high-contrast dark mode with zero neon glare and adaptive brand logo.",
+      "Pure Dark & Grayish Theme: Sleek, high-contrast dark mode with zero harsh glare and adaptive brand logo.",
       "In-App Official Support: Direct support ticketing system for bug reports, account assistance, and inquiries.",
       "Three-Tier Identity Progression: Unverified → Verified Limited → Active Member access architecture.",
       "Government Authority Gateway: Hardened administrative access with cryptographic single-use activation codes.",
@@ -94,14 +107,14 @@ export const PLATFORM_RELEASES: PlatformRelease[] = [
   },
   {
     version: "5.0.0",
-    title: "Aeros Pay V5.0 — 15-Repository GitHub Historical Archival & Social Media",
+    title: "Aeros Pay V5.0 — Historical Ledger, Citizen Jobs & Aeros Media",
     releaseDate: "October 2026",
-    tagline: "Introduction of multi-repository cold storage, citizen jobs board, and text-only Aeros Media platform.",
+    tagline: "Introduction of long-term historical ledger preservation, citizen jobs board, and text-only Aeros Media platform.",
     highlights: [
-      "15-Repository cold archival system with 900 MB automatic rollover safeguards.",
+      "Permanent historical ledger preservation with automated integrity verification.",
       "Aeros Media text-only sovereign social microblogging feed with @mentions.",
       "Citizen Jobs Board and corporate partnership profit-sharing contracts.",
-      "Hedge-style independent BUY (Long) and SELL (Short) market positions.",
+      "Enhanced enterprise invoicing, escrow workflows, and verifiable ledger auditability.",
     ],
   },
 ];

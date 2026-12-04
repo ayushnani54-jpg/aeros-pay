@@ -257,11 +257,11 @@ export default async function DashboardPage() {
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <QuickAction href="/pay" label="Send Aeros" />
-        <QuickAction href="/aeros-market" label="Market Index & Trade" />
         <QuickAction href="/market" label="Goods & Citizen Jobs" />
         <QuickAction href="/media" label="Aeros Media" />
-        <QuickAction href="/exchange" label="Aeros Exchange" />
+        <QuickAction href="/people" label="People & Friends" />
         <QuickAction href="/companies" label="Companies & Alliances" />
+        <QuickAction href="/games" label="Games Hub" />
         <QuickAction href="/refunds" label="Refund Center" />
         <QuickAction href="/transactions" label="Ledger Activity" />
       </section>

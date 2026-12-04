@@ -1,476 +1,387 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  submitAccountApplicationAction,
+  v6InstantRegisterSendCodeAction,
+  v6InstantRegisterVerifyAction,
   completeApplicationActivationAction,
 } from "@/actions/auth";
-import { OFFICIAL_SUPPORT_EMAIL } from "@/lib/constants";
-import {
-  getBlockedEmailDomainReason,
-  isBlockedEmailDomain,
-} from "@/lib/email-blocklist";
-import { submitToWeb3FormsClient } from "@/lib/web3forms-client";
+import { getBlockedEmailDomainReason } from "@/lib/email-blocklist";
 
-const REFERRAL_SOURCES = [
-  "Instagram (@aerospay)",
-  "Intridium Community",
-  "Friend or Citizen Referral",
-  "Pixelized Games",
-  "Google Search",
-  "Other",
-] as const;
+const IS_DEV = process.env.NODE_ENV !== "production";
 
-function isNextRedirectError(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "digest" in err &&
-    typeof (err as { digest?: unknown }).digest === "string" &&
-    (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
-  );
+function safeRedirectPath(raw: string | undefined): string {
+  if (!raw || !/^\/(?:$|[^/\\\s\x00-\x1f])/.test(raw) || raw.includes("\\")) {
+    return "/dashboard";
+  }
+  return raw;
 }
 
-export function RegisterForm(props: { web3FormsKey?: string }) {
+export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"APPLY" | "ACTIVATE">("APPLY");
-  const [appliedEmail, setAppliedEmail] = useState("");
-  const [emailInput, setEmailInput] = useState("");
-  const [activateEmail, setActivateEmail] = useState("");
-  const [activateUsername, setActivateUsername] = useState("");
-  const [codeInput, setCodeInput] = useState("");
+  const [mode, setMode] = useState<"INSTANT" | "INVITE_CODE">("INSTANT");
+  const [step, setStep] = useState<"DETAILS" | "VERIFY">("DETAILS");
+
+  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [refCode, setRefCode] = useState(() => initialRef.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24));
+  const codeInputRef = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submittedModal, setSubmittedModal] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [devCodeHint, setDevCodeHint] = useState<string | null>(null);
 
-  const applyEmailBlockReason = getBlockedEmailDomainReason(emailInput);
-  const activateEmailBlockReason = getBlockedEmailDomainReason(activateEmail);
+  // Secondary tab: Admin-issued 8-digit code
+  const [adminEmail, setAdminEmail] = useState("");
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminCode, setAdminCode] = useState("");
 
-  const handleApply = async (e: React.FormEvent<HTMLFormElement>) => {
+  const emailBlockReason = mode === "INSTANT" ? getBlockedEmailDomainReason(email) : null;
+
+  useEffect(() => {
+    if (mode === "INSTANT" && step === "VERIFY") {
+      codeInputRef.current?.focus();
+    }
+  }, [mode, step]);
+
+  const handleSendInstantCode = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pending) return;
-
-    const form = e.currentTarget;
-    const formData = new FormData(form);
-    const emailVal = String(formData.get("email") || "").trim().toLowerCase();
-    const domainCheck = isBlockedEmailDomain(emailVal);
-    if (domainCheck.blocked) {
-      setError(
-        domainCheck.reason ??
-          "Disposable or burner email providers are not allowed. Please use a permanent email (Gmail, Outlook, iCloud, or custom domain).",
-      );
-      return;
-    }
-
     setPending(true);
     setError(null);
-    setSubmittedModal(null);
+    setInfoMsg(null);
+    setDevCodeHint(null);
 
-    try {
-      const result = await submitAccountApplicationAction(null, formData);
-      if (!result.ok) {
-        setPending(false);
-        setError(result.error);
-      } else {
-        if (props.web3FormsKey && result.data.web3Message) {
-          await submitToWeb3FormsClient({
-            accessKey: props.web3FormsKey,
-            subject: result.data.web3Subject,
-            fromName: result.data.web3FromName,
-            email: result.data.email,
-            message: result.data.web3Message,
-          });
-        }
-        setPending(false);
-        form.reset();
-        setEmailInput("");
-        setAppliedEmail(emailVal);
-        setActivateEmail(emailVal);
-        setSubmittedModal(
-          result.message ??
-            "Application submitted! You will receive your 8-digit access code within 24 hours (up to 48 hours if busy).",
-        );
-      }
-    } catch {
-      setPending(false);
-      setError("Unable to submit your application right now. Please try again.");
+    const fd = new FormData();
+    fd.set("username", username.trim().toLowerCase());
+    fd.set("email", email.trim().toLowerCase());
+    fd.set("password", password);
+
+    const res = await v6InstantRegisterSendCodeAction(null, fd);
+    setPending(false);
+
+    if (!res.ok) {
+      setError(res.error);
+    } else {
+      setStep("VERIFY");
+      setInfoMsg(res.message ?? "8-digit verification code sent to your email.");
+      if (IS_DEV && res.data.devCode) setDevCodeHint(res.data.devCode);
     }
   };
 
-  const handleActivate = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleVerifyInstant = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pending) return;
-
-    const formData = new FormData(e.currentTarget);
-    const emailVal = String(formData.get("email") || "").trim().toLowerCase();
-    const domainCheck = isBlockedEmailDomain(emailVal);
-    if (domainCheck.blocked) {
-      setError(domainCheck.reason ?? "Email domain is not permitted.");
-      return;
-    }
-
     setPending(true);
     setError(null);
 
-    try {
-      const result = await completeApplicationActivationAction(null, formData);
-      if (!result.ok) {
-        setPending(false);
-        setError(result.error);
-        return;
-      }
-      // Keep `pending` true during navigation to prevent button flicker or double-submit.
-      router.push(result.data?.redirectTo ?? "/dashboard");
+    const fd = new FormData();
+    fd.set("username", username.trim().toLowerCase());
+    fd.set("email", email.trim().toLowerCase());
+    fd.set("password", password);
+    fd.set("code", code.trim());
+    fd.set("ref", refCode.trim().toLowerCase());
+
+    const res = await v6InstantRegisterVerifyAction(null, fd);
+    setPending(false);
+
+    if (!res.ok) {
+      setError(res.error);
+    } else {
+      router.push(safeRedirectPath(res.data.redirectTo));
       router.refresh();
-    } catch (err) {
-      if (isNextRedirectError(err)) {
-        throw err;
-      }
-      setPending(false);
-      setError("Unable to activate your account right now. Please verify your code and try again.");
+    }
+  };
+
+  const handleAdminActivate = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(null);
+
+    const fd = new FormData(e.currentTarget);
+    const res = await completeApplicationActivationAction(null, fd);
+    setPending(false);
+
+    if (!res.ok) {
+      setError(res.error);
+    } else {
+      router.push(safeRedirectPath(res.data?.redirectTo));
+      router.refresh();
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div
-        role="tablist"
-        aria-label="Registration steps"
-        className="grid grid-cols-2 gap-2 rounded-lg border border-border bg-background p-1"
-      >
-        <button
-          id="tab-apply"
-          type="button"
-          role="tab"
-          aria-selected={tab === "APPLY"}
-          aria-controls="panel-apply"
-          disabled={pending}
-          onClick={() => {
-            setTab("APPLY");
-            setError(null);
-          }}
-          className={`rounded-md px-2.5 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-            tab === "APPLY"
-              ? "bg-foreground text-background shadow-xs"
-              : "text-muted hover:text-foreground"
-          }`}
-        >
-          1. Apply for Account
-        </button>
-        <button
-          id="tab-activate"
-          type="button"
-          role="tab"
-          aria-selected={tab === "ACTIVATE"}
-          aria-controls="panel-activate"
-          disabled={pending}
-          onClick={() => {
-            setTab("ACTIVATE");
-            setError(null);
-          }}
-          className={`rounded-md px-2.5 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground ${
-            tab === "ACTIVATE"
-              ? "bg-foreground text-background shadow-xs"
-              : "text-muted hover:text-foreground"
-          }`}
-        >
-          2. Enter 8-Digit Code
-        </button>
-      </div>
-
-      {submittedModal && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs space-y-2"
-        >
-          <p className="font-bold text-emerald-700 dark:text-emerald-300 text-sm">
-            Application Submitted
-          </p>
-          <p className="text-foreground leading-relaxed">{submittedModal}</p>
-          <p className="text-muted">
-            Once you receive your <strong>8-digit access code</strong> at{" "}
-            <span className="font-mono font-semibold text-foreground break-all">{appliedEmail}</span>, switch
-            to <strong>&ldquo;2. Enter 8-Digit Code&rdquo;</strong> to set your password and enter
-            Aeros Pay.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSubmittedModal(null);
-              setTab("ACTIVATE");
-            }}
-            className="btn btn-primary text-xs px-3 py-1.5"
-          >
-            I Have My 8-Digit Code
-          </button>
+    <div className="space-y-5">
+      {refCode && (
+        <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+          Invited by <span className="font-mono font-bold">@{refCode}</span> — complete signup to
+          unlock your invitation welcome allocation (when active).
         </div>
       )}
 
-      {tab === "APPLY" ? (
-        <form
-          id="panel-apply"
-          role="tabpanel"
-          aria-labelledby="tab-apply"
-          onSubmit={handleApply}
-          onChange={() => {
-            if (error) setError(null);
+      <div className="flex gap-1.5 rounded-lg bg-surface p-1">
+        <button
+          type="button"
+          aria-pressed={mode === "INSTANT"}
+          onClick={() => {
+            setMode("INSTANT");
+            setError(null);
           }}
-          className="space-y-3.5"
+          className={`min-h-[44px] sm:min-h-[36px] flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors ${
+            mode === "INSTANT" ? "bg-foreground text-background" : "text-muted hover:text-foreground"
+          }`}
         >
-          <div className="rounded-lg border border-border bg-background p-3 text-xs text-muted">
-            Disposable/burner email providers are blocked. No password is sent over email—you set
-            your password after receiving your 8-digit access code.
-          </div>
+          Instant Email Signup
+        </button>
+        <button
+          type="button"
+          aria-pressed={mode === "INVITE_CODE"}
+          onClick={() => {
+            setMode("INVITE_CODE");
+            setError(null);
+          }}
+          className={`min-h-[44px] sm:min-h-[36px] flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors ${
+            mode === "INVITE_CODE"
+              ? "bg-foreground text-background"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          Have an 8-Digit Code?
+        </button>
+      </div>
 
-          <div>
-            <label htmlFor="email" className="mb-1 block text-xs font-medium">
-              Working Email (Gmail / Outlook / iCloud) <span className="text-danger">*</span>
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              aria-invalid={Boolean(applyEmailBlockReason) || undefined}
-              aria-describedby={applyEmailBlockReason ? "email-disposable-error" : undefined}
-              className="input text-sm"
-              placeholder="you@gmail.com"
-              required
-              autoComplete="email"
-            />
-            {applyEmailBlockReason && (
-              <p id="email-disposable-error" role="alert" className="mt-1 text-xs font-medium text-danger">
-                {applyEmailBlockReason}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="username" className="mb-1 block text-xs font-medium">
-              Desired Username <span className="text-danger">*</span>
-            </label>
-            <input
-              id="username"
-              name="username"
-              className="input text-sm"
-              placeholder="citizen_name"
-              required
-              minLength={3}
-              maxLength={24}
-              pattern="[a-zA-Z0-9_]+"
-              title="3 to 24 characters: letters, numbers, and underscores only"
-              aria-describedby="apply-username-hint"
-              autoComplete="username"
-            />
-            <p id="apply-username-hint" className="mt-0.5 text-[11px] text-muted">
-              3–24 characters: letters, numbers, and underscores only.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {mode === "INSTANT" ? (
+        step === "DETAILS" ? (
+          <form onSubmit={handleSendInstantCode} className="space-y-4">
             <div>
-              <label htmlFor="phoneNumber" className="mb-1 block text-xs font-medium">
-                Phone / WhatsApp <span className="text-muted">(Optional)</span>
+              <label htmlFor="reg-username" className="block text-xs font-semibold uppercase text-muted mb-1">
+                Username
               </label>
               <input
-                id="phoneNumber"
-                name="phoneNumber"
-                type="tel"
-                className="input text-sm"
-                placeholder="+91..."
-                autoComplete="tel"
-              />
-              <p className="mt-0.5 text-[11px] text-muted">For Aeros Pay event &amp; group updates.</p>
-            </div>
-            <div>
-              <label htmlFor="instagramHandle" className="mb-1 block text-xs font-medium">
-                Instagram Handle <span className="text-muted">(Optional)</span>
-              </label>
-              <input
-                id="instagramHandle"
-                name="instagramHandle"
-                className="input text-sm"
-                placeholder="@yourhandle"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="referralSource" className="mb-1 block text-xs font-medium">
-              What led you here? <span className="text-danger">*</span>
-            </label>
-            <select id="referralSource" name="referralSource" className="input text-sm" required>
-              <option value="">Select an option...</option>
-              {REFERRAL_SOURCES.map((src) => (
-                <option key={src} value={src}>
-                  {src}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label htmlFor="referralDetail" className="mb-1 block text-xs font-medium">
-              Tell us a bit more <span className="text-muted">(Optional)</span>
-            </label>
-            <textarea
-              id="referralDetail"
-              name="referralDetail"
-              rows={2}
-              maxLength={400}
-              className="input text-sm"
-              placeholder="Who invited you or what you want to build/trade on Aeros Pay..."
-            />
-          </div>
-
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-danger/30 bg-[var(--danger-bg)] p-2.5 text-xs font-medium text-danger"
-            >
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={pending || Boolean(applyEmailBlockReason)}
-            className="btn btn-primary w-full text-sm"
-          >
-            {pending ? "Submitting Application..." : "Submit Application"}
-          </button>
-
-          <p className="text-center text-[11px] text-muted">
-            Questions? Email{" "}
-            <a href={`mailto:${OFFICIAL_SUPPORT_EMAIL}`} className="underline text-foreground">
-              {OFFICIAL_SUPPORT_EMAIL}
-            </a>
-          </p>
-        </form>
-      ) : (
-        <form
-          id="panel-activate"
-          role="tabpanel"
-          aria-labelledby="tab-activate"
-          onSubmit={handleActivate}
-          onChange={() => {
-            if (error) setError(null);
-          }}
-          className="space-y-3.5"
-        >
-          <div>
-            <label htmlFor="act-email" className="mb-1 block text-xs font-medium">
-              Application / Account Email <span className="text-danger">*</span>
-            </label>
-            <input
-              id="act-email"
-              name="email"
-              type="email"
-              value={activateEmail}
-              onChange={(e) => setActivateEmail(e.target.value)}
-              aria-invalid={Boolean(activateEmailBlockReason) || undefined}
-              aria-describedby={activateEmailBlockReason ? "act-email-blocked-error" : undefined}
-              className="input text-sm"
-              placeholder="you@gmail.com"
-              required
-              autoComplete="email"
-            />
-            {activateEmailBlockReason && (
-              <p id="act-email-blocked-error" role="alert" className="mt-1 text-xs font-medium text-danger">
-                {activateEmailBlockReason}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="act-username" className="mb-1 block text-xs font-medium">
-              Desired Username{" "}
-              <span className="text-muted">(Optional — only for direct codes without an application)</span>
-            </label>
-            <input
-              id="act-username"
-              name="username"
-              value={activateUsername}
-              onChange={(e) => setActivateUsername(e.target.value)}
-              className="input text-sm"
-              placeholder="citizen_name"
-              minLength={3}
-              maxLength={24}
-              pattern="[a-zA-Z0-9_]+"
-              title="3 to 24 characters: letters, numbers, and underscores only"
-              aria-describedby="act-username-hint"
-              autoComplete="username"
-            />
-            <p id="act-username-hint" className="mt-0.5 text-[11px] text-muted">
-              Leave blank if you already submitted an application on Tab 1. 3–24 characters: letters, numbers, and underscores.
-            </p>
-          </div>
-
-          <div>
-            <label htmlFor="act-code" className="mb-1 block text-xs font-medium">
-              8-Digit Access Code <span className="text-danger">*</span>
-            </label>
-            <input
-              id="act-code"
-              name="code"
-              value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 8))}
-              className="input font-mono text-center text-lg tracking-widest"
-              placeholder="12345678"
-              required
-              minLength={8}
-              maxLength={12}
-              pattern="[0-9]{8}"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="act-password" className="mb-1 block text-xs font-medium">
-              Create Your Password (min 8 chars) <span className="text-danger">*</span>
-            </label>
-            <div className="relative">
-              <input
-                id="act-password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                className="input pr-14 text-sm"
+                id="reg-username"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+                placeholder="yourhandle"
+                minLength={3}
+                maxLength={24}
+                className="input font-mono text-sm"
                 required
-                minLength={8}
-                autoComplete="new-password"
               />
+              <p className="mt-1 text-[11px] text-muted">3–24 lowercase letters, numbers, or underscores.</p>
+            </div>
+
+            <div>
+              <label htmlFor="reg-email" className="block text-xs font-semibold uppercase text-muted mb-1">
+                Email Address
+              </label>
+              <input
+                id="reg-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@gmail.com"
+                className="input text-sm"
+                required
+              />
+              {emailBlockReason && (
+                <p className="mt-1 text-xs text-danger">{emailBlockReason}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="reg-password" className="block text-xs font-semibold uppercase text-muted mb-1">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="reg-password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Minimum 8 characters"
+                  minLength={8}
+                  className="input pr-16 text-sm"
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-xs font-medium text-muted hover:text-foreground"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="reg-ref" className="block text-xs font-semibold uppercase text-muted mb-1">
+                Invitation Username (Optional)
+              </label>
+              <input
+                id="reg-ref"
+                type="text"
+                value={refCode}
+                onChange={(e) => setRefCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+                placeholder="friend_username"
+                className="input font-mono text-sm"
+              />
+            </div>
+
+            {error && (
+              <p className="text-xs font-medium text-danger" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={pending || Boolean(emailBlockReason)}
+              className="btn btn-primary w-full text-sm"
+            >
+              {pending ? "Sending 8-Digit Code…" : "Send Instant Verification Code"}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyInstant} className="space-y-4">
+            {infoMsg && (
+              <div role="status" aria-live="polite" className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-300">
+                {infoMsg}
+                {IS_DEV && devCodeHint && (
+                  <p className="mt-1 font-mono font-bold">Dev Code: {devCodeHint}</p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="reg-code" className="block text-xs font-semibold uppercase text-muted mb-1">
+                8-Digit Email Verification Code
+              </label>
+              <input
+                ref={codeInputRef}
+                id="reg-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                placeholder="12345678"
+                maxLength={8}
+                minLength={8}
+                className="input text-center font-mono text-lg tracking-widest"
+                required
+              />
+              <p className="mt-1 text-[11px] text-muted">
+                Expires in 10 minutes and is automatically erased after verification.
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-xs font-medium text-danger" role="alert">
+                {error}
+              </p>
+            )}
+
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-muted hover:text-foreground"
+                disabled={pending}
+                onClick={() => {
+                  setStep("DETAILS");
+                  setError(null);
+                }}
+                className="btn btn-secondary flex-1 text-xs"
               >
-                {showPassword ? "Hide" : "Show"}
+                Back
+              </button>
+              <button
+                type="submit"
+                disabled={pending}
+                className="btn btn-primary flex-1 text-xs"
+              >
+                {pending ? "Creating Account…" : "Verify & Create Account"}
               </button>
             </div>
+          </form>
+        )
+      ) : (
+        <form onSubmit={handleAdminActivate} className="space-y-4">
+          <div>
+            <label htmlFor="admin-email" className="block text-xs font-semibold uppercase text-muted mb-1">
+              Email Address
+            </label>
+            <input
+              id="admin-email"
+              name="email"
+              type="email"
+              value={adminEmail}
+              onChange={(e) => setAdminEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="input text-sm"
+              required
+            />
           </div>
-
+          <div>
+            <label htmlFor="admin-username" className="block text-xs font-semibold uppercase text-muted mb-1">
+              Desired Username
+            </label>
+            <input
+              id="admin-username"
+              name="username"
+              type="text"
+              value={adminUsername}
+              onChange={(e) => setAdminUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
+              placeholder="yourhandle"
+              className="input font-mono text-sm"
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="admin-code" className="block text-xs font-semibold uppercase text-muted mb-1">
+              8-Digit Access Code
+            </label>
+            <input
+              id="admin-code"
+              name="code"
+              type="text"
+              inputMode="numeric"
+              value={adminCode}
+              onChange={(e) => setAdminCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
+              placeholder="12345678"
+              maxLength={8}
+              className="input text-center font-mono text-base tracking-widest"
+              required
+            />
+          </div>
+          <div>
+            <label htmlFor="admin-password" className="block text-xs font-semibold uppercase text-muted mb-1">
+              Password
+            </label>
+            <input
+              id="admin-password"
+              name="password"
+              type="password"
+              minLength={8}
+              placeholder="Minimum 8 characters"
+              className="input text-sm"
+              required
+            />
+          </div>
           {error && (
-            <p
-              role="alert"
-              className="rounded-lg border border-danger/30 bg-[var(--danger-bg)] p-2.5 text-xs font-medium text-danger"
-            >
+            <p className="text-xs font-medium text-danger" role="alert">
               {error}
             </p>
           )}
-
-          <button
-            type="submit"
-            disabled={pending || Boolean(activateEmailBlockReason)}
-            className="btn btn-primary w-full text-sm"
-          >
-            {pending ? "Activating Account..." : "Activate & Enter Aeros Pay"}
+          <button type="submit" disabled={pending} className="btn btn-primary w-full text-sm">
+            {pending ? "Activating…" : "Activate Account"}
           </button>
         </form>
       )}

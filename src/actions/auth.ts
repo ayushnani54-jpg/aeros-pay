@@ -1,7 +1,7 @@
 "use server";
 
 import { db, ensureV5SchemaMigrated } from "@/db/client";
-import { government, pendingApplications, registrationCodes, transactions, users } from "@/db/schema";
+import { emailVerificationCodes, government, pendingApplications, registrationCodes, transactions, users } from "@/db/schema";
 import { and, eq, gt, lte, or, sql } from "drizzle-orm";
 import { nextTxRef } from "@/lib/txref";
 import { hashSecret, verifySecret } from "@/lib/password";
@@ -1155,6 +1155,293 @@ export async function completeApplicationActivationAction(
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Activation failed.",
+    };
+  }
+}
+
+/**
+ * V6.3.2 Instant Automated Registration — Step 1:
+ * Validates username, email, and password, purges expired/consumed verification
+ * codes from Neon, and dispatches an 8-digit code directly via official email.
+ */
+export async function v6InstantRegisterSendCodeAction(
+  _prev: ActionResult<{ email: string; username: string; delivered: boolean; devCode?: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ email: string; username: string; delivered: boolean; devCode?: string }>> {
+  const rlKey = await registerKey();
+  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
+  if (!rl.allowed) {
+    return { ok: false, error: rateLimitMessage(rl) };
+  }
+
+  const rawEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const rawUsername = String(formData.get("username") || "").trim().toLowerCase();
+  const rawPassword = String(formData.get("password") || "");
+
+  if (!/^[a-z0-9_]{3,24}$/.test(rawUsername)) {
+    return { ok: false, error: "Username must be 3–24 characters (lowercase letters, numbers, underscores)." };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    return { ok: false, error: "Please enter a valid email address." };
+  }
+  if (isBlockedEmailDomain(rawEmail).blocked) {
+    return { ok: false, error: "Disposable or temporary email providers are not permitted." };
+  }
+  if (rawPassword.length < 8) {
+    return { ok: false, error: "Password must be at least 8 characters." };
+  }
+
+  try {
+    await ensureV5SchemaMigrated();
+
+    // Keep Neon lean: purge expired or consumed verification codes
+    await db
+      .delete(emailVerificationCodes)
+      .where(
+        or(
+          lte(emailVerificationCodes.expiresAt, new Date()),
+          sql`${emailVerificationCodes.consumedAt} IS NOT NULL`,
+        ),
+      )
+      .catch(() => undefined);
+
+    const [existingUser] = await db
+      .select({ id: users.id, username: users.username, authEmail: users.authEmail })
+      .from(users)
+      .where(or(eq(users.username, rawUsername), eq(users.authEmail, rawEmail)))
+      .limit(1);
+
+    if (existingUser) {
+      if (existingUser.username === rawUsername) {
+        return { ok: false, error: "This username is already taken. Please choose another." };
+      }
+      return { ok: false, error: "This email address is already registered." };
+    }
+
+    const challenge = await createEmailVerificationChallenge({
+      email: rawEmail,
+      username: rawUsername,
+    });
+
+    const dispatchResult = await dispatchVerificationEmail({
+      toEmail: rawEmail,
+      code: challenge.code,
+      username: rawUsername,
+    });
+
+    return {
+      ok: true,
+      data: {
+        email: rawEmail,
+        username: rawUsername,
+        delivered: dispatchResult.delivered,
+        devCode: dispatchResult.devCode,
+      },
+      message: dispatchResult.delivered
+        ? `An 8-digit verification code has been sent to ${rawEmail} from ${OFFICIAL_SUPPORT_EMAIL}.`
+        : `Verification code issued for ${rawEmail}. Enter the 8-digit code below.`,
+    };
+  } catch (err: unknown) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not send verification code.",
+    };
+  }
+}
+
+/**
+ * V6.3.2 Instant Automated Registration — Step 2:
+ * Verifies the 8-digit email code, atomically creates the ACTIVE_MEMBER account
+ * (awarding signup bonus cap + optional 100 Aeros referral invite bonus from Treasury),
+ * permanently erases the verification code from Neon, and logs the user in.
+ */
+export async function v6InstantRegisterVerifyAction(
+  _prev: ActionResult<{ redirectTo: string }> | null,
+  formData: FormData,
+): Promise<ActionResult<{ redirectTo: string }>> {
+  const rlKey = await registerKey();
+  const rl = consumeRateLimit(rlKey, REGISTER_RULE);
+  if (!rl.allowed) {
+    return { ok: false, error: rateLimitMessage(rl) };
+  }
+
+  const rawEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const rawUsername = String(formData.get("username") || "").trim().toLowerCase();
+  const rawPassword = String(formData.get("password") || "");
+  const rawCode = String(formData.get("code") || "").trim();
+  const rawRef = String(formData.get("ref") || "").trim().toLowerCase();
+
+  if (!/^[a-z0-9_]{3,24}$/.test(rawUsername)) {
+    return { ok: false, error: "Invalid username." };
+  }
+  if (!/^\d{8}$/.test(rawCode)) {
+    return { ok: false, error: "Please enter the 8-digit verification code." };
+  }
+  if (rawPassword.length < 8) {
+    return { ok: false, error: "Password must be at least 8 characters." };
+  }
+
+  try {
+    await ensureV5SchemaMigrated();
+
+    const verified = await verifyEmailCode({ email: rawEmail, code: rawCode });
+    if (!verified.ok) {
+      return { ok: false, error: verified.error ?? "Invalid or expired verification code." };
+    }
+
+    const passwordHash = await hashSecret(rawPassword);
+    const now = new Date();
+
+    const newUser = await db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(or(eq(users.username, rawUsername), eq(users.authEmail, rawEmail)))
+        .limit(1);
+      if (existing) {
+        throw new Error("Username or email is already registered.");
+      }
+
+      const [govRow] = await tx.select().from(government).limit(1).for("update");
+
+      let inviterId: string | null = null;
+      if (rawRef && rawRef !== rawUsername) {
+        const [inviter] = await tx
+          .select({ id: users.id, status: users.status })
+          .from(users)
+          .where(eq(users.username, rawRef))
+          .limit(1);
+        if (inviter && inviter.status !== "BANNED") {
+          inviterId = inviter.id;
+        }
+      }
+
+      let signupBonus = 0;
+      let referralBonus = 0;
+      if (govRow) {
+        if (
+          govRow.signupBonusAmount > 0 &&
+          govRow.signupBonusAwardedCount < govRow.signupBonusMaxUsers &&
+          govRow.balance >= govRow.signupBonusAmount
+        ) {
+          signupBonus = govRow.signupBonusAmount;
+        }
+        if (
+          inviterId &&
+          govRow.referralBonusEnabled &&
+          govRow.referralBonusAmount > 0 &&
+          govRow.balance - signupBonus >= govRow.referralBonusAmount
+        ) {
+          referralBonus = govRow.referralBonusAmount;
+        }
+      }
+
+      const totalStartingBalance = signupBonus + referralBonus;
+
+      const [inserted] = await tx
+        .insert(users)
+        .values({
+          username: rawUsername,
+          passwordHash,
+          displayName: rawUsername,
+          balance: totalStartingBalance,
+          authEmail: rawEmail,
+          authEmailVerified: true,
+          authEmailVerifiedAt: now,
+          accessLevel: "ACTIVE_MEMBER",
+          emailMigrationRequired: false,
+          invitedByUserId: inviterId,
+        })
+        .returning();
+
+      if (totalStartingBalance > 0 && govRow) {
+        await tx
+          .update(government)
+          .set({
+            balance: sql`${government.balance} - ${totalStartingBalance}`,
+            ...(signupBonus > 0
+              ? { signupBonusAwardedCount: sql`${government.signupBonusAwardedCount} + 1` }
+              : {}),
+          })
+          .where(eq(government.id, govRow.id));
+
+        if (signupBonus > 0) {
+          const txRef = await nextTxRef(tx);
+          await tx.insert(transactions).values({
+            txRef,
+            type: "GOVERNMENT_FUNDING",
+            senderType: "GOVERNMENT",
+            senderId: govRow.id,
+            senderUsername: govRow.username,
+            receiverType: "USER",
+            receiverId: inserted.id,
+            receiverUsername: inserted.username,
+            grossAmount: signupBonus,
+            taxAmount: 0,
+            netAmount: signupBonus,
+            taxRateBpApplied: 0,
+            reason: "Welcome signup allocation",
+          });
+        }
+
+        if (referralBonus > 0) {
+          const txRef = await nextTxRef(tx);
+          await tx.insert(transactions).values({
+            txRef,
+            type: "GOVERNMENT_FUNDING",
+            senderType: "GOVERNMENT",
+            senderId: govRow.id,
+            senderUsername: govRow.username,
+            receiverType: "USER",
+            receiverId: inserted.id,
+            receiverUsername: inserted.username,
+            grossAmount: referralBonus,
+            taxAmount: 0,
+            netAmount: referralBonus,
+            taxRateBpApplied: 0,
+            reason: `Invitation link welcome bonus (invited by @${rawRef})`,
+          });
+        }
+      }
+
+      // Erase verification codes for this email immediately so Neon stays lean
+      await tx
+        .delete(emailVerificationCodes)
+        .where(eq(emailVerificationCodes.email, rawEmail));
+
+      await recordAudit(tx, {
+        action: "ACCOUNT_CREATED",
+        actorType: "USER",
+        actorId: inserted.id,
+        actorLabel: inserted.username,
+        targetType: "USER",
+        targetId: inserted.id,
+        metadata: {
+          email: rawEmail,
+          flow: "V6_3_2_INSTANT_EMAIL",
+          invitedBy: inviterId ? rawRef : null,
+          startingBalance: totalStartingBalance,
+        },
+      });
+
+      return inserted;
+    });
+
+    await createUserSession({
+      id: newUser.id,
+      username: newUser.username,
+      sessionEpoch: newUser.sessionEpoch,
+    });
+
+    resetRateLimit(rlKey);
+    return { ok: true, data: { redirectTo: "/dashboard" } };
+  } catch (err: unknown) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, error: "Username or email is already registered." };
+    }
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Could not complete registration.",
     };
   }
 }

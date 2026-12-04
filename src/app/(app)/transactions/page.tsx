@@ -19,11 +19,28 @@ export default async function TransactionsPage({
   const ctx = await getActingContext();
   if (!ctx) return null;
 
+  const ALLOWED_TX_TYPES = new Set([
+    "ALL",
+    "TRANSFER",
+    "COMPANY_PAYMENT",
+    "COMPANY_SALE",
+    "REFUND_PAYOUT",
+    "INVOICE_PAYMENT",
+    "CONTRACT_PAYMENT",
+    "LOAN_DISBURSEMENT",
+    "LOAN_REPAYMENT",
+  ]);
+  const MAX_PAGE = 500;
   const params = (await searchParams) ?? {};
-  const page = Math.max(1, Number(params.page) || 1);
+  const parsedPage =
+    typeof params.page === "string" && /^\d+$/.test(params.page)
+      ? Number.parseInt(params.page, 10)
+      : 1;
+  const page = Math.min(MAX_PAGE, Math.max(1, parsedPage));
   const pageSize = 30;
   const query = typeof params.q === "string" ? params.q.trim() : "";
-  const txType = typeof params.type === "string" ? params.type.trim() : "ALL";
+  const rawType = typeof params.type === "string" ? params.type.trim() : "ALL";
+  const txType = ALLOWED_TX_TYPES.has(rawType) ? rawType : "ALL";
   const includeArchived = params.archived !== "0";
 
   const { user, company } = ctx;
@@ -59,14 +76,13 @@ export default async function TransactionsPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Activity &amp; Historical Ledger</h1>
           <p className="mt-1 text-sm text-muted">
-            Every payment for {company ? company.name : "your personal wallet"} ({ctx.handle}).
-            Seamlessly merges hot operational records in Neon with verified historical records in{" "}
-            <span className="font-mono">aeros-archive-ledger</span>.
+            Every payment for {company ? company.name : "your personal wallet"} ({ctx.handle}),
+            combining recent activity with your full verified transaction history.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="badge badge-active text-xs">
-            Neon Live: {ledgerPage.liveCount} · GitHub Archive:{" "}
+            Recent: {ledgerPage.liveCount} · Historical:{" "}
             {ledgerPage.archivedCountIncluded}
           </span>
           <ExportLink
@@ -85,25 +101,23 @@ export default async function TransactionsPage({
       <form method="GET" action="/transactions" className="card p-4">
         <div className="grid gap-3 sm:grid-cols-4">
           <div className="sm:col-span-2">
-            <label className="label text-xs">Search Reference, Handle, or Note</label>
+            <label htmlFor="tx-search" className="label text-xs">Search Reference, Handle, or Note</label>
             <input
+              id="tx-search"
               type="text"
               name="q"
               defaultValue={query}
-              placeholder="e.g. TX-..., @username, salary, market"
+              placeholder="e.g. TX-..., @username, salary, marketplace"
               className="input text-xs"
             />
           </div>
           <div>
-            <label className="label text-xs">Transaction Category</label>
-            <select name="type" defaultValue={txType} className="input text-xs">
+            <label htmlFor="tx-category" className="label text-xs">Transaction Category</label>
+            <select id="tx-category" name="type" defaultValue={txType} className="input text-xs">
               <option value="ALL">All Types</option>
               <option value="TRANSFER">User Transfer</option>
               <option value="COMPANY_PAYMENT">Company Payment</option>
               <option value="COMPANY_SALE">Company Sale</option>
-              <option value="MARKET_TRADE_BUY">Synthetic Market Buy / Short</option>
-              <option value="MARKET_TRADE_SELL">Synthetic Market Sell / Cover</option>
-              <option value="EXCHANGE_PACKAGE_CREDIT">Exchange Package Credit</option>
               <option value="REFUND_PAYOUT">Refund Payout</option>
               <option value="INVOICE_PAYMENT">Invoice Payment</option>
               <option value="CONTRACT_PAYMENT">Contract Payment</option>
@@ -112,14 +126,15 @@ export default async function TransactionsPage({
             </select>
           </div>
           <div>
-            <label className="label text-xs">Archive Layer</label>
+            <label htmlFor="tx-scope" className="label text-xs">History Scope</label>
             <select
+              id="tx-scope"
               name="archived"
               defaultValue={includeArchived ? "1" : "0"}
               className="input text-xs"
             >
-              <option value="1">Neon + GitHub Archive</option>
-              <option value="0">Neon Hot Records Only</option>
+              <option value="1">Recent + Historical</option>
+              <option value="0">Recent Only</option>
             </select>
           </div>
         </div>
@@ -168,7 +183,9 @@ export default async function TransactionsPage({
         <div className="flex items-center justify-between text-xs">
           <Link
             href={buildPageHref(Math.max(1, page - 1))}
-            className={`btn btn-secondary text-xs ${
+            aria-disabled={page <= 1 || undefined}
+            tabIndex={page <= 1 ? -1 : undefined}
+            className={`btn btn-secondary min-h-[44px] sm:min-h-[32px] text-xs ${
               page <= 1 ? "pointer-events-none opacity-40" : ""
             }`}
           >
@@ -177,7 +194,9 @@ export default async function TransactionsPage({
           <span className="font-mono text-muted">Page {page}</span>
           <Link
             href={buildPageHref(page + 1)}
-            className={`btn btn-secondary text-xs ${
+            aria-disabled={!ledgerPage.hasMore || undefined}
+            tabIndex={!ledgerPage.hasMore ? -1 : undefined}
+            className={`btn btn-secondary min-h-[44px] sm:min-h-[32px] text-xs ${
               !ledgerPage.hasMore ? "pointer-events-none opacity-40" : ""
             }`}
           >

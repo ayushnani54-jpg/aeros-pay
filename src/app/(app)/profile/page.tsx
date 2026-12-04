@@ -8,11 +8,15 @@ import { StatusBadge, UserBadges, CompanyStatusBadge } from "@/components/status
 import { badgesOf } from "@/lib/badges";
 import { PaymentSoundToggle } from "@/components/payment-sound";
 import { StructuredProfileTabs } from "@/components/v6/structured-profile";
+import { QrDownloadButton, ShareInviteActions } from "@/components/v6/qr-download-share";
 import { getMyCompanyAllowance } from "@/lib/companies";
 import { getTransactionsForWallet } from "@/lib/queries";
-import { getUserMarketPortfolio } from "@/lib/synthetic-market";
+import { db } from "@/db/client";
+import { friendships, mediaPosts } from "@/db/schema";
+import { and, eq, or, sql } from "drizzle-orm";
 import { effectiveUserStatus, formatSuspensionRemaining } from "@/lib/status";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_NAME, getCanonicalBaseUrl } from "@/lib/constants";
+import { userPayQrSvg } from "@/lib/qr";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 export default async function ProfilePage() {
@@ -20,11 +24,25 @@ export default async function ProfilePage() {
   if (!ctx) redirect("/login");
 
   const { user } = ctx;
-  const [companies, allowance, recentTx, marketPortfolio] = await Promise.all([
+  const [companies, allowance, recentTx, friendCountRows, mediaCountRows] = await Promise.all([
     getOwnedCompanies(user.id),
     getMyCompanyAllowance(user.id),
     getTransactionsForWallet(user.id, "USER", 50),
-    getUserMarketPortfolio(user.id).catch(() => null),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(friendships)
+      .where(
+        and(
+          eq(friendships.status, "ACCEPTED"),
+          or(eq(friendships.requesterId, user.id), eq(friendships.addresseeId, user.id)),
+        ),
+      )
+      .catch(() => [{ count: 0 }]),
+    db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(mediaPosts)
+      .where(eq(mediaPosts.authorId, user.id))
+      .catch(() => [{ count: 0 }]),
   ]);
 
   const status = effectiveUserStatus(user);
@@ -33,26 +51,53 @@ export default async function ProfilePage() {
   const liveTxVolume = recentTx.reduce((sum, tx) => sum + tx.grossAmount, 0);
   const totalHistoricalVolume =
     liveTxVolume + user.archivedCredits + user.archivedDebits;
+  const totalTxCount = recentTx.length + user.archivedTxCount;
   const activeCompaniesCount = companies.filter((c) => c.status === "APPROVED").length;
-  const totalMarketTradedUnits =
-    (marketPortfolio?.position.totalBoughtUnits ?? 0) +
-    (marketPortfolio?.position.totalSoldUnits ?? 0) +
-    (marketPortfolio?.position.totalShortedUnits ?? 0) +
-    (marketPortfolio?.position.totalCoveredUnits ?? 0);
+  const friendsCount = friendCountRows[0]?.count ?? 0;
+  const postsCount = mediaCountRows[0]?.count ?? 0;
+
+  const baseUrl = getCanonicalBaseUrl();
+  const encodedUsername = encodeURIComponent(user.username);
+  const profileUrl = `${baseUrl}/u/${encodedUsername}`;
+  const inviteUrl = `${baseUrl}/register?ref=${encodedUsername}`;
+  let payQr: { svg: string; url: string } | null = null;
+  try {
+    payQr = userPayQrSvg(baseUrl, user.username, { pixelSize: 160 });
+  } catch {
+    payQr = null;
+  }
 
   // Verifiable activity milestones (derived strictly from real database records — zero arbitrary Aeros minting)
   const milestones = [
     {
       code: "CITIZEN_VERIFIED",
       title: "Registered Citizen",
-      description: "Active personal wallet in the Aeros sovereign economy",
+      description: "Active personal wallet in the Aeros Pay economy",
       unlocked: status === "ACTIVE",
     },
     {
       code: "FIRST_SETTLEMENT",
       title: "First Ledger Settlement",
-      description: "Completed at least 1 immutable ledger transaction",
-      unlocked: recentTx.length > 0 || user.archivedCredits + user.archivedDebits > 0,
+      description: "Completed at least 1 verified transaction",
+      unlocked: totalTxCount > 0,
+    },
+    {
+      code: "ACTIVE_NETWORKER",
+      title: "Social Networker (5+ Friends)",
+      description: "Connected with at least 5 friends in People & Friends",
+      unlocked: friendsCount >= 5,
+    },
+    {
+      code: "RESERVE_3000",
+      title: "3,000+ Aeros Balance",
+      description: "Held at least 3,000 Aeros in your personal wallet",
+      unlocked: user.balance >= 3_000,
+    },
+    {
+      code: "TEN_SETTLEMENTS",
+      title: "10+ Verified Settlements",
+      description: "Completed 10 or more atomic wallet transactions",
+      unlocked: totalTxCount >= 10,
     },
     {
       code: "ENTERPRISE_FOUNDER",
@@ -61,22 +106,22 @@ export default async function ProfilePage() {
       unlocked: activeCompaniesCount > 0,
     },
     {
-      code: "AMI_TRADER",
-      title: "Synthetic Market Participant",
-      description: "Executed long or collateralized short trades on the AMI index",
-      unlocked: totalMarketTradedUnits > 0,
-    },
-    {
-      code: "SHORT_STRATEGIST",
-      title: "Collateralized Short Strategist",
-      description: "Opened or covered a 100%-collateralized short position on AMI",
-      unlocked: (marketPortfolio?.position.totalShortedUnits ?? 0) > 0,
+      code: "MEDIA_VOICE",
+      title: "Community Voice",
+      description: "Published at least 1 post on Aeros Media",
+      unlocked: postsCount > 0,
     },
     {
       code: "HIGH_VOLUME_ACTOR",
       title: "10,000+ Aeros Economic Volume",
       description: "Processed over 10,000 Aeros in cumulative verified volume",
       unlocked: totalHistoricalVolume >= 10_000,
+    },
+    {
+      code: "ELITE_RESERVE_25K",
+      title: "25,000+ Aeros Reserve Tier",
+      description: "Processed over 25,000 Aeros in cumulative verified volume",
+      unlocked: totalHistoricalVolume >= 25_000,
     },
   ];
 
@@ -120,9 +165,9 @@ export default async function ProfilePage() {
                   </dd>
                 </div>
                 <div className="min-w-0">
-                  <dt className="text-xs text-muted">Market Traded Units</dt>
+                  <dt className="text-xs text-muted">Friends</dt>
                   <dd className="mt-0.5 break-words font-mono font-semibold tabular-nums">
-                    {totalMarketTradedUnits.toLocaleString()} AMI
+                    {friendsCount}
                   </dd>
                 </div>
                 <div className="min-w-0">
@@ -138,9 +183,46 @@ export default async function ProfilePage() {
                 </p>
               )}
               <p className="mt-3 text-xs text-muted">
-                Your username is permanent and cannot be changed. Cumulative volume includes both live
-                ledger transactions and preserved archived checkpoints.
+                Your username is permanent and cannot be changed. Cumulative volume includes your full verified transaction history.
               </p>
+            </section>
+
+            {/* Shareable Profile, Invite Link & Downloadable Payment QR */}
+            <section className="card p-4 sm:p-5 space-y-4">
+              <div>
+                <h2 className="font-medium">Payment QR &amp; Shareable Invite</h2>
+                <p className="text-xs text-muted">
+                  Download your personal payment QR code or share your invitation link so friends earn bonus Aeros on signup.
+                </p>
+              </div>
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                {payQr && (
+                  <div className="flex flex-col items-start">
+                    <div
+                      className="rounded-lg border border-border bg-white p-2"
+                      style={{ lineHeight: 0 }}
+                      dangerouslySetInnerHTML={{ __html: payQr.svg }}
+                    />
+                    <QrDownloadButton
+                      svgMarkup={payQr.svg}
+                      filename={`${user.username}-pay-qr.png`}
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1 space-y-3">
+                  <div>
+                    <p className="text-xs font-semibold uppercase text-muted">Your Invite Link</p>
+                    <p className="mt-1 break-all rounded-md border border-border bg-surface px-2.5 py-1.5 font-mono text-xs text-foreground">
+                      {inviteUrl}
+                    </p>
+                  </div>
+                  <ShareInviteActions
+                    profileUrl={profileUrl}
+                    inviteUrl={inviteUrl}
+                    username={user.username}
+                  />
+                </div>
+              </div>
             </section>
 
             <section className="card p-4 sm:p-5">
@@ -150,7 +232,7 @@ export default async function ProfilePage() {
                     Verifiable Activity Milestones ({unlockedCount}/{milestones.length})
                   </h2>
                   <p className="text-xs text-muted">
-                    Derived directly from your verified ledger, company, and market activity.
+                    Derived directly from your verified ledger, company, and marketplace activity.
                   </p>
                 </div>
               </div>

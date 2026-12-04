@@ -30,6 +30,16 @@ export async function togglePlatformFeatureFlagAction(
     return { ok: false, error: "Feature identifier is required." };
   }
 
+  if (
+    (featureId === "aeros_exchange" || featureId === "trading_terminal") &&
+    enabled
+  ) {
+    return {
+      ok: false,
+      error: "This feature is locked disabled at the application code level.",
+    };
+  }
+
   try {
     await setFeatureFlag(featureId, enabled, reason, gov.username);
     revalidatePath("/gov/control-room");
@@ -212,5 +222,40 @@ export async function runBanPurgeNowAction(): Promise<
     ok: true,
     data: res,
     message: `Purged ${res.purgedUsers} expired banned account(s) and swept ${res.sweptAeros.toLocaleString()} Aeros to Treasury.`,
+  };
+}
+
+export async function setReferralBonusPolicyAction(
+  _prev: ActionResult | null,
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await requireGovernment();
+  } catch {
+    return { ok: false, error: "Government authorization required." };
+  }
+
+  const enabled = formData.get("referralBonusEnabled") === "true";
+  const amount = Number.parseInt(String(formData.get("referralBonusAmount") ?? "100"), 10);
+
+  if (!Number.isInteger(amount) || amount < 0 || amount > 10000) {
+    return { ok: false, error: "Referral bonus must be a whole integer between 0 and 10,000." };
+  }
+
+  const [govRow] = await db.select({ id: government.id }).from(government).limit(1);
+  if (!govRow) return { ok: false, error: "Government singleton not found." };
+
+  await db
+    .update(government)
+    .set({
+      referralBonusEnabled: enabled,
+      referralBonusAmount: amount,
+    })
+    .where(eq(government.id, govRow.id));
+
+  revalidatePath("/gov/control-room");
+  return {
+    ok: true,
+    message: `Invitation referral bonus ${enabled ? "ENABLED" : "DISABLED"} (${amount} Aeros).`,
   };
 }

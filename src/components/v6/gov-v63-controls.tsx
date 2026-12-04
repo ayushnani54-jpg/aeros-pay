@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   runBanPurgeNowAction,
+  setReferralBonusPolicyAction,
   setSignupBonusPolicyAction,
 } from "@/actions/government-v6";
 
@@ -10,10 +11,14 @@ export function GovV63Controls({
   signupBonusAmount,
   signupBonusMaxUsers,
   signupBonusAwardedCount,
+  referralBonusEnabled = true,
+  referralBonusAmount = 100,
 }: {
   signupBonusAmount: number;
   signupBonusMaxUsers: number;
   signupBonusAwardedCount: number;
+  referralBonusEnabled?: boolean;
+  referralBonusAmount?: number;
 }) {
   const [amount, setAmount] = useState(String(signupBonusAmount));
   const [maxUsers, setMaxUsers] = useState(String(signupBonusMaxUsers));
@@ -24,6 +29,23 @@ export function GovV63Controls({
 
   const [purging, setPurging] = useState(false);
   const [purgeMsg, setPurgeMsg] = useState<string | null>(null);
+
+  const [refEnabled, setRefEnabled] = useState(referralBonusEnabled);
+  const [refAmount, setRefAmount] = useState(String(referralBonusAmount));
+  const [refSaving, setRefSaving] = useState(false);
+  const [refMsg, setRefMsg] = useState<string | null>(null);
+
+  const handleSaveReferral = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRefSaving(true);
+    setRefMsg(null);
+    const fd = new FormData();
+    fd.set("referralBonusEnabled", refEnabled ? "true" : "false");
+    fd.set("referralBonusAmount", refAmount);
+    const res = await setReferralBonusPolicyAction(null, fd);
+    setRefSaving(false);
+    setRefMsg(res.ok ? (res.message ?? "Saved.") : res.error);
+  };
 
   const handleSaveBonus = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,6 +148,35 @@ export function GovV63Controls({
         </button>
       </div>
       {purgeMsg && <p className="text-xs font-medium text-foreground">{purgeMsg}</p>}
+
+      <form onSubmit={handleSaveReferral} className="grid gap-4 sm:grid-cols-3 items-end border-t border-border pt-4">
+        <div>
+          <label className="block text-xs font-semibold uppercase text-muted mb-1">
+            Invite Referral Bonus (Aeros)
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={10000}
+            value={refAmount}
+            onChange={(e) => setRefAmount(e.target.value)}
+            className="input text-sm font-mono"
+            required
+          />
+        </div>
+        <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer pb-2">
+          <input
+            type="checkbox"
+            checked={refEnabled}
+            onChange={(e) => setRefEnabled(e.target.checked)}
+          />
+          Enable Invitation Link Bonus
+        </label>
+        <button type="submit" disabled={refSaving} className="btn btn-primary text-xs">
+          {refSaving ? "Saving…" : "Save Referral Policy"}
+        </button>
+      </form>
+      {refMsg && <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{refMsg}</p>}
     </section>
   );
 }

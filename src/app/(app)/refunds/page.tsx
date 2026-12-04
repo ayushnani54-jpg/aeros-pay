@@ -1,6 +1,5 @@
 import { getActingContext } from "@/lib/auth";
 import { getGovernmentFeatureFlags } from "@/lib/queries";
-import { getUserExchangePurchases } from "@/lib/exchange";
 import { getUserRefundRequests } from "@/lib/refunds";
 import { CURRENCY_NAME } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
@@ -11,46 +10,28 @@ export default async function RefundCenterPage() {
   if (!ctx) return null;
 
   const { user } = ctx;
-  const [flags, refundRequests, purchases] = await Promise.all([
+  const [flags, refundRequests] = await Promise.all([
     getGovernmentFeatureFlags(),
     getUserRefundRequests(user.id, 50),
-    getUserExchangePurchases(user.id, 50),
   ]);
-
-  const creditedPurchases = purchases
-    .filter((p) => p.status === "CREDITED")
-    .map((p) => ({
-      id: p.id,
-      purchaseNumber: p.purchaseNumber,
-      packageTitleSnapshot: p.packageTitleSnapshot,
-      totalAerosSnapshot: p.totalAerosSnapshot,
-      inrPriceSnapshot: p.inrPriceSnapshot,
-    }));
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Refund Center</h1>
         <p className="mt-1 text-sm text-muted">
-          Submit a refund request for a virtual {CURRENCY_NAME} transaction or an Aeros Exchange
-          package acquisition, and track Government review decisions.
+          Submit a refund request for a virtual {CURRENCY_NAME} transaction and track review decisions.
         </p>
       </div>
 
-      <section className="card border-[#111111] p-5 text-xs text-muted space-y-1.5">
+      <section className="card border-border p-5 text-xs text-muted space-y-1.5">
         <p className="font-semibold text-foreground">
           How Refund Requests Are Reviewed &amp; Settled
         </p>
         <p>
           • <strong>Virtual {CURRENCY_NAME} Refund / Adjustment:</strong> Requests a virtual{" "}
-          {CURRENCY_NAME} credit from the Government Treasury in relation to a ledger transaction or
+          {CURRENCY_NAME} credit from the Central Reserve in relation to a ledger transaction or
           platform issue.
-        </p>
-        <p>
-          • <strong>Aeros Exchange Package Refund:</strong> Requests a reversal of a credited
-          Exchange package acquisition. When approved and completed, the credited virtual{" "}
-          {CURRENCY_NAME} are reclaimed from your personal wallet to the Government Treasury and
-          any external INR refund is handled manually outside the virtual ledger.
         </p>
       </section>
 
@@ -58,14 +39,14 @@ export default async function RefundCenterPage() {
         <section className="card p-6 text-center">
           <h2 className="font-medium">New refund submissions are currently paused</h2>
           <p className="mt-1 text-sm text-muted">
-            The Government has temporarily disabled new refund requests. You can still view the
+            New refund requests are temporarily paused. You can still view the
             status and decision notes of your existing requests below.
           </p>
         </section>
       ) : (
         <section className="card p-5">
           <h2 className="mb-3 font-medium">Submit a refund request</h2>
-          <CreateRefundRequestForm creditedPurchases={creditedPurchases} />
+          <CreateRefundRequestForm creditedPurchases={[]} />
         </section>
       )}
 
@@ -83,19 +64,12 @@ export default async function RefundCenterPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-semibold">{r.refundNumber}</span>
                     <span className="rounded bg-surface px-2 py-0.5 text-xs text-muted">
-                      {r.refundType === "EXCHANGE_PACKAGE_REFUND"
-                        ? "Exchange Package Refund"
-                        : `Virtual ${CURRENCY_NAME} Refund`}
+                      {`Virtual ${CURRENCY_NAME} Refund`}
                     </span>
                     <RefundStatusBadge status={r.status} />
                   </div>
                   <div className="font-semibold">
                     {r.requestedAerosAmount.toLocaleString()} {CURRENCY_NAME}
-                    {r.inrReferenceAmount !== null && (
-                      <span className="ml-1 text-xs font-normal text-muted">
-                        (₹{r.inrReferenceAmount.toLocaleString("en-IN")} ref)
-                      </span>
-                    )}
                   </div>
                 </div>
 
@@ -107,16 +81,16 @@ export default async function RefundCenterPage() {
                 )}
                 {r.sourceTxRef && (
                   <p className="text-xs text-muted">
-                    Referenced transaction: <span className="font-mono">{r.sourceTxRef}</span>
+                    Referenced transaction: <span className="break-all font-mono">{r.sourceTxRef}</span>
                   </p>
                 )}
 
                 {r.delayReason && (
-                  <div className="rounded-md border border-[#e6d5a7] bg-[#fdf8e8] p-2.5 text-xs">
-                    <p className="font-medium">Delay notice from Government:</p>
-                    <p className="mt-0.5 text-muted">{r.delayReason}</p>
+                  <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
+                    <p className="font-medium text-amber-200">Delay notice from Government:</p>
+                    <p className="mt-0.5 text-foreground/90">{r.delayReason}</p>
                     {r.expectedResolutionAt && (
-                      <p className="mt-0.5 text-[11px] text-muted">
+                      <p className="mt-0.5 text-[11px] text-amber-200/80">
                         Expected resolution: {formatDateTime(r.expectedResolutionAt)}
                       </p>
                     )}

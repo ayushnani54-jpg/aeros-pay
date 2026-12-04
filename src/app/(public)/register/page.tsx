@@ -10,13 +10,18 @@ import { MaintenanceView } from "@/components/maintenance-view";
 
 export const metadata: Metadata = {
   title: "Join Platform",
-  description: "Create your Aeros Pay citizen account to hold whole-number Aeros, redeem Pixelized Games promo codes, and access the marketplace.",
+  description:
+    "Create your Aeros Pay citizen account with instant email verification, hold whole-number Aeros, and access the marketplace.",
   alternates: { canonical: "/register" },
 };
 
 export const dynamic = "force-dynamic";
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ref?: string }>;
+}) {
   if (MAINTENANCE_MODE) {
     return <MaintenanceView />;
   }
@@ -24,11 +29,11 @@ export default async function RegisterPage() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
 
-  const web3FormsKey = (
-    process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ||
-    process.env.WEB3FORMS_ACCESS_KEY ||
-    ""
-  ).trim();
+  const params = await searchParams;
+  const referralCode =
+    typeof params.ref === "string"
+      ? params.ref.trim().toLowerCase().replace(/[^a-z0-9_]/g, "")
+      : "";
 
   return (
     <div className="flex flex-1 flex-col bg-background text-foreground">
@@ -46,9 +51,12 @@ export default async function RegisterPage() {
           <div className="mb-8 flex flex-col items-center">
             <AerosLogo size={40} />
             <h1 className="mt-4 text-xl font-semibold">Create your account</h1>
+            <p className="mt-1 text-xs text-muted text-center">
+              Instant verification via official Aeros Pay email — no waiting required.
+            </p>
           </div>
           <div className="card p-5 sm:p-6">
-            <RegisterForm web3FormsKey={web3FormsKey} />
+            <RegisterForm initialRef={referralCode} />
           </div>
           <p className="mt-6 text-center text-sm text-muted">
             Already registered?{" "}

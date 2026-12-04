@@ -309,7 +309,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
               <div>
                 <h2 className="text-base font-semibold">Send {CURRENCY_NAME} (Template Simulator)</h2>
                 <p className="text-xs text-muted">
-                  Try a simulated instant transfer. Real transfers use PostgreSQL row-level locks and idempotency keys.
+                  Try a simulated instant transfer. Real transfers use atomic transaction locks and idempotency protection.
                 </p>
               </div>
               <form onSubmit={handleDemoPay} className="space-y-3">

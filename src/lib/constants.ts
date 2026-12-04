@@ -4,6 +4,10 @@
 export const CURRENCY_NAME = "Aeros";
 export const APP_NAME = "Aeros Pay";
 
+/** Hard code-level feature locks (cannot be enabled from Government panel without a code edit). */
+export const TRADING_TERMINAL_HARD_DISABLED = true;
+export const INR_EXCHANGE_HARD_DISABLED = true;
+
 export const OFFICIAL_SUPPORT_EMAIL = "aerospayofficial@gmail.com";
 export const OFFICIAL_SUPPORT_PHONE = "919477081764";
 export const OFFICIAL_SUPPORT_PHONE_DISPLAY = "+91 94770 81764";

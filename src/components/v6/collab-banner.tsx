@@ -8,14 +8,24 @@ import {
 } from "@/lib/collab";
 
 export function PixelizedGemsCollabBanner() {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 60_000);
+    if (dismissed) return;
+    const sync = () => {
+      const current = Date.now();
+      setNowMs(current);
+      return isPixelizedGemsCollabActive(current);
+    };
+    if (!sync()) return;
+    const id = window.setInterval(() => {
+      if (!sync()) window.clearInterval(id);
+    }, 60_000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [dismissed]);
 
-  if (!isPixelizedGemsCollabActive(nowMs)) {
+  if (dismissed || nowMs === null || !isPixelizedGemsCollabActive(nowMs)) {
     return null;
   }
 
@@ -47,6 +57,14 @@ export function PixelizedGemsCollabBanner() {
           >
             Play &amp; Win →
           </Link>
+          <button
+            type="button"
+            onClick={() => setDismissed(true)}
+            aria-label="Dismiss collaboration banner"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-white/20 text-slate-200 transition hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:h-8 sm:w-8"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
         </div>
       </div>
     </div>

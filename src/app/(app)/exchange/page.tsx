@@ -8,6 +8,7 @@ import {
 import {
   CURRENCY_NAME,
   DEFAULT_EXCHANGE_DISCLOSURE,
+  INR_EXCHANGE_HARD_DISABLED,
 } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { isFeatureEnabled } from "@/lib/feature-governance";
@@ -17,6 +18,24 @@ import {
 } from "@/components/v4/v4-forms";
 
 export default async function AerosExchangePage() {
+  if (INR_EXCHANGE_HARD_DISABLED) {
+    return (
+      <div className="mx-auto max-w-xl py-10">
+        <div className="card p-6 text-center space-y-2">
+          <h1 className="text-xl font-semibold">Feature Currently Unavailable</h1>
+          <p className="text-sm text-muted">
+            This section is disabled in the current platform release.
+          </p>
+          <div className="pt-2">
+            <Link href="/dashboard" className="btn btn-primary text-xs">
+              Back to Dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const ctx = await getActingContext();
   if (!ctx) return null;
 

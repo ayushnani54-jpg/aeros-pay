@@ -21,8 +21,35 @@ import { MaintenanceView } from "@/components/maintenance-view";
 export const metadata: Metadata = {
   title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
   description:
-    "Join Aeros Pay (Aerospay): a closed-loop sovereign virtual economy for citizens and companies. Hold whole-number Aeros, redeem Pixelized Games promo codes, and settle marketplace orders.",
+    "Join Aeros Pay (Aerospay): a closed-loop sovereign virtual economy for citizens and companies. Hold whole-number Aeros, connect with friends, redeem Pixelized Games promo codes, and settle marketplace orders.",
+  keywords: [
+    "Aeros Pay",
+    "Aerospay",
+    "virtual economy",
+    "Aeros wallet",
+    "digital ledger",
+    "Pixelized Games",
+    "closed-loop virtual currency",
+  ],
   alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: APP_NAME,
+    title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
+    description:
+      "A closed-loop virtual economic platform for verified citizens and enterprises. Instant email signup, atomic Aeros transfers, Friends, and Marketplace.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy`,
+    description:
+      "Hold whole-number Aeros, connect with friends, and settle marketplace orders on Aeros Pay.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default async function HomePage() {
@@ -162,7 +189,7 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/register"
-              className="btn btn-primary inline-flex min-h-[44px] items-center whitespace-nowrap px-2.5 py-2 text-xs shadow-sm sm:min-h-[40px] sm:px-4 sm:text-sm"
+              className="btn btn-primary inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 py-2 text-xs font-semibold shadow-sm sm:min-h-[40px] sm:px-4 sm:text-sm"
             >
               <span className="sm:hidden">Join</span>
               <span className="hidden sm:inline">Join Platform</span>

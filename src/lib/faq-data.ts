@@ -9,7 +9,7 @@ export interface FaqItem {
     | "Friends & Privacy"
     | "Companies & Partnerships"
     | "Aeros Media"
-    | "Marketplace, Market & Games";
+    | "Marketplace & Games";
   isTopRelevant?: boolean;
 }
 
@@ -62,7 +62,21 @@ export const AEROS_FAQS: FaqItem[] = [
     category: "Account & Verification",
     question: "How do I create a new citizen account?",
     answer:
-      "Open Register, verify your email with the 8-digit verification code, submit your citizen application, and enter the 8-digit account creation code issued to you. Once completed, your account is immediately active.",
+      "Open Register, enter your desired username, email address, and password, and click Send Instant Verification Code. You will receive an 8-digit code from our official email right away — enter it to activate your account immediately.",
+  },
+  {
+    id: "invite-link-bonus",
+    category: "Account & Verification",
+    question: "How do invitation links and bonus Aeros work?",
+    answer:
+      "Copy your personal invitation link from your Profile page and share it with friends. When a friend signs up using your link (while invitation rewards are active), they receive a 100 Aeros welcome bonus upon joining.",
+  },
+  {
+    id: "download-payment-qr",
+    category: "Payments & Aeros",
+    question: "Can I download my payment QR code?",
+    answer:
+      "Yes! Both your personal Profile and every approved Company page include a Download QR (PNG) button so you can save and share your scannable payment QR code anywhere.",
   },
   {
     id: "signup-bonus-cap",
@@ -132,16 +146,9 @@ export const AEROS_FAQS: FaqItem[] = [
   // --- Marketplace, Market & Games ---
   {
     id: "games-and-promo-codes",
-    category: "Marketplace, Market & Games",
+    category: "Marketplace & Games",
     question: "How do Games Hub & Pixelized Gems promo codes work?",
     answer:
-      "Visit the Games Hub from the navigation bar to play featured Pixelized Gems titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros directly inside Aeros Pay.",
-  },
-  {
-    id: "synthetic-market-ami",
-    category: "Marketplace, Market & Games",
-    question: "What is the Aeros Market Index (AMI)?",
-    answer:
-      "AMI is our internal deterministic synthetic market index driven by platform economic velocity and reserve metrics, supporting both Long and collateralized Short positions with strict risk controls.",
+      "Visit the Games Hub from the navigation bar to play featured Pixelized Gems titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros directly inside Aeros Pay. You can also dismiss the top event banner anytime with the close button.",
   },
 ];
