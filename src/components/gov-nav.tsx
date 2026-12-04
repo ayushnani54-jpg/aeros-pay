@@ -15,6 +15,7 @@ const NAV_ITEMS = [
   { href: "/gov/market", label: "Market Index & Leverage" },
   { href: "/gov/companies", label: "Companies & Partnerships" },
   { href: "/gov/control-room", label: "Control Room & Media" },
+  { href: "/gov/pixelized-gems", label: "Pixelized Gems" },
   { href: "/media", label: "Aeros Media" },
   { href: "/gov/exchange", label: "Exchange" },
   { href: "/gov/refunds", label: "Refunds" },

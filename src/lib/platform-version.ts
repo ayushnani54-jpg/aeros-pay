@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.0.2";
+export const CURRENT_PLATFORM_VERSION = "6.1.0";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,19 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.1.0",
+    title: "Aeros Pay V6.1 — Pixelized Gems Collaboration & Games Hub",
+    releaseDate: "December 2026",
+    tagline:
+      "Introducing the new Games Hub in collaboration with Pixelized Gems — play games, win Diamonds every match, and unlock special-event Aeros!",
+    highlights: [
+      "New Games Hub (/games): Explore featured Pixelized Gems titles and launch directly into gameplay.",
+      "Win Diamonds & Special-Event Aeros: Earn Diamonds in every game and redeem collaboration promo codes right inside Aeros Pay.",
+      "3-Day Launch Collaboration Event: Limited-time collaboration banner & special promo drops live for 3 days.",
+      "Mystery Boxes Preview: Coming soon — spend Diamonds on Mystery Boxes for bonus Diamonds and Aeros.",
+    ],
+  },
   {
     version: "6.0.2",
     title: "Aeros Pay V6.0.2 — Reliable Account Creation & 6-Digit Activation",

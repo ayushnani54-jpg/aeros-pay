@@ -5,6 +5,7 @@ import { getUnreadNotificationCount } from "@/lib/queries";
 import { effectiveUserStatus, formatSuspensionRemaining } from "@/lib/status";
 import { formatDateTime } from "@/lib/datetime";
 import { GlobalActionFeedbackProvider } from "@/components/v5/action-feedback";
+import { PixelizedGemsCollabBanner } from "@/components/v6/collab-banner";
 import { getV5RepositoriesStorageStatus } from "@/lib/archive";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
@@ -31,6 +32,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-col">
       <UserNavbar hasCompany={hasCompany} unreadCount={unreadCount} />
+      <PixelizedGemsCollabBanner />
 
       <GlobalActionFeedbackProvider storageAlertNotice={storageAlertNotice}>
         {status === "SUSPENDED" && (

@@ -19,6 +19,7 @@ const PRIMARY: NavItem[] = [
   { href: "/dashboard", label: "Home", icon: "home" },
   { href: "/pay", label: "Pay", icon: "send" },
   { href: "/market", label: "Marketplace & Jobs", icon: "list" },
+  { href: "/games", label: "Games", icon: "updates" },
   { href: "/media", label: "Aeros Media", icon: "updates" },
   { href: "/people", label: "People", icon: "people" },
   { href: "/companies", label: "Companies", icon: "company" },
@@ -27,6 +28,7 @@ const PRIMARY: NavItem[] = [
 ];
 
 const SECONDARY: NavItem[] = [
+  { href: "/games", label: "Games", icon: "updates" },
   { href: "/market", label: "Goods & Jobs", icon: "list" },
   { href: "/media", label: "Aeros Media", icon: "updates" },
   { href: "/support", label: "Support Desk", icon: "updates" },
