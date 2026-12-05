@@ -9,17 +9,25 @@ const baseUrl = getCanonicalBaseUrl();
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
+  applicationName: APP_NAME,
   title: {
     default: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
-    template: `%s · ${APP_NAME}`,
+    template: `%s · ${APP_NAME} (Aerospay)`,
   },
   description:
     "Aeros Pay (Aerospay) is a private, closed-loop sovereign virtual economy — hold and transfer whole-number Aeros, redeem Pixelized Games promo codes, manage corporate accounts, and settle marketplace orders.",
   keywords: [
     "Aeros Pay",
     "Aerospay",
-    "Aeros",
+    "AerosPay",
+    "AeroPay",
+    "Aero pay",
     "Aeros wallet",
+    "Aeros digital currency",
+    "Aeros Pay app",
+    "Aeros Pay APK",
+    "Aerospay login",
+    "Aerospay register",
     "Pixelized Games promo codes",
     "sovereign virtual economy",
     "closed-loop digital ledger",
@@ -29,6 +37,12 @@ export const metadata: Metadata = {
   creator: APP_NAME,
   publisher: APP_NAME,
   category: "finance",
+  referrer: "origin-when-cross-origin",
+  formatDetection: {
+    telephone: false,
+    email: false,
+    address: false,
+  },
   alternates: {
     canonical: "/",
   },
@@ -36,16 +50,25 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     url: "/",
-    siteName: APP_NAME,
+    siteName: `${APP_NAME} (Aerospay)`,
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
     description:
       "Hold and transfer integer Aeros, redeem Pixelized Games promo codes, run corporate accounts, and trade in a closed-loop sovereign virtual economy.",
+    images: [
+      {
+        url: "/icons/icon-512.png",
+        width: 512,
+        height: 512,
+        alt: "Aeros Pay (Aerospay) Official Logo",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy`,
     description:
       "Hold and transfer integer Aeros, redeem Pixelized Games promo codes, and settle marketplace orders in Aeros Pay.",
+    images: ["/icons/icon-512.png"],
   },
   robots: {
     index: true,

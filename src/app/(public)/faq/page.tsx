@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AEROS_FAQS } from "@/lib/faq-data";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, getCanonicalBaseUrl } from "@/lib/constants";
 import { AerosLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HamburgerMenu } from "@/components/v6/hamburger-menu";
@@ -11,7 +11,21 @@ export const metadata: Metadata = {
   title: `Frequently Asked Questions — ${APP_NAME} (Aerospay)`,
   description:
     "Top answers and deep-level guides covering Aeros Pay (Aerospay): whole-number virtual integer Aeros, Friends, Notifications, Email Verification, Aeros Media, Marketplace, and Synthetic Market.",
+  keywords: [
+    "Aeros Pay FAQ",
+    "Aerospay help",
+    "AerosPay questions",
+    "Aeros wallet guide",
+    "Pixelized Games promo codes",
+  ],
   alternates: { canonical: "/faq" },
+  openGraph: {
+    type: "website",
+    url: "/faq",
+    title: `Frequently Asked Questions — ${APP_NAME} (Aerospay)`,
+    description:
+      "Answers covering Aeros Pay (Aerospay): integer Aeros, instant signup, Friends, Marketplace, Android app, and security.",
+  },
 };
 
 export default async function FaqPage() {
@@ -20,9 +34,27 @@ export default async function FaqPage() {
   const categories = Array.from(
     new Set(AEROS_FAQS.filter((f) => !f.isTopRelevant).map((f) => f.category)),
   );
+  const baseUrl = getCanonicalBaseUrl();
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    url: `${baseUrl}/faq`,
+    mainEntity: AEROS_FAQS.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: item.answer,
+      },
+    })),
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href={user ? "/dashboard" : "/"} className="flex min-w-0 items-center gap-2">

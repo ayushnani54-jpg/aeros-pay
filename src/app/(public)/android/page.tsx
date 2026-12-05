@@ -4,7 +4,7 @@ import { AerosLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HamburgerMenu } from "@/components/v6/hamburger-menu";
 import { getCurrentUser } from "@/lib/auth";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, getCanonicalBaseUrl } from "@/lib/constants";
 import { CURRENT_PLATFORM_VERSION } from "@/lib/platform-version";
 
 export const metadata: Metadata = {
@@ -31,9 +31,30 @@ const ANDROID_APK_RELEASE: {
 export default async function AndroidDownloadPage() {
   const user = await getCurrentUser().catch(() => null);
   const isAvailable = Boolean(ANDROID_APK_RELEASE.downloadUrl);
+  const baseUrl = getCanonicalBaseUrl();
+  const mobileAppJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    name: `${APP_NAME} (Aerospay)`,
+    alternateName: ["Aerospay", "AerosPay"],
+    operatingSystem: "Android",
+    applicationCategory: "FinanceApplication",
+    softwareVersion: ANDROID_APK_RELEASE.version,
+    downloadUrl: `${baseUrl}/downloads/AerosPay.apk`,
+    url: `${baseUrl}/android`,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(mobileAppJsonLd) }}
+      />
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href={user ? "/dashboard" : "/"} className="flex min-w-0 items-center gap-2">
