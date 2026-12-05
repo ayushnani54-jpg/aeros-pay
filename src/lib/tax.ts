@@ -16,7 +16,7 @@ export type TaxBreakdown = {
  * sender is debited `grossAmount`, the receiver is credited `netAmount`, and
  * the Government treasury receives `taxAmount`.
  *
- * Rule (spec §20, preserved from V1): a transaction of exactly 1 Aeros always
+ * Rule (spec §20, preserved from V1): a transaction of exactly Æ1 always
  * has 0 tax, regardless of the configured rate. All larger valid amounts use
  * the configured percentage, rounded down to the nearest whole Aeros so the
  * receiver never receives a fractional amount and the sender is never charged

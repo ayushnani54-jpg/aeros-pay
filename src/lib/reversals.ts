@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import {
   companies,
@@ -214,11 +215,11 @@ export async function reverseTransaction(params: {
     } else {
       const amount = Math.trunc(params.amount as number);
       if (!Number.isInteger(amount) || amount < 1) {
-        throw new ReversalError("A refund must be a whole number of at least 1 Aeros.");
+        throw new ReversalError("A refund must be a whole number of at least Æ1.");
       }
       if (amount > original.netAmount) {
         throw new ReversalError(
-          `That is more than the ${original.netAmount.toLocaleString()} Aeros this payment delivered.`,
+          `That is more than the ${formatAeros(original.netAmount)} this payment delivered.`,
         );
       }
       fromRecipient = amount;
@@ -249,10 +250,10 @@ export async function reverseTransaction(params: {
       notify: {
         senderType: "REFUND_SENT",
         senderMessage: (r) =>
-          `${fromRecipient.toLocaleString()} Aeros refunded against ${original.txRef}. Ref ${r.txRef}.`,
+          `${formatAeros(fromRecipient)} refunded against ${original.txRef}. Ref ${r.txRef}.`,
         receiverType: "REFUND_RECEIVED",
         receiverMessage: (r) =>
-          `You were refunded ${total.toLocaleString()} Aeros against ${original.txRef}. Ref ${r.txRef}.`,
+          `You were refunded ${formatAeros(total)} against ${original.txRef}. Ref ${r.txRef}.`,
       },
     });
 
@@ -273,7 +274,7 @@ export async function reverseTransaction(params: {
         notify: {
           receiverType: "REFUND_RECEIVED",
           receiverMessage: (r) =>
-            `Tax of ${fromTreasury.toLocaleString()} Aeros refunded against ${original.txRef}. Ref ${r.txRef}.`,
+            `Tax of ${formatAeros(fromTreasury)} refunded against ${original.txRef}. Ref ${r.txRef}.`,
         },
       });
     }

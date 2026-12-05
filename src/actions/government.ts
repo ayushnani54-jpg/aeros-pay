@@ -118,7 +118,7 @@ import {
 import { reverseTransaction, ReversalError } from "@/lib/reversals";
 import { BadgeError, setUserBadges } from "@/lib/badges";
 import { runHealthCheck, saveHealthCheckStatus } from "@/lib/reconcile";
-import { MAINTENANCE_CONFIRM_PHRASE } from "@/lib/constants";
+import { MAINTENANCE_CONFIRM_PHRASE, formatAeros } from "@/lib/constants";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "./auth";
@@ -793,7 +793,7 @@ export async function adjustBalanceAction(
           .where(and(eq(government.id, govRow.id), gte(government.balance, amount)))
           .returning({ balance: government.balance });
         if (debited.length === 0) {
-          throw new Error("Government treasury has insufficient Aeros for this adjustment.");
+          throw new Error("Government treasury has insufficient Æ for this adjustment.");
         }
         await tx
           .update(users)
@@ -822,7 +822,7 @@ export async function adjustBalanceAction(
           .where(and(eq(users.id, userId), gte(users.balance, amount)))
           .returning({ balance: users.balance });
         if (debited.length === 0) {
-          throw new Error("User has insufficient Aeros for this adjustment.");
+          throw new Error("User has insufficient Æ for this adjustment.");
         }
         await tx
           .update(government)
@@ -866,7 +866,7 @@ export async function adjustBalanceAction(
         tx,
         userId,
         "ADMIN_BALANCE_ADJUSTMENT",
-        `Government made an administrative ${direction === "CREDIT" ? "credit of" : "deduction of"} ${amount.toLocaleString()} Aeros to your account. Reason: ${reason}`,
+        `Government made an administrative ${direction === "CREDIT" ? "credit of" : "deduction of"} ${formatAeros(amount)} to your account. Reason: ${reason}`,
       );
     });
   } catch (e) {
@@ -927,10 +927,10 @@ export async function adjustCompanyBalanceAction(
         notify: {
           receiverType: "ADMIN_BALANCE_ADJUSTMENT",
           receiverMessage: () =>
-            `Government made an administrative ${direction === "CREDIT" ? "credit" : "deduction"} of ${amount.toLocaleString()} Aeros on ${company.name}. Reason: ${reason}`,
+            `Government made an administrative ${direction === "CREDIT" ? "credit" : "deduction"} of ${formatAeros(amount)} on ${company.name}. Reason: ${reason}`,
           senderType: "ADMIN_BALANCE_ADJUSTMENT",
           senderMessage: () =>
-            `Government made an administrative ${direction === "CREDIT" ? "credit" : "deduction"} of ${amount.toLocaleString()} Aeros on ${company.name}. Reason: ${reason}`,
+            `Government made an administrative ${direction === "CREDIT" ? "credit" : "deduction"} of ${formatAeros(amount)} on ${company.name}. Reason: ${reason}`,
         },
       });
 
@@ -1517,7 +1517,7 @@ export async function governmentOfferAction(
   if (!govRow || govRow.balance < parsed.data.amount) {
     return {
       ok: false,
-      error: "The treasury does not hold enough Aeros to honour this offer.",
+      error: "The treasury does not hold enough Æ to honour this offer.",
     };
   }
 

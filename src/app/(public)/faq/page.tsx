@@ -10,7 +10,7 @@ import { getCurrentUser } from "@/lib/auth";
 export const metadata: Metadata = {
   title: `Frequently Asked Questions — ${APP_NAME} (Aerospay)`,
   description:
-    "Top answers and deep-level guides covering Aeros Pay (Aerospay): whole-number virtual integer Aeros, Friends, Notifications, Email Verification, Aeros Media, Marketplace, and Synthetic Market.",
+    "Top answers and deep-level guides covering Aeros Pay (Aerospay): whole-number virtual integer Æ, Friends, Notifications, Email Verification, Aeros Media, Marketplace, and Synthetic Market.",
   keywords: [
     "Aeros Pay FAQ",
     "Aerospay help",
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     url: "/faq",
     title: `Frequently Asked Questions — ${APP_NAME} (Aerospay)`,
     description:
-      "Answers covering Aeros Pay (Aerospay): integer Aeros, instant signup, Friends, Marketplace, Android app, and security.",
+      "Answers covering Aeros Pay (Aerospay): integer Æ, instant signup, Friends, Marketplace, Android app, and security.",
   },
 };
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import {
   archiveRepositories,
@@ -99,7 +100,7 @@ export async function runGovernmentDiagnostics(): Promise<GovernmentDiagnosticsR
             id: "supply_invariant",
             label: "Monetary Supply Invariant",
             status: "PASS",
-            detail: `Exact match: ${computed.toLocaleString()} Aeros conserved across users, companies, and Treasury.`,
+            detail: `Exact match: ${formatAeros(computed)} conserved across users, companies, and Treasury.`,
             durationMs: Date.now() - t0,
           });
         }
@@ -176,7 +177,7 @@ export async function runGovernmentDiagnostics(): Promise<GovernmentDiagnosticsR
           status: "PASS",
           detail:
             purgeRes.purgedUsers > 0
-              ? `Purged ${purgeRes.purgedUsers} expired banned account(s), swept ${purgeRes.sweptAeros.toLocaleString()} Aeros to Treasury.`
+              ? `Purged ${purgeRes.purgedUsers} expired banned account(s), swept ${formatAeros(purgeRes.sweptAeros)} to Treasury.`
               : "Zero overdue banned accounts in Neon.",
           durationMs: Date.now() - t0,
         });

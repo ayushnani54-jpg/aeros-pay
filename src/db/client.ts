@@ -388,7 +388,7 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   )`,
   `INSERT INTO "platform_feature_flags" ("id", "enabled", "display_name", "description", "reason")
    VALUES
-    ('aeros_exchange', false, 'Aeros Exchange', 'INR-to-Aeros purchases and package policies', 'Temporarily paused for V6 rollout'),
+    ('aeros_exchange', false, 'Aeros Exchange', 'INR-to-Æ purchases and package policies', 'Temporarily paused for V6 rollout'),
     ('trading_terminal', false, 'Synthetic Trading Terminal', 'AMI spot trading and hedge-style leverage positions', 'Temporarily paused for V6 rollout'),
     ('marketplace', true, 'Public Marketplace', 'Goods, services, and order escrow', 'Active'),
     ('aeros_media', true, 'Aeros Media', 'Text-only community feed and social posts', 'Active'),

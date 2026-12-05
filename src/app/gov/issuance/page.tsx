@@ -4,7 +4,7 @@ import { getApprovalProgress } from "@/lib/issuance";
 import { IssuanceStatusBadge } from "@/components/status-badge";
 import { CreateIssuanceForm } from "@/components/forms/create-issuance-form";
 import { formatDateTime } from "@/lib/datetime";
-import { CURRENCY_NAME, MAX_ISSUANCE_AMOUNT } from "@/lib/constants";
+import { MAX_ISSUANCE_AMOUNT, formatAeros } from "@/lib/constants";
 
 export default async function GovIssuancePage() {
   const [requests, gov] = await Promise.all([
@@ -33,7 +33,7 @@ export default async function GovIssuancePage() {
           >
             <div className="flex items-center justify-between">
               <p className="font-medium">
-                {request.amount.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(request.amount)}
               </p>
               <IssuanceStatusBadge status={request.status} />
             </div>

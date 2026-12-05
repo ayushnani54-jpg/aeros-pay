@@ -176,7 +176,7 @@ export async function debitWallet(
   amount: number,
 ): Promise<boolean> {
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 2_147_483_647) {
-    throw new WalletError("Debit amount must be a positive whole number within valid Aeros limits.");
+    throw new WalletError("Debit amount must be a positive whole number within valid Æ limits.");
   }
 
   if (ref.kind === "USER") {
@@ -211,7 +211,7 @@ export async function creditWallet(
   amount: number,
 ): Promise<void> {
   if (!Number.isSafeInteger(amount) || amount < 0 || amount > 2_147_483_647) {
-    throw new WalletError("Credit amount must be a non-negative whole number within valid Aeros limits.");
+    throw new WalletError("Credit amount must be a non-negative whole number within valid Æ limits.");
   }
   if (amount === 0) return;
 

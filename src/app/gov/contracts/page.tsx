@@ -13,7 +13,7 @@ import {
   GovCreateContractForm,
   GovPayContractButton,
 } from "@/components/forms/gov-marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 /**
@@ -101,7 +101,7 @@ function ContractSection({ title, items }: { title: string; items: Item[] }) {
                   </Link>
                   <p className="text-sm text-muted">
                     <span className="font-mono">{row.contract.contractNumber}</span> · budget{" "}
-                    {row.contract.budget.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(row.contract.budget)}
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     Published {formatDate(row.contract.createdAt)}
@@ -117,7 +117,7 @@ function ContractSection({ title, items }: { title: string; items: Item[] }) {
                         {row.invoiceNumber}
                       </Link>
                       {row.invoiceTotal !== null
-                        ? ` · ${row.invoiceTotal.toLocaleString()} ${CURRENCY_NAME}`
+                        ? ` · ${formatAeros(row.invoiceTotal)}`
                         : ""}
                     </p>
                   )}
@@ -157,7 +157,7 @@ function ContractSection({ title, items }: { title: string; items: Item[] }) {
                       <div className="shrink-0 text-right">
                         <p className="text-sm">
                           {(a.application.quotedPrice ?? row.contract.budget).toLocaleString()}{" "}
-                          {CURRENCY_NAME}
+                          {CURRENCY_SYMBOL}
                         </p>
                         {row.contract.status === "OPEN" &&
                           a.application.status === "PENDING" && (

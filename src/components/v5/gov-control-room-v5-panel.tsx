@@ -8,7 +8,7 @@ import {
   completeAndPayJobAction,
   moderateMediaPostAction,
 } from "@/actions/v5";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import type { Job, JobApplication, MediaPost } from "@/db/schema";
 
 interface GovJobApplicationRow {
@@ -98,7 +98,7 @@ export function GovControlRoomV5Panel({
               />
             </div>
             <div>
-              <label className="label text-xs">Compensation ({CURRENCY_NAME})</label>
+              <label className="label text-xs">Compensation ({CURRENCY_SYMBOL})</label>
               <input
                 type="number"
                 name="compensationAeros"
@@ -154,7 +154,7 @@ export function GovControlRoomV5Panel({
                   <span className="font-mono font-semibold">{job.jobNumber}</span> ·{" "}
                   <span className="font-semibold text-sm">{job.title}</span> ·{" "}
                   <span className="font-mono font-semibold text-emerald-900">
-                    {job.compensationAeros.toLocaleString("en-IN")} {CURRENCY_NAME}
+                    {formatAeros(job.compensationAeros)}
                   </span>
                 </div>
                 <V5ActionForm
@@ -169,7 +169,7 @@ export function GovControlRoomV5Panel({
                     className="rounded bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                   >
                     Mark Completed &amp; Pay {job.compensationAeros.toLocaleString("en-IN")}{" "}
-                    {CURRENCY_NAME}
+                    {CURRENCY_SYMBOL}
                   </button>
                 </V5ActionForm>
               </div>
@@ -193,7 +193,7 @@ export function GovControlRoomV5Panel({
                     <span className="font-mono font-semibold">{job.jobNumber}</span>
                     <span className="font-semibold">{job.title}</span>
                     <span className="font-mono text-emerald-800">
-                      ({job.compensationAeros.toLocaleString("en-IN")} {CURRENCY_NAME})
+                      ({formatAeros(job.compensationAeros)})
                     </span>
                   </div>
                   <p className="mt-1">

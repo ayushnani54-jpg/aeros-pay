@@ -4,7 +4,7 @@ import { getComplaintById } from "@/lib/ip";
 import { getCompanyAdminProfile } from "@/lib/queries";
 import { IpDecisionForm } from "@/components/forms/gov-forms";
 import { IpStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 export default async function GovIpDetail({ params }: PageProps<"/gov/ip/[id]">) {
@@ -119,7 +119,7 @@ function PartyCard({
         <div className="flex justify-between">
           <dt>Lifetime sales</dt>
           <dd>
-            {profile.salesTotal.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(profile.salesTotal)}
           </dd>
         </div>
         <div className="flex justify-between">

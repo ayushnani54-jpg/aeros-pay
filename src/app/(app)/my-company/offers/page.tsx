@@ -7,7 +7,7 @@ import {
   EditOfferForm,
   OfferStatusButton,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { effectiveCompanyStatus } from "@/lib/status";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
@@ -112,7 +112,7 @@ export default async function CompanyOffersPage({ searchParams }: PageProps<"/my
                     </Link>
                     <p className="text-sm text-muted">{offer.category}</p>
                     <p className="mt-1 text-xs text-muted">
-                      {offer.unitPrice.toLocaleString()} {CURRENCY_NAME} ·{" "}
+                      {formatAeros(offer.unitPrice)} ·{" "}
                       {offer.quantityAvailable === null
                         ? "unlimited"
                         : `${offer.quantityAvailable.toLocaleString()} available`}{" "}

@@ -1,5 +1,6 @@
 "use server";
 
+import { formatAeros } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
 import { requireActiveMember, requireGovernment } from "@/lib/auth";
 import { consumeRateLimit, promoIpKey, PROMO_IP_RULE, rateLimitMessage } from "@/lib/ratelimit";
@@ -63,7 +64,7 @@ export async function createPromoCodeAction(
         rewardAmount: created.rewardAmount,
         maxUses: created.maxUses,
       },
-      message: `Promo code ${created.code} created (${created.rewardAmount.toLocaleString()} Aeros, max ${created.maxUses} use${created.maxUses === 1 ? "" : "s"}).`,
+      message: `Promo code ${created.code} created (${formatAeros(created.rewardAmount)}, max ${created.maxUses} use${created.maxUses === 1 ? "" : "s"}).`,
     };
   } catch (err) {
     return {
@@ -148,7 +149,7 @@ export async function redeemPromoCodeAction(
     return {
       ok: true,
       data: result,
-      message: `Promo code ${result.code} redeemed! +${result.rewardAmount.toLocaleString()} Aeros added to your wallet (Ref ${result.txRef}).`,
+      message: `Promo code ${result.code} redeemed! ${formatAeros(result.rewardAmount, { signed: true })} added to your wallet (Ref ${result.txRef}).`,
     };
   } catch (err) {
     return {

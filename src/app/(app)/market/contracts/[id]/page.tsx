@@ -17,7 +17,7 @@ import {
   PayContractToUserButton,
   WithdrawContractApplicationButton,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 /**
@@ -101,7 +101,7 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
         <dl className="mt-4 grid grid-cols-2 gap-y-2 text-sm">
           <dt className="text-muted">Budget</dt>
           <dd className="font-medium">
-            {contract.budget.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(contract.budget)}
           </dd>
           {contract.deadline && (
             <>
@@ -127,7 +127,7 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
             <>
               <dt className="text-muted">Agreed price</dt>
               <dd className="font-medium">
-                {payable.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(payable)}
               </dd>
             </>
           )}
@@ -147,7 +147,7 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
               <h2 className="font-medium">Invoice {row.invoiceNumber}</h2>
               {row.invoiceTotal !== null && (
                 <p className="mt-1 text-sm text-muted">
-                  {row.invoiceTotal.toLocaleString()} {CURRENCY_NAME} payable.
+                  {formatAeros(row.invoiceTotal)} payable.
                 </p>
               )}
             </div>
@@ -216,7 +216,7 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
                     <div className="shrink-0 text-right">
                       <p className="font-medium">
                         {(a.application.quotedPrice ?? contract.budget).toLocaleString()}{" "}
-                        {CURRENCY_NAME}
+                        {CURRENCY_SYMBOL}
                         {a.application.quotedPrice === null && (
                           <span className="ml-1 text-xs font-normal text-muted">(budget)</span>
                         )}
@@ -274,7 +274,7 @@ export default async function ContractPage({ params }: PageProps<"/market/contra
           <p className="whitespace-pre-wrap text-sm">{myApplication.proposal}</p>
           <p className="text-sm text-muted">
             You quoted{" "}
-            {(myApplication.quotedPrice ?? contract.budget).toLocaleString()} {CURRENCY_NAME}
+            {formatAeros((myApplication.quotedPrice ?? contract.budget))}
             {myApplication.quotedPrice === null ? " (the contract's budget)" : ""}.
           </p>
           {myApplication.status === "PENDING" && contract.status === "OPEN" && (

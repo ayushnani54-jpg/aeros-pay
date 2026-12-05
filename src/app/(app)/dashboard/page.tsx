@@ -9,7 +9,7 @@ import { getInvoicesForBuyer } from "@/lib/invoices";
 import { getPendingOffersForOwner } from "@/lib/sales";
 import { getOutstandingInstalmentsForOwner } from "@/lib/queries";
 import { getMarketChartData, getUserMarketPortfolio } from "@/lib/synthetic-market";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { TransactionRow } from "@/components/transaction-row";
 import { StatusBadge } from "@/components/status-badge";
 import { WalletSwitcher } from "@/components/wallet-switcher";
@@ -105,8 +105,8 @@ export default async function DashboardPage() {
           {company ? `${company.name} balance` : "Your balance"}
         </p>
         <p className="mt-1 text-4xl font-semibold tracking-tight">
-          {ctx.balance.toLocaleString()}{" "}
-          <span className="text-xl font-medium text-muted">{CURRENCY_NAME}</span>
+          <span className="text-muted">{CURRENCY_SYMBOL}</span>
+          {ctx.balance.toLocaleString("en-IN")}
         </p>
         <div className="mt-3 flex items-center gap-2">
           <StatusBadge status={effectiveUserStatus(user)} />
@@ -140,7 +140,7 @@ export default async function DashboardPage() {
             <div className="rounded-md bg-surface p-2.5">
               <p className="text-[11px] text-muted">AMI Index Price</p>
               <p className="mt-0.5 font-mono text-sm font-semibold">
-                {marketChart.state.currentPrice.toLocaleString()} {CURRENCY_NAME}{" "}
+                {formatAeros(marketChart.state.currentPrice)}{" "}
                 <span className="text-[11px] font-normal text-muted">
                   ({marketChart.stats24h.changePercent})
                 </span>
@@ -156,7 +156,7 @@ export default async function DashboardPage() {
             <div className="rounded-md bg-surface p-2.5">
               <p className="text-[11px] text-muted">Economy Total Supply</p>
               <p className="mt-0.5 font-mono text-sm font-semibold">
-                {gov.totalSupply.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(gov.totalSupply)}
               </p>
             </div>
             <div className="rounded-md bg-surface p-2.5">
@@ -248,15 +248,15 @@ export default async function DashboardPage() {
       {pendingVotes.length > 0 && (
         <Alert
           tone="normal"
-          title="Aeros issuance vote requested"
-          body="The Aeros Reserve Authority has proposed new Aeros issuance and needs your vote."
+          title="Æ issuance vote requested"
+          body="The Aeros Reserve Authority has proposed new Æ issuance and needs your vote."
           href="/updates"
           cta="Review and vote"
         />
       )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <QuickAction href="/pay" label="Send Aeros" />
+        <QuickAction href="/pay" label="Send Æ" />
         <QuickAction href="/market" label="Goods & Citizen Jobs" />
         <QuickAction href="/media" label="Aeros Media" />
         <QuickAction href="/people" label="People & Friends" />

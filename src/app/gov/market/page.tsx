@@ -5,7 +5,7 @@ import {
   getRecentMarketOrdersForGov,
   getLeverageRequestsForGov,
 } from "@/lib/synthetic-market";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { GovMarketConfigForm } from "@/components/v4/v4-forms";
 import { GovMarketV5Panel } from "@/components/v5/gov-market-v5-panel";
@@ -59,7 +59,7 @@ export default async function GovMarketPage() {
         <div className="card p-4">
           <p className="text-xs text-muted">Current AMI Price</p>
           <p className="mt-1 text-xl font-semibold">
-            {state.currentPrice.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(state.currentPrice)}
           </p>
           <p className="mt-0.5 text-xs text-muted">
             Prev: {state.previousPrice.toLocaleString()} · {stats24h.changePercent}
@@ -80,7 +80,7 @@ export default async function GovMarketPage() {
             {stats24h.volumeUnits24h.toLocaleString()} units
           </p>
           <p className="mt-0.5 text-xs text-muted">
-            {stats24h.volumeAeros24h.toLocaleString()} {CURRENCY_NAME} ({stats24h.trades24h} trades)
+            {formatAeros(stats24h.volumeAeros24h)} ({stats24h.trades24h} trades)
           </p>
         </div>
         <div className="card p-4">
@@ -162,22 +162,22 @@ export default async function GovMarketPage() {
                     </Link>
                     <span>
                       {ord.quantity.toLocaleString()} units @{" "}
-                      {ord.executionPrice.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(ord.executionPrice)}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
                     {formatDateTime(ord.createdAt)}
                     {ord.txRef ? ` · Ledger ref ${ord.txRef}` : ""}
                     {ord.side === "SELL" || ord.side === "COVER"
-                      ? ` · Realized P/L: ${ord.realizedPnlDelta >= 0 ? "+" : ""}${ord.realizedPnlDelta.toLocaleString()} ${CURRENCY_NAME}`
+                      ? ` · Realized P/L: ${ord.realizedPnlDelta >= 0 ? "+" : ""}${formatAeros(ord.realizedPnlDelta)}`
                       : ""}
                     {ord.side === "SHORT"
-                      ? ` · Collateral locked: ${ord.costBasisDelta.toLocaleString()} ${CURRENCY_NAME}`
+                      ? ` · Collateral locked: ${formatAeros(ord.costBasisDelta)}`
                       : ""}
                   </p>
                 </div>
                 <div className="text-right font-semibold">
-                  {ord.totalAeros.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(ord.totalAeros)}
                 </div>
               </div>
             ))}

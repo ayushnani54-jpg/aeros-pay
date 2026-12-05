@@ -14,7 +14,7 @@ import { recordAudit } from "./audit";
 import { transferInTx } from "./payments";
 import { companyWallet, governmentWallet, userWallet } from "./wallets";
 import { canCompanyTrade, canUserReceive, canUserSend } from "./status";
-import { CURRENCY_NAME } from "./constants";
+import { formatAeros } from "./constants";
 
 /**
  * AEROS PAY V5 — JOBS & CITIZEN EMPLOYMENT ENGINE
@@ -44,7 +44,7 @@ export async function createJobPosting(params: {
   compensationAeros: number;
 }): Promise<Job> {
   if (!Number.isInteger(params.compensationAeros) || params.compensationAeros < 1) {
-    throw new JobError("Job compensation must be a positive whole number of Aeros.");
+    throw new JobError("Job compensation must be a positive whole number of Æ.");
   }
 
   return db.transaction(async (tx) => {
@@ -62,7 +62,7 @@ export async function createJobPosting(params: {
       }
       if (comp.balance < params.compensationAeros) {
         throw new JobError(
-          `Company balance (${comp.balance} ${CURRENCY_NAME}) is insufficient to cover job compensation (${params.compensationAeros} ${CURRENCY_NAME}).`,
+          `Company balance (${formatAeros(comp.balance)}) is insufficient to cover job compensation (${formatAeros(params.compensationAeros)}).`,
         );
       }
     } else {
@@ -96,7 +96,7 @@ export async function createJobPosting(params: {
       actorLabel: params.actorLabel,
       targetType: "JOB",
       targetId: created.id,
-      newValue: `${jobNumber}: ${created.title} (${created.compensationAeros} ${CURRENCY_NAME})`,
+      newValue: `${jobNumber}: ${created.title} (${formatAeros(created.compensationAeros)})`,
     });
 
     return created;
@@ -328,7 +328,7 @@ export async function completeAndPayJob(params: {
       targetType: "JOB",
       targetId: job.id,
       previousValue: "IN_PROGRESS",
-      newValue: `COMPLETED (${job.compensationAeros} ${CURRENCY_NAME} paid to @${worker.username}, tx=${paymentRes.txRef})`,
+      newValue: `COMPLETED (${formatAeros(job.compensationAeros)} paid to @${worker.username}, tx=${paymentRes.txRef})`,
     });
 
     return { job: updatedJob, txRef: paymentRes.txRef };

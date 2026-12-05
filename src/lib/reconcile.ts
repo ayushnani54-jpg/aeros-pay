@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import { reconciliationStatus } from "@/db/schema";
 import { eq, sql, type SQL } from "drizzle-orm";
@@ -201,8 +202,8 @@ export async function runHealthCheck(executor: Executor = db): Promise<Reconcile
     passed: supply.difference === 0,
     detail:
       supply.difference === 0
-        ? `Balanced: ${supply.accounted.toLocaleString()} Aeros accounted for, against a recorded supply of ${supply.totalSupply.toLocaleString()}.`
-        : `MISMATCH of ${supply.difference.toLocaleString()} Aeros: ${supply.accounted.toLocaleString()} accounted for against a recorded supply of ${supply.totalSupply.toLocaleString()}.`,
+        ? `Balanced: ${formatAeros(supply.accounted)} accounted for, against a recorded supply of ${supply.totalSupply.toLocaleString()}.`
+        : `MISMATCH of ${formatAeros(supply.difference)}: ${supply.accounted.toLocaleString()} accounted for against a recorded supply of ${supply.totalSupply.toLocaleString()}.`,
     offenders: supply.difference === 0 ? 0 : 1,
     examples: supply.difference === 0 ? [] : [`difference=${supply.difference}`],
   };
@@ -512,7 +513,7 @@ export async function runHealthCheck(executor: Executor = db): Promise<Reconcile
       key: "PROMOTION_SLOT_RESPECTED",
       label: "At most one promotion is ACTIVE, and every charge has a ledger row",
       severity: "CRITICAL",
-      ok: "The single promotion slot holds at most one ACTIVE campaign, and no campaign claims Aeros it never paid.",
+      ok: "The single promotion slot holds at most one ACTIVE campaign, and no campaign claims Æ it never paid.",
       bad: (n) => `${n} promotion problem(s) found with the single-slot rule or campaign charges.`,
       // The unique partial index makes two ACTIVE rows impossible, so this is
       // the belt to that index's braces — and it also catches a campaign whose

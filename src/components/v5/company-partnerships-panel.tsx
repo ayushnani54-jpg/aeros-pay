@@ -7,7 +7,7 @@ import {
   executePartnershipSettlementAction,
 } from "@/actions/v5";
 import { V5ActionForm } from "./action-feedback";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 export interface SerializedPartnershipSettlement {
   id: string;
@@ -217,7 +217,7 @@ export function CompanyPartnershipsPanel({
                     <div className="text-right text-xs">
                       <span className="text-muted">Total Settled Volume</span>
                       <p className="font-mono text-sm font-bold">
-                        {p.totalSettledVolumeAeros.toLocaleString("en-IN")} {CURRENCY_NAME}
+                        {formatAeros(p.totalSettledVolumeAeros)}
                       </p>
                     </div>
                   </div>
@@ -285,7 +285,7 @@ export function CompanyPartnershipsPanel({
                             <input type="hidden" name="partnershipId" value={p.id} />
                             <div className="w-36">
                               <label className="text-[11px] font-medium text-muted">
-                                Gross Revenue ({CURRENCY_NAME})
+                                Gross Revenue ({CURRENCY_SYMBOL})
                               </label>
                               <input
                                 name="grossAmount"
@@ -335,10 +335,10 @@ export function CompanyPartnershipsPanel({
                         >
                           <span>
                             <strong className="font-mono">{s.settlementNumber}</strong> · Gross{" "}
-                            <strong>{s.grossAmount.toLocaleString("en-IN")} A</strong> → Initiator{" "}
-                            {s.initiatorPayout.toLocaleString("en-IN")} A / Partner{" "}
-                            {s.partnerPayout.toLocaleString("en-IN")} A / Tax{" "}
-                            {s.govTaxDeducted.toLocaleString("en-IN")} A
+                            <strong>{formatAeros(s.grossAmount)}</strong> → Initiator{" "}
+                            {formatAeros(s.initiatorPayout)} / Partner{" "}
+                            {formatAeros(s.partnerPayout)} / Tax{" "}
+                            {formatAeros(s.govTaxDeducted)}
                           </span>
                           <span className="font-mono text-muted">Tx: {s.partnerTxRef}</span>
                         </div>

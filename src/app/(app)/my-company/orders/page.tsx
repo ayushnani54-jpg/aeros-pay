@@ -12,7 +12,7 @@ import {
   CompleteOrderButton,
   IssueOrderInvoiceForm,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 /**
@@ -143,7 +143,7 @@ export default async function CompanyOrdersPage({ searchParams }: PageProps<"/my
                     </p>
                     <p className="mt-1 text-xs text-muted">
                       {row.order.quantity} × {row.order.unitPrice.toLocaleString()} ={" "}
-                      {row.order.subtotal.toLocaleString()} {CURRENCY_NAME} ·{" "}
+                      {formatAeros(row.order.subtotal)} ·{" "}
                       {formatDate(row.order.createdAt)}
                     </p>
                     {row.invoiceNumber && (
@@ -153,7 +153,7 @@ export default async function CompanyOrdersPage({ searchParams }: PageProps<"/my
                           {row.invoiceNumber}
                         </Link>
                         {row.invoiceTotal !== null
-                          ? ` · ${row.invoiceTotal.toLocaleString()} ${CURRENCY_NAME}`
+                          ? ` · ${formatAeros(row.invoiceTotal)}`
                           : ""}
                         {row.invoiceStatus ? ` · ${row.invoiceStatus}` : ""}
                       </p>

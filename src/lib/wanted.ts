@@ -151,7 +151,7 @@ export async function createWantedRequest(params: {
     throw new WantedError("Quantity must be a whole number of at least 1.");
   }
   if (!Number.isInteger(budget) || budget < 1 || budget > WANTED_MAX_BUDGET) {
-    throw new WantedError("The budget must be a whole number of at least 1 Aeros.");
+    throw new WantedError("The budget must be a whole number of at least Æ1.");
   }
   if (params.input.deadline && Number.isNaN(params.input.deadline.getTime())) {
     throw new WantedError("That deadline is not a real date.");
@@ -250,7 +250,7 @@ export async function respondToWantedRequest(params: {
   if (params.offeredPrice !== null && params.offeredPrice !== undefined) {
     offeredPrice = Math.trunc(params.offeredPrice);
     if (!Number.isInteger(offeredPrice) || offeredPrice < 1 || offeredPrice > WANTED_MAX_BUDGET) {
-      throw new WantedError("A quoted price must be a whole number of at least 1 Aeros.");
+      throw new WantedError("A quoted price must be a whole number of at least Æ1.");
     }
   }
 

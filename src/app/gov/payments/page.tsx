@@ -1,7 +1,7 @@
 import { getEconomicOverview, searchTransactions } from "@/lib/queries";
 import { GovernmentPaymentForm } from "@/components/forms/gov-forms";
 import { TransactionRow } from "@/components/transaction-row";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 
 /**
  * Government payments in and out of the treasury (spec §5).
@@ -22,7 +22,7 @@ export default async function GovPaymentsPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Government payments</h1>
         <p className="mt-1 text-sm text-muted">
-          Money leaving and entering the treasury. Government transfers move existing Aeros —
+          Money leaving and entering the treasury. Government transfers move existing Æ —
           only an approved issuance creates new supply.
         </p>
       </div>
@@ -71,7 +71,7 @@ function Stat({ label, value }: { label: string; value: number }) {
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold">
         {value.toLocaleString()}
-        <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>
+        <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>
       </p>
     </div>
   );

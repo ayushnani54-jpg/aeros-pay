@@ -2,7 +2,7 @@ import { searchTransactions } from "@/lib/queries";
 import { TransactionRow } from "@/components/transaction-row";
 import { GovReverseTransactionForm } from "@/components/forms/gov-marketplace-forms";
 import { reversedTransactionIds } from "@/lib/reversals";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 
 const TX_TYPES = [
   "",
@@ -154,7 +154,7 @@ function Stat({ label, value, plain = false }: { label: string; value: number; p
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-lg font-semibold">
         {value.toLocaleString()}
-        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>}
+        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>}
       </p>
     </div>
   );

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { APP_NAME, CURRENCY_NAME } from "@/lib/constants";
+import { APP_NAME, CURRENCY_SYMBOL } from "@/lib/constants";
 import { AerosLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HamburgerMenu } from "@/components/v6/hamburger-menu";
@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 export const metadata: Metadata = {
   title: `Terms & Conditions — ${APP_NAME} (Aerospay)`,
   description:
-    "Terms & Conditions for Aeros Pay (Aerospay): closed-loop virtual integer Aeros notice (non-fiat, non-crypto), account verification, escrow integrity, and 24-hour ban purge policy.",
+    "Terms & Conditions for Aeros Pay (Aerospay): closed-loop virtual integer Æ notice (non-fiat, non-crypto), account verification, escrow integrity, and 24-hour ban purge policy.",
   alternates: { canonical: "/terms" },
 };
 
@@ -49,8 +49,8 @@ export default async function TermsPage() {
               1. Virtual Currency Notice (Non-Fiat, Non-Crypto)
             </h2>
             <p>
-              {CURRENCY_NAME} is strictly a closed-loop virtual utility unit used exclusively inside{" "}
-              {APP_NAME}. {CURRENCY_NAME} is <strong>not</strong> real money, legal tender, a
+              {CURRENCY_SYMBOL} is strictly a closed-loop virtual utility unit used exclusively inside{" "}
+              {APP_NAME}. {CURRENCY_SYMBOL} is <strong>not</strong> real money, legal tender, a
               security, or a cryptocurrency. It has zero guaranteed monetary redemption value
               outside the platform and cannot be withdrawn to external bank accounts or crypto
               wallets.
@@ -88,7 +88,7 @@ export default async function TermsPage() {
               Fraud, abuse, spam, or attempts to exploit platform mechanics may result in temporary
               suspension or permanent ban. Suspended accounts retain their balances until the
               suspension ends. Permanently banned accounts have their remaining personal and company{" "}
-              {CURRENCY_NAME} swept back to the Central Reserve and all personal data permanently
+              {CURRENCY_SYMBOL} swept back to the Central Reserve and all personal data permanently
               deleted after 24 hours.
             </p>
           </div>
@@ -110,7 +110,7 @@ export default async function TermsPage() {
             <p>
               Promo codes distributed through Pixelized Games or platform events are single-use and
               non-transferable. The Aeros Market Index (AMI) Synthetic Market is an internal virtual
-              simulation priced strictly in whole-number {CURRENCY_NAME} with no real-world
+              simulation priced strictly in whole-number {CURRENCY_SYMBOL} with no real-world
               financial value or investment advice.
             </p>
           </div>

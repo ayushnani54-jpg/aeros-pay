@@ -9,7 +9,7 @@ import {
 } from "@/components/forms/gov-forms";
 import { formatTaxRateBp } from "@/lib/tax";
 import { formatDateTime } from "@/lib/datetime";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 
 export default async function GovTaxPage() {
   const [gov, companies, auditLogs] = await Promise.all([
@@ -52,7 +52,7 @@ export default async function GovTaxPage() {
         <div className="card p-5">
           <h2 className="mb-1 font-medium">Personal tax</h2>
           <p className="mb-4 text-sm text-muted">
-            Applies to user-to-user payments. A payment of exactly 1 {CURRENCY_NAME} is always
+            Applies to user-to-user payments. A payment of exactly 1 {CURRENCY_SYMBOL} is always
             tax-free.
           </p>
           <TaxRateForm currentPercent={gov.taxRateBp / 100} />

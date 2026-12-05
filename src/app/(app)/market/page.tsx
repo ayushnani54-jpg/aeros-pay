@@ -15,7 +15,7 @@ import {
   type SerializedUserApplication,
   type SerializedEmployerApplication,
 } from "@/components/v5/jobs-and-marketplace-panel";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 export default async function MarketPage({ searchParams }: PageProps<"/market">) {
@@ -174,7 +174,7 @@ export default async function MarketPage({ searchParams }: PageProps<"/market">)
                 <div className="shrink-0 text-right">
                   <p className="text-lg font-semibold">
                     {offer.unitPrice.toLocaleString()}{" "}
-                    <span className="text-xs font-medium text-muted">{CURRENCY_NAME}</span>
+                    <span className="text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>
                   </p>
                   <p className="text-xs text-muted">
                     {offer.quantityAvailable === null

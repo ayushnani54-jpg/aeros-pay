@@ -13,7 +13,7 @@ import {
   PausePromotionButton,
   RequestPromotionForm,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 /**
@@ -72,7 +72,7 @@ export default async function CompanyPromotionsPage() {
         <p className="mt-1 text-sm text-muted">
           Advertise one of your listings in the single Aeros Pay ad slot.
           {policy.enabled
-            ? ` The current rate is ${policy.dailyRate.toLocaleString()} ${CURRENCY_NAME} per day.`
+            ? ` The current rate is ${formatAeros(policy.dailyRate)} per day.`
             : " Promotions are paused for now."}
         </p>
       </div>
@@ -88,9 +88,9 @@ export default async function CompanyPromotionsPage() {
                     <p className="font-medium">{c.heading}</p>
                     <p className="text-sm text-muted">{c.shortDescription}</p>
                     <p className="mt-1 text-xs text-muted">
-                      {c.dailyRate.toLocaleString()} {CURRENCY_NAME}/day ·{" "}
+                      {formatAeros(c.dailyRate)}/day ·{" "}
                       {c.requestedDurationDays} day run · charged so far{" "}
-                      {c.totalCharged.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(c.totalCharged)}
                     </p>
                     {c.lastChargedOn && (
                       <p className="mt-1 text-xs text-muted">

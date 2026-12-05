@@ -31,7 +31,7 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
         <div className="card p-6">
           <p className="font-medium">Payments are paused</p>
           <p className="mt-1 text-sm text-muted">
-            Your account is suspended, so you cannot send Aeros right now. You can still receive
+            Your account is suspended, so you cannot send Æ right now. You can still receive
             payments and view your history.
           </p>
         </div>

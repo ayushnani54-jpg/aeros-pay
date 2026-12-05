@@ -23,14 +23,7 @@ import { recordAudit } from "./audit";
 import { transferInTx } from "./payments";
 import { governmentWallet, userWallet } from "./wallets";
 import { canUserSend } from "./status";
-import {
-  CURRENCY_NAME,
-  DEFAULT_LEVERAGE,
-  LEVERAGE_LEVELS,
-  MARKET_METHODOLOGY_VERSION,
-  MAX_LEVERAGE,
-  type MarketTimeframe,
-} from "./constants";
+import { DEFAULT_LEVERAGE, LEVERAGE_LEVELS, MARKET_METHODOLOGY_VERSION, MAX_LEVERAGE, type MarketTimeframe, formatAeros } from "./constants";
 
 /**
  * AEROS MARKET — INTERNAL SYNTHETIC MARKET & TRADING ENGINE (V4, Spec §§6, 7)
@@ -191,7 +184,7 @@ export function computeDeterministicStep(params: {
     ),
   );
 
-  // Convert basis points to whole-number Aeros delta (ensure at least ±1 Aeros
+  // Convert basis points to whole-number Aeros delta (ensure at least ±Æ1
   // movement when |totalChangeBp| >= 45 bp so integer prices around 100 show realistic candles)
   let rawDelta = Math.round((params.openPrice * totalChangeBp) / 10000);
   if (rawDelta === 0 && Math.abs(totalChangeBp) >= 45) {
@@ -961,7 +954,7 @@ export async function placeMarketOrder(params: {
       );
       if (executionPrice > maxAcceptablePrice) {
         throw new MarketError(
-          `Market price moved to ${executionPrice} ${CURRENCY_NAME} (above your ${maxAcceptablePrice} ${CURRENCY_NAME} slippage limit). Please review and submit again.`,
+          `Market price moved to ${formatAeros(executionPrice)} (above your ${formatAeros(maxAcceptablePrice)} slippage limit). Please review and submit again.`,
         );
       }
     } else {
@@ -970,7 +963,7 @@ export async function placeMarketOrder(params: {
       );
       if (executionPrice < minAcceptablePrice) {
         throw new MarketError(
-          `Market price moved to ${executionPrice} ${CURRENCY_NAME} (below your ${minAcceptablePrice} ${CURRENCY_NAME} slippage limit). Please review and submit again.`,
+          `Market price moved to ${formatAeros(executionPrice)} (below your ${formatAeros(minAcceptablePrice)} slippage limit). Please review and submit again.`,
         );
       }
     }
@@ -988,7 +981,7 @@ export async function placeMarketOrder(params: {
         to: governmentWallet(gov.id),
         amount: totalAeros,
         type: "MARKET_TRADE_BUY",
-        reason: `Market BUY ${orderNumber}: ${params.quantity} AMI @ ${executionPrice} ${CURRENCY_NAME}`,
+        reason: `Market BUY ${orderNumber}: ${params.quantity} AMI @ ${formatAeros(executionPrice)}`,
         forcedTaxRateBp: 0,
       });
       txRef = transfer.txRef;
@@ -1025,7 +1018,7 @@ export async function placeMarketOrder(params: {
         to: userWallet(user.id),
         amount: totalAeros,
         type: "MARKET_TRADE_SELL",
-        reason: `Market SELL ${orderNumber}: ${params.quantity} AMI @ ${executionPrice} ${CURRENCY_NAME}`,
+        reason: `Market SELL ${orderNumber}: ${params.quantity} AMI @ ${formatAeros(executionPrice)}`,
         forcedTaxRateBp: 0,
       });
       txRef = transfer.txRef;
@@ -1064,7 +1057,7 @@ export async function placeMarketOrder(params: {
       );
       if (user.balance < collateralRequired) {
         throw new MarketError(
-          `Insufficient collateral for short order: opening ${params.quantity} short unit(s) @ ${executionPrice} ${CURRENCY_NAME} requires ${collateralRequired.toLocaleString()} ${CURRENCY_NAME} collateral (${(state.shortCollateralRatioBp / 100).toFixed(0)}%), but your balance is ${user.balance.toLocaleString()} ${CURRENCY_NAME}.`,
+          `Insufficient collateral for short order: opening ${params.quantity} short unit(s) @ ${formatAeros(executionPrice)} requires ${formatAeros(collateralRequired)} collateral (${(state.shortCollateralRatioBp / 100).toFixed(0)}%), but your balance is ${formatAeros(user.balance)}.`,
         );
       }
 
@@ -1073,7 +1066,7 @@ export async function placeMarketOrder(params: {
         to: governmentWallet(gov.id),
         amount: collateralRequired,
         type: "MARKET_TRADE_BUY",
-        reason: `Market SHORT Collateral Lock ${orderNumber}: ${params.quantity} AMI @ ${executionPrice} ${CURRENCY_NAME} (${collateralRequired} ${CURRENCY_NAME} collateral)`,
+        reason: `Market SHORT Collateral Lock ${orderNumber}: ${params.quantity} AMI @ ${formatAeros(executionPrice)} (${formatAeros(collateralRequired)} collateral)`,
         forcedTaxRateBp: 0,
       });
       txRef = transfer.txRef;
@@ -1122,7 +1115,7 @@ export async function placeMarketOrder(params: {
           to: userWallet(user.id),
           amount: payoutAeros,
           type: "MARKET_TRADE_SELL",
-          reason: `Market COVER Settlement ${orderNumber}: covered ${params.quantity} AMI @ ${executionPrice} ${CURRENCY_NAME} (collateral ${releasedCollateral}, P/L ${realizedPnlDelta >= 0 ? "+" : ""}${realizedPnlDelta})`,
+          reason: `Market COVER Settlement ${orderNumber}: covered ${params.quantity} AMI @ ${formatAeros(executionPrice)} (collateral ${releasedCollateral}, P/L ${realizedPnlDelta >= 0 ? "+" : ""}${realizedPnlDelta})`,
           forcedTaxRateBp: 0,
         });
         txRef = transfer.txRef;
@@ -1241,8 +1234,8 @@ export async function placeMarketOrder(params: {
       actorLabel: user.username,
       targetType: "MARKET_ORDER",
       targetId: createdOrder.id,
-      previousValue: `${executionPrice} ${CURRENCY_NAME}`,
-      newValue: `${orderNumber}: ${effectiveSide} ${params.quantity} AMI @ ${executionPrice} ${CURRENCY_NAME} (${totalAeros} ${CURRENCY_NAME}, post=${postTradePrice})`,
+      previousValue: `${formatAeros(executionPrice)}`,
+      newValue: `${orderNumber}: ${effectiveSide} ${params.quantity} AMI @ ${formatAeros(executionPrice)} (${formatAeros(totalAeros)}, post=${postTradePrice})`,
       metadata: {
         orderNumber,
         side: effectiveSide,
@@ -1473,7 +1466,7 @@ export async function openHedgePosition(params: {
 
     if (user.balance < marginLocked) {
       throw new MarketError(
-        `Insufficient Aeros balance for margin. Required: ${marginLocked} ${CURRENCY_NAME} (${leverage}x leverage on ${costBasis} ${CURRENCY_NAME} notional).`,
+        `Insufficient Æ balance for margin. Required: ${formatAeros(marginLocked)} (${leverage}x leverage on ${formatAeros(costBasis)} notional).`,
       );
     }
 
@@ -1521,7 +1514,7 @@ export async function openHedgePosition(params: {
       actorLabel: user.username,
       targetType: "MARKET_TRADE_POSITION",
       targetId: createdPos.id,
-      previousValue: `${executionPrice} ${CURRENCY_NAME}`,
+      previousValue: `${formatAeros(executionPrice)}`,
       newValue: `${positionNumber}: ${params.direction} ${params.quantity} AMI @ ${executionPrice} (${leverage}x, margin=${marginLocked})`,
     });
 
@@ -1594,7 +1587,7 @@ export async function closeHedgePosition(params: {
         to: userWallet(user.id),
         amount: safePayout,
         type: "MARKET_TRADE_SELL",
-        reason: `Close ${pos.direction} position ${pos.positionNumber} @ ${closePrice} (P&L: ${unrealizedPnl >= 0 ? "+" : ""}${unrealizedPnl} ${CURRENCY_NAME})`,
+        reason: `Close ${pos.direction} position ${pos.positionNumber} @ ${closePrice} (P&L: ${unrealizedPnl >= 0 ? "+" : ""}${formatAeros(unrealizedPnl)})`,
         forcedTaxRateBp: 0,
       });
       closeTxRef = transferRes.txRef;

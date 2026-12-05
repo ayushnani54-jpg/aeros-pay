@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { AerosLogo } from "@/components/logo";
-import { APP_NAME, CURRENCY_NAME } from "@/lib/constants";
+import { APP_NAME, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 interface BondHolding {
   id: string;
@@ -60,7 +60,7 @@ export default function PrototypePage() {
       treasuryBalance: prev.treasuryBalance - ubiSurplusPool,
       userBalances: prev.userBalances + ubiSurplusPool,
     }));
-    alert(`Universal Basic Dividend disbursed! 10,000 citizens received ${ubiPerCitizen} Aeros each. Zero fractional drift.`);
+    alert(`Universal Basic Dividend disbursed! 10,000 citizens received ${formatAeros(ubiPerCitizen)} each. Zero fractional drift.`);
   };
 
   const handleVoteReferendum = (type: "YES" | "NO") => {
@@ -383,7 +383,7 @@ export default function PrototypePage() {
             <div className="h-4 w-px bg-border"></div>
             <div className="text-right font-mono text-xs">
               <span className="text-muted">AMI Index: </span>
-              <span className="font-bold text-foreground">{simEconomy.amiPrice} {CURRENCY_NAME}</span>
+              <span className="font-bold text-foreground">{formatAeros(simEconomy.amiPrice)}</span>
             </div>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function PrototypePage() {
           </div>
           <div className="flex items-center gap-3">
             <span className="font-bold text-emerald-700">
-              = {accountedSupply.toLocaleString("en-IN")} {CURRENCY_NAME}
+              = {formatAeros(accountedSupply)}
             </span>
             <span className={`rounded px-2 py-0.5 text-[11px] font-bold ${supplyDiscrepancy === 0 ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
               {supplyDiscrepancy === 0 ? "0 DISCREPANCY (PASS)" : `DRIFT: ${supplyDiscrepancy}`}
@@ -467,7 +467,7 @@ export default function PrototypePage() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Universal Basic Dividend (UBI) Payout Engine</h3>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Treasury Surplus Allocation ({CURRENCY_NAME})</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Treasury Surplus Allocation ({CURRENCY_SYMBOL})</label>
                   <input
                     type="number"
                     value={ubiSurplusPool}
@@ -484,11 +484,11 @@ export default function PrototypePage() {
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Dividend Per Citizen:</span>
-                    <span className="font-bold text-emerald-700">+{ubiPerCitizen} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-emerald-700">{formatAeros(ubiPerCitizen, { signed: true })}</span>
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Fractional Remainder:</span>
-                    <span className="text-foreground">{ubiRemainder} {CURRENCY_NAME} (Held in Treasury)</span>
+                    <span className="text-foreground">{formatAeros(ubiRemainder)} (Held in Treasury)</span>
                   </div>
                 </div>
 
@@ -505,7 +505,7 @@ export default function PrototypePage() {
                 </div>
 
                 <p className="text-sm font-semibold text-foreground">
-                  &ldquo;Reduce P2P Transfer Tax from 1.0% to 0.75% for Transactions under 500 {CURRENCY_NAME}&rdquo;
+                  &ldquo;Reduce P2P Transfer Tax from 1.0% to 0.75% for Transactions under 500 {CURRENCY_SYMBOL}&rdquo;
                 </p>
                 <p className="text-xs text-muted">
                   Aimed at stimulating citizen micro-commerce and social feed tipping.
@@ -564,8 +564,8 @@ export default function PrototypePage() {
                 <div className="text-xs font-mono space-y-1.5">
                   <div className="flex justify-between"><span className="text-muted">Employer:</span> <span>@skyline_robotics</span></div>
                   <div className="flex justify-between"><span className="text-muted">Contractor:</span> <span>@arjun_engineer</span></div>
-                  <div className="flex justify-between"><span className="text-muted">Contract Total:</span> <span className="font-bold">12,000 {CURRENCY_NAME}</span></div>
-                  <div className="flex justify-between"><span className="text-muted">Disputed Escrow:</span> <span className="font-bold text-amber-700">{jobEscrowLocked.toLocaleString()} {CURRENCY_NAME}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">Contract Total:</span> <span className="font-bold">12,000 {CURRENCY_SYMBOL}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">Disputed Escrow:</span> <span className="font-bold text-amber-700">{formatAeros(jobEscrowLocked)}</span></div>
                 </div>
 
                 <div className="rounded-lg bg-surface p-2.5 text-xs font-mono space-y-1 border border-border">
@@ -586,17 +586,17 @@ export default function PrototypePage() {
                 <div className="grid grid-cols-3 gap-3 font-mono text-xs">
                   <div className="rounded-lg bg-surface p-3 border border-border space-y-1">
                     <div className="font-bold text-foreground">Juror #1</div>
-                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_NAME}</div>
+                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_SYMBOL}</div>
                     <div className="text-emerald-700 font-bold pt-1">{jurorVotes.j1 || "Awaiting Ballot"}</div>
                   </div>
                   <div className="rounded-lg bg-surface p-3 border border-border space-y-1">
                     <div className="font-bold text-foreground">Juror #2</div>
-                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_NAME}</div>
+                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_SYMBOL}</div>
                     <div className="text-emerald-700 font-bold pt-1">{jurorVotes.j2 || "Awaiting Ballot"}</div>
                   </div>
                   <div className="rounded-lg bg-surface p-3 border border-border space-y-1">
                     <div className="font-bold text-foreground">Juror #3</div>
-                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_NAME}</div>
+                    <div className="text-[10px] text-muted">Stake: 50 {CURRENCY_SYMBOL}</div>
                     <div className="text-red-700 font-bold pt-1">{jurorVotes.j3 || "Awaiting Ballot"}</div>
                   </div>
                 </div>
@@ -636,7 +636,7 @@ export default function PrototypePage() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Payroll Execution</h3>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Gross Payroll ({CURRENCY_NAME})</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Gross Payroll ({CURRENCY_SYMBOL})</label>
                   <input
                     type="number"
                     value={payrollGross}
@@ -649,15 +649,15 @@ export default function PrototypePage() {
                 <div className="rounded-lg bg-surface p-3 font-mono text-xs space-y-1.5 border border-border">
                   <div className="flex justify-between text-muted">
                     <span>Treasury Withholding (5%):</span>
-                    <span className="text-amber-700 font-bold">+{payrollTax.toLocaleString()} {CURRENCY_NAME}</span>
+                    <span className="text-amber-700 font-bold">{formatAeros(payrollTax, { signed: true })}</span>
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Net Employee Salaries:</span>
-                    <span className="text-emerald-700 font-bold">{payrollNet.toLocaleString()} {CURRENCY_NAME}</span>
+                    <span className="text-emerald-700 font-bold">{formatAeros(payrollNet)}</span>
                   </div>
                   <div className="flex justify-between text-muted border-t border-border pt-1">
                     <span>Company Balance Debit:</span>
-                    <span className="font-bold text-foreground">-{payrollGross.toLocaleString()} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-foreground">{formatAeros(-(payrollGross))}</span>
                   </div>
                 </div>
 
@@ -745,7 +745,7 @@ export default function PrototypePage() {
 
                 <div className="text-center py-2">
                   <div className="text-4xl font-extrabold font-mono text-foreground">{acsScore}</div>
-                  <div className="text-xs text-muted mt-1">Max Borrowing Capacity: <strong className="text-emerald-700">{acsBorrowingLimit.toLocaleString()} {CURRENCY_NAME}</strong></div>
+                  <div className="text-xs text-muted mt-1">Max Borrowing Capacity: <strong className="text-emerald-700">{formatAeros(acsBorrowingLimit)}</strong></div>
                 </div>
 
                 <div className="space-y-3 text-xs">
@@ -802,7 +802,7 @@ export default function PrototypePage() {
             <div className="card p-6">
               <h2 className="text-xl font-bold tracking-tight text-foreground">Sovereign Treasury Bonds & Term Yields</h2>
               <p className="text-xs text-muted mt-1 max-w-3xl">
-                Absorbs excess circulating Aeros during market growth by letting Citizens and Companies lock capital for 7, 30, or 90 days at an annualized coupon rate backed by the Government Treasury.
+                Absorbs excess circulating Æ during market growth by letting Citizens and Companies lock capital for 7, 30, or 90 days at an annualized coupon rate backed by the Government Treasury.
               </p>
             </div>
 
@@ -811,7 +811,7 @@ export default function PrototypePage() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Issue Bond Subscription</h3>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Principal Amount ({CURRENCY_NAME})</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Principal Amount ({CURRENCY_SYMBOL})</label>
                   <input
                     type="number"
                     value={bondPrincipal}
@@ -852,11 +852,11 @@ export default function PrototypePage() {
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Calculated Yield:</span>
-                    <span className="font-bold text-emerald-700">+{calculatedYield} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-emerald-700">{formatAeros(calculatedYield, { signed: true })}</span>
                   </div>
                   <div className="flex justify-between text-muted border-t border-border pt-1">
                     <span>Maturity Total:</span>
-                    <span className="font-bold text-foreground">{(bondPrincipal + calculatedYield).toLocaleString("en-IN")} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-foreground">{formatAeros((bondPrincipal + calculatedYield))}</span>
                   </div>
                 </div>
 
@@ -887,10 +887,10 @@ export default function PrototypePage() {
                       {bondHoldings.map((b) => (
                         <tr key={b.id}>
                           <td className="py-3 font-semibold text-foreground">{b.id}</td>
-                          <td className="py-3 font-bold text-foreground">{b.principal.toLocaleString("en-IN")} {CURRENCY_NAME}</td>
+                          <td className="py-3 font-bold text-foreground">{formatAeros(b.principal)}</td>
                           <td className="py-3 text-muted">{b.tenorDays}d</td>
                           <td className="py-3 text-muted">{(b.apyBp / 100).toFixed(1)}%</td>
-                          <td className="py-3 font-bold text-emerald-700">+{b.yieldAeros} {CURRENCY_NAME}</td>
+                          <td className="py-3 font-bold text-emerald-700">{formatAeros(b.yieldAeros, { signed: true })}</td>
                           <td className="py-3 text-right">
                             <button onClick={() => handleRedeemBond(b.id)} className="btn btn-secondary px-2 py-1 text-[11px]">
                               Redeem
@@ -923,7 +923,7 @@ export default function PrototypePage() {
                 <h3 className="text-xs font-bold uppercase tracking-wider text-muted">Declare Quarterly Dividend Pool</h3>
 
                 <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Gross Company Distribution ({CURRENCY_NAME})</label>
+                  <label className="block text-xs font-medium text-foreground mb-1">Gross Company Distribution ({CURRENCY_SYMBOL})</label>
                   <input
                     type="number"
                     value={divGrossPool}
@@ -937,15 +937,15 @@ export default function PrototypePage() {
                 <div className="rounded-lg bg-surface p-3 font-mono text-xs space-y-1.5 border border-border">
                   <div className="flex justify-between text-muted">
                     <span>Gov Withholding Tax (5%):</span>
-                    <span className="font-bold text-amber-700">+{govTaxDeducted.toLocaleString("en-IN")} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-amber-700">{formatAeros(govTaxDeducted, { signed: true })}</span>
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Net Shareholder Pool:</span>
-                    <span className="font-bold text-emerald-700">{netShareholderPool.toLocaleString("en-IN")} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-emerald-700">{formatAeros(netShareholderPool)}</span>
                   </div>
                   <div className="flex justify-between text-muted border-t border-border pt-1">
                     <span>Dividend Per Share:</span>
-                    <span className="font-bold text-foreground">{perShareDividend} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-foreground">{CURRENCY_SYMBOL}{perShareDividend}</span>
                   </div>
                 </div>
 
@@ -983,7 +983,7 @@ export default function PrototypePage() {
                           <td className="py-3 font-bold text-foreground">{s.shares.toLocaleString()}</td>
                           <td className="py-3 text-muted">{s.pct.toFixed(2)}%</td>
                           <td className="py-3 text-right font-bold text-emerald-700">
-                            {Math.floor((netShareholderPool * s.shares) / 10000).toLocaleString("en-IN")} {CURRENCY_NAME}
+                            {formatAeros(Math.floor((netShareholderPool * s.shares) / 10000))}
                           </td>
                         </tr>
                       ))}
@@ -1003,7 +1003,7 @@ export default function PrototypePage() {
             <div className="card p-6">
               <h2 className="text-xl font-bold tracking-tight text-foreground">Multi-Signature Corporate Treasury (2-of-3 Quorum)</h2>
               <p className="text-xs text-muted mt-1 max-w-3xl">
-                Major corporate expenditures (&gt; 5,000 Aeros) require cryptographic quorum approval from at least 2 authorized company officers before funds release from corporate escrow.
+                Major corporate expenditures (&gt; Æ5,000) require cryptographic quorum approval from at least 2 authorized company officers before funds release from corporate escrow.
               </p>
             </div>
 
@@ -1011,7 +1011,7 @@ export default function PrototypePage() {
               <div className="flex flex-wrap items-center justify-between border-b border-border pb-4 gap-2">
                 <div>
                   <span className="text-xs font-mono text-muted">PROPOSAL ID: #MS-9021</span>
-                  <h3 className="text-base font-bold text-foreground">Purchase of Cloud GPU Cluster (30,000 {CURRENCY_NAME})</h3>
+                  <h3 className="text-base font-bold text-foreground">Purchase of Cloud GPU Cluster (30,000 {CURRENCY_SYMBOL})</h3>
                 </div>
                 <span className={`rounded px-2.5 py-1 text-xs font-bold ${proposalExecuted ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>
                   {proposalExecuted ? "EXECUTED (2/2 QUORUM)" : `PENDING QUORUM (${approvalsCount}/2 Approvals)`}
@@ -1145,11 +1145,11 @@ export default function PrototypePage() {
                 <div className="rounded-lg bg-surface p-3 font-mono text-xs space-y-1 border border-border">
                   <div className="flex justify-between text-muted">
                     <span>Required Margin:</span>
-                    <span className="font-bold text-foreground">{requiredMargin.toLocaleString()} {CURRENCY_NAME}</span>
+                    <span className="font-bold text-foreground">{formatAeros(requiredMargin)}</span>
                   </div>
                   <div className="flex justify-between text-muted">
                     <span>Current Benchmark:</span>
-                    <span className="text-foreground">{simEconomy.amiPrice} {CURRENCY_NAME}</span>
+                    <span className="text-foreground">{formatAeros(simEconomy.amiPrice)}</span>
                   </div>
                 </div>
 
@@ -1185,7 +1185,7 @@ export default function PrototypePage() {
                           <td className="py-3">{pos.qty} units</td>
                           <td className="py-3 text-muted">{pos.leverage}x</td>
                           <td className="py-3">{pos.entryPrice}</td>
-                          <td className="py-3 font-bold">{pos.marginLocked} {CURRENCY_NAME}</td>
+                          <td className="py-3 font-bold">{formatAeros(pos.marginLocked)}</td>
                           <td className="py-3 text-right">
                             <button onClick={() => handleClosePosition(pos.id, 200)} className="btn btn-secondary px-2 py-1 text-[11px]">
                               Close (+200)
@@ -1273,7 +1273,7 @@ export default function PrototypePage() {
                 </div>
                 <div className="flex justify-between text-muted">
                   <span>PROVEN TOTAL SUPPLY:</span>
-                  <span className="font-bold text-emerald-700">{simEconomy.totalSupply.toLocaleString("en-IN")} {CURRENCY_NAME}</span>
+                  <span className="font-bold text-emerald-700">{formatAeros(simEconomy.totalSupply)}</span>
                 </div>
                 <div className="flex justify-between text-muted">
                   <span>ROOT SHA-256 HASH:</span>

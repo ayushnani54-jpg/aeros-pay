@@ -66,7 +66,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             {user.suspendedUntil
               ? ` for another ${formatSuspensionRemaining(user.suspendedUntil)} (until ${formatDateTime(user.suspendedUntil)})`
               : ""}
-            . You can still receive Aeros and view your account, but not send.
+            . You can still receive Æ and view your account, but not send.
             {user.suspensionReason ? ` Reason: ${user.suspensionReason}` : ""}
           </div>
         )}

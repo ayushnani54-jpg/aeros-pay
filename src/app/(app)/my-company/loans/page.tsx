@@ -15,7 +15,7 @@ import {
   PayInstalmentButton,
 } from "@/components/forms/company-forms";
 import { InstalmentStatusBadge, LoanStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import type { LoanInstalment } from "@/db/schema";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
@@ -108,7 +108,7 @@ export default async function CompanyLoansPage() {
                 <div>
                   <p className="font-medium">{loan.loanNumber}</p>
                   <p className="text-xs text-muted">
-                    {(loan.principal ?? loan.requestedAmount).toLocaleString()} {CURRENCY_NAME} ·{" "}
+                    {formatAeros((loan.principal ?? loan.requestedAmount))} ·{" "}
                     {formatDate(loan.createdAt)}
                   </p>
                   {loan.rejectionReason && (
@@ -156,7 +156,7 @@ function LoanCard({
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted">
               Awaiting Reserve Authority review. You requested{" "}
-              {loan.requestedAmount.toLocaleString()} {CURRENCY_NAME}.
+              {formatAeros(loan.requestedAmount)}.
             </p>
             <CancelLoanButton loanId={loan.id} />
           </div>
@@ -168,7 +168,7 @@ function LoanCard({
             <dl className="space-y-1 text-sm">
               <Row
                 label="Principal"
-                value={`${(loan.principal ?? 0).toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros((loan.principal ?? 0))}`}
               />
               <Row
                 label="Interest rate"
@@ -176,11 +176,11 @@ function LoanCard({
               />
               <Row
                 label="Total interest"
-                value={`${(loan.totalInterest ?? 0).toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros((loan.totalInterest ?? 0))}`}
               />
               <Row
                 label="Total payable"
-                value={`${totalPayable.toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros(totalPayable)}`}
               />
               <Row
                 label="Instalments"
@@ -299,16 +299,16 @@ function InstalmentNotice({
       <dl className="mt-3 space-y-1 text-sm">
         <Row
           label="Principal"
-          value={`${instalment.principalPortion.toLocaleString()} ${CURRENCY_NAME}`}
+          value={`${formatAeros(instalment.principalPortion)}`}
         />
         <Row
           label="Interest"
-          value={`${instalment.interestPortion.toLocaleString()} ${CURRENCY_NAME}`}
+          value={`${formatAeros(instalment.interestPortion)}`}
         />
         <div className="flex justify-between border-t border-border pt-1 font-medium">
           <dt>Total due</dt>
           <dd>
-            {instalment.totalDue.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(instalment.totalDue)}
           </dd>
         </div>
       </dl>

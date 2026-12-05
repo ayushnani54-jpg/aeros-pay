@@ -1,7 +1,7 @@
 import { getActingContext } from "@/lib/auth";
 import { getGovernmentFeatureFlags } from "@/lib/queries";
 import { getUserRefundRequests } from "@/lib/refunds";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { CreateRefundRequestForm } from "@/components/v4/v4-forms";
 
@@ -20,7 +20,7 @@ export default async function RefundCenterPage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Refund Center</h1>
         <p className="mt-1 text-sm text-muted">
-          Submit a refund request for a virtual {CURRENCY_NAME} transaction and track review decisions.
+          Submit a refund request for a virtual {CURRENCY_SYMBOL} transaction and track review decisions.
         </p>
       </div>
 
@@ -29,8 +29,8 @@ export default async function RefundCenterPage() {
           How Refund Requests Are Reviewed &amp; Settled
         </p>
         <p>
-          • <strong>Virtual {CURRENCY_NAME} Refund / Adjustment:</strong> Requests a virtual{" "}
-          {CURRENCY_NAME} credit from the Central Reserve in relation to a ledger transaction or
+          • <strong>Virtual {CURRENCY_SYMBOL} Refund / Adjustment:</strong> Requests a virtual{" "}
+          {CURRENCY_SYMBOL} credit from the Central Reserve in relation to a ledger transaction or
           platform issue.
         </p>
       </section>
@@ -64,12 +64,12 @@ export default async function RefundCenterPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono font-semibold">{r.refundNumber}</span>
                     <span className="rounded bg-surface px-2 py-0.5 text-xs text-muted">
-                      {`Virtual ${CURRENCY_NAME} Refund`}
+                      {`Virtual ${CURRENCY_SYMBOL} Refund`}
                     </span>
                     <RefundStatusBadge status={r.status} />
                   </div>
                   <div className="font-semibold">
-                    {r.requestedAerosAmount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(r.requestedAerosAmount)}
                   </div>
                 </div>
 
@@ -103,7 +103,7 @@ export default async function RefundCenterPage() {
                     <p className="mt-0.5 text-muted">{r.governmentDecisionNote}</p>
                     {r.approvedAerosAmount !== null && (
                       <p className="mt-0.5 text-[11px] text-muted">
-                        Approved amount: {r.approvedAerosAmount.toLocaleString()} {CURRENCY_NAME}
+                        Approved amount: {formatAeros(r.approvedAerosAmount)}
                         {r.settlementTxRef ? ` · Settlement ref: ${r.settlementTxRef}` : ""}
                       </p>
                     )}

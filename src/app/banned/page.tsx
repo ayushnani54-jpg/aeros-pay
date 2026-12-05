@@ -24,7 +24,7 @@ export default async function BannedPage() {
         <h1 className="text-xl font-semibold tracking-tight">Account banned</h1>
         <p className="mt-3 text-sm text-muted">
           Your account has been permanently banned by the Government, so you cannot send or
-          receive Aeros.
+          receive Æ.
         </p>
         {user.banReason && (
           <p className="mt-3 rounded-md bg-surface p-3 text-sm">Reason: {user.banReason}</p>

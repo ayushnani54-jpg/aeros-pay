@@ -7,7 +7,7 @@ export const DEFAULT_FEATURE_FLAGS: Record<string, { enabled: boolean; displayNa
   aeros_exchange: {
     enabled: false,
     displayName: "Aeros Exchange",
-    description: "INR-to-Aeros purchases and package policies (Temporarily paused for V6 rollout)",
+    description: "INR-to-Æ purchases and package policies (Temporarily paused for V6 rollout)",
   },
   trading_terminal: {
     enabled: false,
@@ -42,7 +42,7 @@ export const DEFAULT_FEATURE_FLAGS: Record<string, { enabled: boolean; displayNa
   citizen_transfers: {
     enabled: true,
     displayName: "Citizen Transfers",
-    description: "Direct P2P Aeros transfers between citizens",
+    description: "Direct P2P Æ transfers between citizens",
   },
 };
 

@@ -158,7 +158,7 @@ export function ShareInviteActions({
       try {
         await navigator.share({
           title: `Join @${username} on Aeros Pay`,
-          text: `Join Aeros Pay using my invitation link and get started with bonus Aeros!`,
+          text: `Join Aeros Pay using my invitation link and get started with bonus Æ!`,
           url: inviteUrl,
         });
         return;
@@ -192,7 +192,7 @@ export function ShareInviteActions({
         onClick={() => void copy(inviteUrl, "invite")}
         className="btn btn-secondary min-h-[44px] sm:min-h-[36px] text-xs"
       >
-        {copiedWhich === "invite" ? "Copied Invite Link ✓" : "Copy Invite Link (+100 Aeros)"}
+        {copiedWhich === "invite" ? "Copied Invite Link ✓" : "Copy Invite Link (+Æ100)"}
       </button>
       <button
         type="button"

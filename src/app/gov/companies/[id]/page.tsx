@@ -17,7 +17,7 @@ import {
   SaleStatusBadge,
 } from "@/components/status-badge";
 import { TransactionRow } from "@/components/transaction-row";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { effectiveCompanyStatus } from "@/lib/status";
 
@@ -106,7 +106,7 @@ export default async function GovCompanyDetail({ params }: PageProps<"/gov/compa
           {valuation.salesFigure.toLocaleString()} lifetime sales ×{" "}
           {(valuation.multiplierBp / 10000).toFixed(2)} ={" "}
           <span className="font-medium text-foreground">
-            {valuation.valuation.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(valuation.valuation)}
           </span>
         </p>
         <p className="mt-1 text-xs text-muted">
@@ -173,7 +173,7 @@ export default async function GovCompanyDetail({ params }: PageProps<"/gov/compa
                 <div>
                   <p className="font-medium">{loan.loanNumber}</p>
                   <p className="text-xs text-muted">
-                    {(loan.principal ?? loan.requestedAmount).toLocaleString()} {CURRENCY_NAME} ·{" "}
+                    {formatAeros((loan.principal ?? loan.requestedAmount))} ·{" "}
                     {formatDate(loan.createdAt)}
                   </p>
                 </div>
@@ -192,7 +192,7 @@ export default async function GovCompanyDetail({ params }: PageProps<"/gov/compa
               <div key={offer.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <div>
                   <p className="font-medium">
-                    {offer.amount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(offer.amount)}
                   </p>
                   <p className="text-xs text-muted">
                     from {offer.offerorType === "GOVERNMENT" ? "Government" : "a user"} ·{" "}
@@ -224,7 +224,7 @@ export default async function GovCompanyDetail({ params }: PageProps<"/gov/compa
                 </div>
                 <div className="text-right">
                   <p className="font-mono">
-                    {invoice.total.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(invoice.total)}
                   </p>
                   <InvoiceStatusBadge status={invoice.status} />
                 </div>
@@ -292,7 +292,7 @@ function Stat({ label, value, plain = false }: { label: string; value: number; p
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-lg font-semibold">
         {value.toLocaleString()}
-        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>}
+        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>}
       </p>
     </div>
   );

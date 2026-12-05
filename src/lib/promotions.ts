@@ -14,14 +14,7 @@ import { notifyUser } from "./notify";
 import { recordAudit } from "./audit";
 import { isUniqueViolation } from "./db-errors";
 import { istDateKey } from "./datetime";
-import {
-  OFFICIAL_PROMOTION_KINDS,
-  PROMOTION_CTA_MAX_LENGTH,
-  PROMOTION_DESCRIPTION_MAX_LENGTH,
-  PROMOTION_HEADING_MAX_LENGTH,
-  PROMOTION_MAX_DURATION_DAYS,
-  type OfficialPromotionKind,
-} from "./constants";
+import { OFFICIAL_PROMOTION_KINDS, PROMOTION_CTA_MAX_LENGTH, PROMOTION_DESCRIPTION_MAX_LENGTH, PROMOTION_HEADING_MAX_LENGTH, PROMOTION_MAX_DURATION_DAYS, type OfficialPromotionKind, formatAeros } from "./constants";
 import type { Company, PromotionCampaign } from "@/db/schema";
 
 /**
@@ -350,7 +343,7 @@ export async function reviewPromotion(params: {
           company.ownerUserId,
           params.approve ? "PROMOTION_APPROVED" : "PROMOTION_REJECTED",
           params.approve
-            ? `Your promotion "${campaign.heading}" was approved at ${gov.dailyRate.toLocaleString()} Aeros per day. Activate it when you are ready.`
+            ? `Your promotion "${campaign.heading}" was approved at ${formatAeros(gov.dailyRate)} per day. Activate it when you are ready.`
             : `Your promotion "${campaign.heading}" was rejected: ${reason}`,
           "/my-company/promotions",
         );
@@ -698,7 +691,7 @@ export async function runPromotionCharges(now = new Date()): Promise<ChargeOutco
           db,
           company.ownerUserId,
           "PROMOTION_COMPLETED",
-          `Your promotion "${active.heading}" has finished its run. Total charged: ${active.totalCharged.toLocaleString()} Aeros.`,
+          `Your promotion "${active.heading}" has finished its run. Total charged: ${formatAeros(active.totalCharged)}.`,
           "/my-company/promotions",
         );
       }
@@ -764,7 +757,7 @@ export async function runPromotionCharges(now = new Date()): Promise<ChargeOutco
         notify: {
           senderType: "PROMOTION_CHARGED",
           senderMessage: (r) =>
-            `${amount.toLocaleString()} Aeros charged for today's promotion slot. Ref ${r.txRef}.`,
+            `${formatAeros(amount)} charged for today's promotion slot. Ref ${r.txRef}.`,
         },
       });
 
@@ -812,7 +805,7 @@ export async function runPromotionCharges(now = new Date()): Promise<ChargeOutco
           tx,
           company.ownerUserId,
           "PROMOTION_PAUSED",
-          `Your promotion "${active.heading}" was paused: ${company.name} could not cover today's ${amount.toLocaleString()} Aeros slot charge. Top up the company wallet and resume it.`,
+          `Your promotion "${active.heading}" was paused: ${company.name} could not cover today's ${formatAeros(amount)} slot charge. Top up the company wallet and resume it.`,
           "/my-company/promotions",
         );
       }

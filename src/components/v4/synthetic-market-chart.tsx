@@ -2,7 +2,7 @@
 
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { placeMarketOrderAction } from "@/actions/v4";
-import { CURRENCY_NAME, type MarketTimeframe } from "@/lib/constants";
+import { type MarketTimeframe, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import {
   clampCandleWindow,
   computeVisibleYScale,
@@ -479,7 +479,7 @@ export function SyntheticMarketTerminal({
           <div>
             <div className="flex items-center gap-2">
               <span className="rounded bg-[#111111] px-2 py-0.5 font-mono text-xs font-medium text-white">
-                AMI / {CURRENCY_NAME.toUpperCase()}
+                AMI / {CURRENCY_SYMBOL}
               </span>
               <span className="text-xs text-muted">
                 Synthetic Index · {methodologyVersion}
@@ -488,7 +488,7 @@ export function SyntheticMarketTerminal({
             <div className="mt-2 flex items-baseline gap-3">
               <p className="text-3xl font-semibold tracking-tight">
                 {currentPrice.toLocaleString()}{" "}
-                <span className="text-base font-medium text-muted">{CURRENCY_NAME}</span>
+                <span className="text-base font-medium text-muted">{CURRENCY_SYMBOL}</span>
               </p>
               <span
                 className={`text-sm font-medium ${
@@ -496,12 +496,12 @@ export function SyntheticMarketTerminal({
                 }`}
               >
                 {isPositive24h ? "+" : ""}
-                {stats24h.changeAeros.toLocaleString()} {CURRENCY_NAME} ({stats24h.changePercent})
+                {formatAeros(stats24h.changeAeros)} ({stats24h.changePercent})
               </span>
             </div>
             <p className="mt-1 text-xs text-muted">
-              Previous bucket: {previousPrice.toLocaleString()} {CURRENCY_NAME} · Bounds:{" "}
-              {minPrice.toLocaleString()} – {maxPrice.toLocaleString()} {CURRENCY_NAME}
+              Previous bucket: {formatAeros(previousPrice)} · Bounds:{" "}
+              {minPrice.toLocaleString()} – {formatAeros(maxPrice)}
             </p>
           </div>
 
@@ -509,13 +509,13 @@ export function SyntheticMarketTerminal({
             <div>
               <p className="text-muted">24h High</p>
               <p className="mt-0.5 font-mono text-sm font-medium">
-                {stats24h.high24h.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(stats24h.high24h)}
               </p>
             </div>
             <div>
               <p className="text-muted">24h Low</p>
               <p className="mt-0.5 font-mono text-sm font-medium">
-                {stats24h.low24h.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(stats24h.low24h)}
               </p>
             </div>
             <div>
@@ -524,7 +524,7 @@ export function SyntheticMarketTerminal({
                 {stats24h.volumeUnits24h.toLocaleString()} units
               </p>
               <p className="text-[11px] text-muted">
-                {stats24h.volumeAeros24h.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(stats24h.volumeAeros24h)}
               </p>
             </div>
             <div>
@@ -697,7 +697,7 @@ export function SyntheticMarketTerminal({
               )}
               <span className="font-mono text-[11px]">
                 Showing {visibleCandles.length} of {candles.length} candles · Y: [
-                {chartGeometry.yMin}, {chartGeometry.yMax}] {CURRENCY_NAME}
+                {chartGeometry.yMin}, {chartGeometry.yMax}] {CURRENCY_SYMBOL}
               </span>
             </div>
 
@@ -804,7 +804,7 @@ export function SyntheticMarketTerminal({
                       textAnchor="middle"
                       className="fill-white font-mono text-[9px] font-bold"
                     >
-                      {currentPrice} A
+                      {formatAeros(currentPrice)}
                     </text>
                   </g>
                 )}
@@ -1006,7 +1006,7 @@ export function SyntheticMarketTerminal({
                   <p className="text-muted">Long Avg Entry / Value</p>
                   <p className="mt-0.5 font-mono text-sm font-semibold">
                     {portfolio.averageEntryPrice.toLocaleString()} /{" "}
-                    {portfolio.marketValueAeros.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(portfolio.marketValueAeros)}
                   </p>
                 </div>
               </div>
@@ -1019,14 +1019,14 @@ export function SyntheticMarketTerminal({
                   </p>
                   {shortUnitsHeld > 0 && (
                     <p className="text-[11px] text-muted">
-                      Avg Short Entry: {shortAverageEntryPrice.toLocaleString()} {CURRENCY_NAME}
+                      Avg Short Entry: {formatAeros(shortAverageEntryPrice)}
                     </p>
                   )}
                 </div>
                 <div className="text-right">
                   <p className="text-muted">Short Collateral / P&amp;L</p>
                   <p className="mt-0.5 font-mono text-sm font-semibold">
-                    {shortCollateralLocked.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(shortCollateralLocked)}
                   </p>
                   {shortUnitsHeld > 0 && (
                     <p
@@ -1035,7 +1035,7 @@ export function SyntheticMarketTerminal({
                       }`}
                     >
                       Unrealized: {shortUnrealizedPnlAeros >= 0 ? "+" : ""}
-                      {shortUnrealizedPnlAeros.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(shortUnrealizedPnlAeros)}
                     </p>
                   )}
                 </div>
@@ -1050,7 +1050,7 @@ export function SyntheticMarketTerminal({
                     }`}
                   >
                     {portfolio.unrealizedPnlAeros >= 0 ? "+" : ""}
-                    {portfolio.unrealizedPnlAeros.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(portfolio.unrealizedPnlAeros)}
                   </p>
                 </div>
                 <div className="text-right">
@@ -1061,7 +1061,7 @@ export function SyntheticMarketTerminal({
                     }`}
                   >
                     {portfolio.realizedPnl >= 0 ? "+" : ""}
-                    {portfolio.realizedPnl.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(portfolio.realizedPnl)}
                   </p>
                 </div>
               </div>
@@ -1188,7 +1188,7 @@ export function SyntheticMarketTerminal({
                 <div className="flex justify-between">
                   <span className="text-muted">Execution Price (Server):</span>
                   <span className="font-mono font-medium">
-                    {currentPrice.toLocaleString()} {CURRENCY_NAME} / unit
+                    {formatAeros(currentPrice)} / unit
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -1203,13 +1203,13 @@ export function SyntheticMarketTerminal({
                   </span>
                   <span className="font-mono font-semibold">
                     {(effectiveSide === "SHORT" ? estShortCollateral : estNotional).toLocaleString()}{" "}
-                    {CURRENCY_NAME}
+                    {CURRENCY_SYMBOL}
                   </span>
                 </div>
                 <div className="flex justify-between text-[11px] text-muted">
                   <span>Personal Wallet Balance:</span>
                   <span className="font-mono">
-                    {userBalance.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(userBalance)}
                   </span>
                 </div>
               </div>
@@ -1223,8 +1223,8 @@ export function SyntheticMarketTerminal({
               {orderState && orderState.ok && (
                 <p className="rounded bg-[#e8f5ee] p-2.5 text-xs text-success">
                   Executed {orderState.data.orderNumber} at{" "}
-                  {orderState.data.executionPrice.toLocaleString()} {CURRENCY_NAME} (
-                  {orderState.data.totalAeros.toLocaleString()} {CURRENCY_NAME} notional).
+                  {formatAeros(orderState.data.executionPrice)} (
+                  {formatAeros(orderState.data.totalAeros)} notional).
                 </p>
               )}
 
@@ -1247,20 +1247,20 @@ export function SyntheticMarketTerminal({
                     ? "Executing Order…"
                     : effectiveSide === "BUY"
                       ? canAffordBuy
-                        ? `Buy ${safeQty} AMI for ${estNotional.toLocaleString()} ${CURRENCY_NAME}`
-                        : `Insufficient ${CURRENCY_NAME} Balance`
+                        ? `Buy ${safeQty} AMI for ${formatAeros(estNotional)}`
+                        : `Insufficient ${CURRENCY_SYMBOL} Balance`
                       : effectiveSide === "SELL"
                         ? canSellHoldings
-                          ? `Sell ${safeQty} Long AMI for ${estNotional.toLocaleString()} ${CURRENCY_NAME}`
+                          ? `Sell ${safeQty} Long AMI for ${formatAeros(estNotional)}`
                           : `Insufficient Long Holdings (${portfolio.unitsHeld} held)`
                         : effectiveSide === "SHORT"
                           ? canOpenShort
-                            ? `Short ${safeQty} AMI (Lock ${estShortCollateral.toLocaleString()} ${CURRENCY_NAME})`
+                            ? `Short ${safeQty} AMI (Lock ${formatAeros(estShortCollateral)})`
                             : userBalance < estShortCollateral
-                              ? `Insufficient Collateral (${estShortCollateral.toLocaleString()} ${CURRENCY_NAME} needed)`
+                              ? `Insufficient Collateral (${formatAeros(estShortCollateral)} needed)`
                               : `Exceeds Max Short Cap (${maxShortUnitsPerUser} units)`
                           : canCoverShort
-                            ? `Cover ${safeQty} Short AMI @ ${currentPrice.toLocaleString()} ${CURRENCY_NAME}`
+                            ? `Cover ${safeQty} Short AMI @ ${formatAeros(currentPrice)}`
                             : `No Open Short Units to Cover (${shortUnitsHeld} held)`}
               </button>
             </form>
@@ -1268,7 +1268,7 @@ export function SyntheticMarketTerminal({
 
           <p className="mt-4 text-[11px] leading-relaxed text-muted">
             Long orders settle directly against the Government Treasury. Short orders lock 100%{" "}
-            {CURRENCY_NAME} collateral in the Treasury and release collateral +/- realized P/L when
+            {CURRENCY_SYMBOL} collateral in the Treasury and release collateral +/- realized P/L when
             covered, preserving the total economy supply invariant at all times.
           </p>
         </section>

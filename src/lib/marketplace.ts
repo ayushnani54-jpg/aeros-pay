@@ -24,16 +24,7 @@ import {
 import { notifyUser } from "./notify";
 
 import { isUniqueViolation } from "./db-errors";
-import {
-  MARKETPLACE_BROWSE_PAGE_SIZE,
-  MARKETPLACE_CATEGORY_MAX_LENGTH,
-  MARKETPLACE_DESCRIPTION_MAX_LENGTH,
-  MARKETPLACE_MAX_QUANTITY,
-  MARKETPLACE_MAX_UNIT_PRICE,
-  MARKETPLACE_ORDER_EXPIRY_DAYS,
-  MARKETPLACE_TITLE_MAX_LENGTH,
-  MARKETPLACE_OPEN_ORDER_STATUSES,
-} from "./constants";
+import { MARKETPLACE_BROWSE_PAGE_SIZE, MARKETPLACE_CATEGORY_MAX_LENGTH, MARKETPLACE_DESCRIPTION_MAX_LENGTH, MARKETPLACE_MAX_QUANTITY, MARKETPLACE_MAX_UNIT_PRICE, MARKETPLACE_ORDER_EXPIRY_DAYS, MARKETPLACE_TITLE_MAX_LENGTH, MARKETPLACE_OPEN_ORDER_STATUSES, formatAeros } from "./constants";
 import type { Company, Invoice, MarketplaceOffer, MarketplaceOrder } from "@/db/schema";
 
 /**
@@ -190,7 +181,7 @@ function validateOfferInput(input: OfferInput): OfferInput {
   if (category.length === 0) throw new MarketplaceError("A category is required.");
 
   if (!Number.isInteger(input.unitPrice) || input.unitPrice < 1) {
-    throw new MarketplaceError("The price must be a whole number of at least 1 Aeros.");
+    throw new MarketplaceError("The price must be a whole number of at least Æ1.");
   }
   if (input.unitPrice > MARKETPLACE_MAX_UNIT_PRICE) {
     throw new MarketplaceError("That price is too large.");
@@ -722,7 +713,7 @@ export async function placeOrder(params: {
         tx,
         seller.ownerUserId,
         "ORDER_RECEIVED",
-        `${seller.name} received order ${orderNumber} — ${quantity} × ${offer.title} (${(offer.unitPrice * quantity).toLocaleString()} Aeros).`,
+        `${seller.name} received order ${orderNumber} — ${quantity} × ${offer.title} (${formatAeros((offer.unitPrice * quantity))}).`,
         `/my-company/orders`,
       );
 
@@ -947,7 +938,7 @@ export async function issueInvoiceForOrder(params: {
           tx,
           buyerInbox,
           "ORDER_PAYMENT_DUE",
-          `Invoice ${invoice.invoiceNumber} for order ${order.orderNumber} is ready — ${invoice.total.toLocaleString()} Aeros.`,
+          `Invoice ${invoice.invoiceNumber} for order ${order.orderNumber} is ready — ${formatAeros(invoice.total)}.`,
           `/invoices/${invoice.id}`,
         );
       }

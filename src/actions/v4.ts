@@ -545,7 +545,7 @@ export async function govDecideRefundAction(
   if (parsed.data.approvedAerosAmount && parsed.data.approvedAerosAmount.trim() !== "") {
     const n = Number(parsed.data.approvedAerosAmount.trim());
     if (!Number.isInteger(n) || n < 0) {
-      return { ok: false, error: "Approved Aeros amount must be a non-negative whole number." };
+      return { ok: false, error: "Approved Æ amount must be a non-negative whole number." };
     }
     approvedAmount = n;
   }

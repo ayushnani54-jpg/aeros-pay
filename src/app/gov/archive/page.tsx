@@ -9,7 +9,7 @@ import {
   getV5RepositoriesStorageStatus,
 } from "@/lib/archive";
 import { formatBytes } from "@/lib/health";
-import { CURRENCY_NAME, DATASET_TO_GITHUB_REPO } from "@/lib/constants";
+import { DATASET_TO_GITHUB_REPO, formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import {
   ClearArchiveBatchForm,
@@ -472,10 +472,10 @@ export default async function GovArchiveCenterPage() {
           <div className="rounded-md bg-surface p-3">
             <p className="text-[11px] text-muted">Treasury + User + Company</p>
             <p className="mt-0.5 text-base font-semibold">
-              {snapshot.accounted.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(snapshot.accounted)}
             </p>
             <p className="text-[11px] text-muted">
-              Total supply: {snapshot.totalSupply.toLocaleString()} {CURRENCY_NAME}
+              Total supply: {formatAeros(snapshot.totalSupply)}
             </p>
           </div>
           <div className="rounded-md bg-surface p-3">
@@ -490,16 +490,16 @@ export default async function GovArchiveCenterPage() {
           <div className="rounded-md bg-surface p-3">
             <p className="text-[11px] text-muted">Cumulative Archived Gross / Tax</p>
             <p className="mt-0.5 text-base font-semibold">
-              {snapshot.totalGrossCleared.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(snapshot.totalGrossCleared)}
             </p>
             <p className="text-[11px] text-muted">
-              Tax preserved: {snapshot.archivedTaxCollected.toLocaleString()} {CURRENCY_NAME}
+              Tax preserved: {formatAeros(snapshot.archivedTaxCollected)}
             </p>
           </div>
           <div className="rounded-md bg-surface p-3">
             <p className="text-[11px] text-muted">Preserved Company Sales Net</p>
             <p className="mt-0.5 text-base font-semibold">
-              {snapshot.archivedCompanySalesNet.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(snapshot.archivedCompanySalesNet)}
             </p>
             <p className="text-[11px] text-muted">
               Retained for company sale valuations
@@ -686,9 +686,9 @@ export default async function GovArchiveCenterPage() {
                   </span>
                 </div>
                 <p className="text-xs text-muted">
-                  Cleared volume: Gross {cp.grossVolumeCleared.toLocaleString()} {CURRENCY_NAME} ·
-                  Tax {cp.taxVolumeCleared.toLocaleString()} {CURRENCY_NAME} · Net{" "}
-                  {cp.netVolumeCleared.toLocaleString()} {CURRENCY_NAME}
+                  Cleared volume: Gross {formatAeros(cp.grossVolumeCleared)} ·
+                  Tax {formatAeros(cp.taxVolumeCleared)} · Net{" "}
+                  {formatAeros(cp.netVolumeCleared)}
                 </p>
                 <p className="text-xs text-muted">
                   Post-clear invariant snapshot: Treasury{" "}
@@ -696,7 +696,7 @@ export default async function GovArchiveCenterPage() {
                   {cp.userHeldBalanceSnapshot.toLocaleString()} + Companies{" "}
                   {cp.companyHeldBalanceSnapshot.toLocaleString()} = Total Supply{" "}
                   <strong>
-                    {cp.totalSupplySnapshot.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(cp.totalSupplySnapshot)}
                   </strong>
                 </p>
                 <p className="font-mono text-[11px] text-muted">

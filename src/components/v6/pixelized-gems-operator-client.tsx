@@ -1,5 +1,6 @@
 "use client";
 
+import { formatAeros } from "@/lib/constants";
 import { useActionState, useState } from "react";
 import {
   createPixelizedGemsPromoAction,
@@ -96,7 +97,7 @@ export function PixelizedGemsOperatorClient({
             Create &amp; Execute Live Promo Code
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            Executes immediately in Pixelized Gems. If Aeros reward is included, it also syncs to
+            Executes immediately in Pixelized Gems. If Æ reward is included, it also syncs to
             Aeros Pay Treasury so Citizens can redeem it.
           </p>
         </div>
@@ -145,8 +146,8 @@ export function PixelizedGemsOperatorClient({
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               >
                 <option value="diamonds">Diamonds Only (Pixelized Gems)</option>
-                <option value="aeros">Aeros Only (Special Event)</option>
-                <option value="both">Both Diamonds + Aeros</option>
+                <option value="aeros">Æ Only (Special Event)</option>
+                <option value="both">Both Diamonds + Æ</option>
               </select>
             </div>
 
@@ -169,7 +170,7 @@ export function PixelizedGemsOperatorClient({
             {(rewardType === "aeros" || rewardType === "both") && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-emerald-300">
-                  Aeros Reward (Treasury-Backed)
+                  Æ Reward (Treasury-Backed)
                 </label>
                 <input
                   type="number"
@@ -304,7 +305,7 @@ export function PixelizedGemsOperatorClient({
                         <span className="text-cyan-300">◆ {p.diamondsAmount} Diamonds</span>
                       )}
                       {p.aerosAmount > 0 && (
-                        <span className="text-emerald-300">Æ {p.aerosAmount} Aeros</span>
+                        <span className="text-emerald-300">{formatAeros(p.aerosAmount)}</span>
                       )}
                       <span>
                         Uses: {p.usedCount}/{p.maxUses || "∞"}
@@ -374,11 +375,11 @@ export function PixelizedGemsOperatorClient({
       <section className="rounded-2xl border border-amber-500/30 bg-slate-900/90 p-4 sm:p-6">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-white">
-            Mystery Boxes Control (Diamonds &amp; Aeros)
+            Mystery Boxes Control (Diamonds &amp; Æ)
           </h2>
           <p className="mt-0.5 text-xs text-slate-400">
             Configure Mystery Boxes bought with Diamonds. Rewards can include Diamonds and
-            special-event Aeros.
+            special-event Æ.
           </p>
         </div>
 
@@ -439,26 +440,26 @@ export function PixelizedGemsOperatorClient({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-emerald-300">Min Aeros</label>
+              <label className="mb-1 block text-xs font-medium text-emerald-300">Min Æ</label>
               <input
                 type="number"
                 name="minAeros"
                 min={0}
                 step={1}
                 defaultValue={0}
-                placeholder="Min Aeros"
+                placeholder="Min Æ"
                 className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-emerald-300">Max Aeros</label>
+              <label className="mb-1 block text-xs font-medium text-emerald-300">Max Æ</label>
               <input
                 type="number"
                 name="maxAeros"
                 min={0}
                 step={1}
                 defaultValue={25}
-                placeholder="Max Aeros"
+                placeholder="Max Æ"
                 className="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-500 focus:outline-none"
               />
             </div>
@@ -501,7 +502,7 @@ export function PixelizedGemsOperatorClient({
                   </div>
                   <div className="mt-0.5 text-slate-400">
                     Cost: ◆ {b.diamondCost} • Drops: {b.minDiamonds}-{b.maxDiamonds} ◆ /{" "}
-                    {b.minAeros}-{b.maxAeros} Æ
+                    Æ{b.minAeros}–Æ{b.maxAeros}
                   </div>
                 </div>
                 <span

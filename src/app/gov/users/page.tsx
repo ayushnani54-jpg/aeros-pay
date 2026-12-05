@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getAllUsers } from "@/lib/queries";
 import { StatusBadge, UserBadges } from "@/components/status-badge";
 import { badgesOf } from "@/lib/badges";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 export default async function GovUsersPage() {
@@ -64,7 +64,7 @@ export default async function GovUsersPage() {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  {u.balance.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(u.balance)}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={u.effectiveStatus} />

@@ -32,7 +32,7 @@ import {
   withdrawContractApplicationAction,
   withdrawWantedResponseAction,
 } from "@/actions/marketplace";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { VoiceInput } from "./voice-input";
 
 /**
@@ -357,7 +357,7 @@ export function CreateOfferForm() {
         </div>
         <div>
           <label htmlFor="offerPrice" className="mb-1 block text-sm font-medium">
-            Price ({CURRENCY_NAME})
+            Price ({CURRENCY_SYMBOL})
           </label>
           <input
             id="offerPrice"
@@ -647,7 +647,7 @@ export function PlaceOrderForm({
       <div className="card p-5" data-testid="order-placed">
         <p className="font-semibold text-success">Order placed</p>
         <p className="mt-2 text-sm">
-          {state.data.orderNumber} · {state.data.subtotal.toLocaleString()} {CURRENCY_NAME}
+          {state.data.orderNumber} · {formatAeros(state.data.subtotal)}
         </p>
         <p className="mt-1 text-xs text-muted">
           The seller will accept it and send you an invoice. Nothing is charged until you pay that
@@ -698,10 +698,10 @@ export function PlaceOrderForm({
       <dl className="space-y-1 rounded-md bg-surface p-3 text-sm">
         <div className="flex justify-between">
           <dt className="text-muted">
-            {quantity} × {unitPrice.toLocaleString()} {CURRENCY_NAME}
+            {quantity} × {formatAeros(unitPrice)}
           </dt>
           <dd>
-            {subtotal.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(subtotal)}
           </dd>
         </div>
         <div className="flex justify-between text-xs text-muted">
@@ -830,7 +830,7 @@ export function IssueOrderInvoiceForm({ orderId, total }: { orderId: string; tot
       <div className="rounded-md border border-border p-3" data-testid="order-invoice-issued">
         <p className="text-sm text-success">Invoice {state.data.invoiceNumber} sent.</p>
         <p className="mt-1 text-xs text-muted">
-          {state.data.total.toLocaleString()} {CURRENCY_NAME} payable by the buyer.
+          {formatAeros(state.data.total)} payable by the buyer.
         </p>
       </div>
     );
@@ -840,7 +840,7 @@ export function IssueOrderInvoiceForm({ orderId, total }: { orderId: string; tot
     <form action={formAction} className="w-full space-y-2 rounded-md border border-border p-3">
       <input type="hidden" name="orderId" value={orderId} />
       <p className="text-xs text-muted">
-        The invoice uses the order&rsquo;s own {total.toLocaleString()} {CURRENCY_NAME} price. The
+        The invoice uses the order&rsquo;s own {formatAeros(total)} price. The
         buyer pays that amount; the server takes the tax out of what you receive.
       </p>
       <label htmlFor={`due-${orderId}`} className="block text-xs text-muted">
@@ -863,6 +863,7 @@ export function RefundForm({
   transactionId: string;
   maxAmount: number;
 }) {
+
   const [state, formAction, pending] = useActionState(refundPaymentAction, null);
   const [open, setOpen] = useState(false);
 
@@ -870,7 +871,7 @@ export function RefundForm({
     return (
       <div className="rounded-md border border-border p-3" data-testid="refund-done">
         <p className="text-sm text-success">
-          Refunded {state.data.refundedToPayer.toLocaleString()} {CURRENCY_NAME}.
+          Refunded {formatAeros(state.data.refundedToPayer)}.
         </p>
         <p className="mt-1 font-mono text-xs text-muted">
           {state.data.originalTxRef} → {state.data.reversalTxRef}
@@ -1042,7 +1043,7 @@ export function RespondToWantedForm({ requestId }: { requestId: string }) {
       </div>
       <div>
         <label htmlFor="wrPrice" className="mb-1 block text-sm font-medium">
-          Your price ({CURRENCY_NAME}, optional)
+          Your price ({CURRENCY_SYMBOL}, optional)
         </label>
         <input id="wrPrice" name="offeredPrice" type="number" min={1} step={1} className="input" />
       </div>
@@ -1183,7 +1184,7 @@ export function CreateContractForm() {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="ctBudget" className="mb-1 block text-sm font-medium">
-            Budget ({CURRENCY_NAME})
+            Budget ({CURRENCY_SYMBOL})
           </label>
           <input
             id="ctBudget"
@@ -1244,7 +1245,7 @@ export function ApplyForContractForm({ contractId }: { contractId: string }) {
       </div>
       <div>
         <label htmlFor="caPrice" className="mb-1 block text-sm font-medium">
-          Your price ({CURRENCY_NAME}, optional — the budget is used if you leave it blank)
+          Your price ({CURRENCY_SYMBOL}, optional — the budget is used if you leave it blank)
         </label>
         <input id="caPrice" name="quotedPrice" type="number" min={1} step={1} className="input" />
       </div>
@@ -1334,6 +1335,7 @@ export function PayContractToUserButton({
   contractId: string;
   amount: number;
 }) {
+
   const [state, formAction, pending] = useActionState(payContractToUserAction, null);
   const [confirming, setConfirming] = useState(false);
 
@@ -1341,7 +1343,7 @@ export function PayContractToUserButton({
     return (
       <div className="rounded-md border border-border p-3" data-testid="contract-paid">
         <p className="text-sm text-success">
-          Paid {state.data.amount.toLocaleString()} {CURRENCY_NAME}.
+          Paid {formatAeros(state.data.amount)}.
         </p>
         <p className="mt-1 font-mono text-xs text-muted">Ref {state.data.txRef}</p>
       </div>
@@ -1351,7 +1353,7 @@ export function PayContractToUserButton({
   if (!confirming) {
     return (
       <button type="button" className="btn btn-primary text-xs" onClick={() => setConfirming(true)}>
-        Pay {amount.toLocaleString()} {CURRENCY_NAME}
+        Pay {formatAeros(amount)}
       </button>
     );
   }
@@ -1360,7 +1362,7 @@ export function PayContractToUserButton({
     <form action={formAction} className="space-y-2 rounded-md border border-border p-3">
       <input type="hidden" name="contractId" value={contractId} />
       <p className="text-sm">
-        Pay the awarded person {amount.toLocaleString()} {CURRENCY_NAME} and complete this
+        Pay the awarded person {formatAeros(amount)} and complete this
         contract?
       </p>
       {state && !state.ok && <p className="text-xs text-danger">{state.error}</p>}
@@ -1410,7 +1412,7 @@ export function RequestPromotionForm({
         <h3 className="font-medium">Request the ad slot</h3>
         <p className="mt-1 text-sm text-muted">
           One promotion runs across Aeros Pay at a time. The Government reviews every request, and
-          an approved campaign is charged {dailyRate.toLocaleString()} {CURRENCY_NAME} for each
+          an approved campaign is charged {formatAeros(dailyRate)} for each
           day it is live.
         </p>
       </div>
@@ -1478,7 +1480,7 @@ export function RequestPromotionForm({
       </div>
 
       <p className="rounded-md bg-surface p-3 text-sm text-muted">
-        At today&rsquo;s rate that is up to {(days * dailyRate).toLocaleString()} {CURRENCY_NAME}{" "}
+        At today&rsquo;s rate that is up to {formatAeros((days * dailyRate))}{" "}
         in total. The rate is frozen when the Government approves the campaign, and each day is
         charged once.
       </p>

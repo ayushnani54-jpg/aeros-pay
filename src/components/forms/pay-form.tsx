@@ -10,7 +10,7 @@ import {
   type PaymentQuote,
 } from "@/actions/user";
 import type { ResolvedPayee } from "@/lib/payments";
-import { CURRENCY_NAME, MIN_TRANSACTION_AMOUNT } from "@/lib/constants";
+import { MIN_TRANSACTION_AMOUNT, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { PaymentSuccessSound } from "@/components/payment-sound";
 import { PaymentBurstEffect } from "@/components/payment-burst";
 
@@ -186,8 +186,8 @@ export function PayForm({
             Payment Successful
           </p>
           <p className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
-            {state.data.grossAmount.toLocaleString()}{" "}
-            <span className="text-base font-medium text-muted">{CURRENCY_NAME}</span>
+            <span className="text-base font-medium text-muted">{CURRENCY_SYMBOL}</span>
+            {state.data.grossAmount.toLocaleString("en-IN")}
           </p>
           <p className="text-sm text-muted">
             Paid to <span className="font-medium text-foreground">{state.data.receiverLabel}</span>
@@ -204,14 +204,14 @@ export function PayForm({
             <div className="flex justify-between">
               <span className="text-muted">Tax</span>
               <span className="font-medium text-foreground">
-                {state.data.taxAmount.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(state.data.taxAmount)}
               </span>
             </div>
           )}
           <div className="flex justify-between">
             <span className="text-muted">Recipient got</span>
             <span className="font-semibold text-foreground">
-              {state.data.netAmount.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(state.data.netAmount)}
             </span>
           </div>
           <div className="flex justify-between border-t border-border pt-2">
@@ -261,19 +261,19 @@ export function PayForm({
             <div className="flex justify-between">
               <dt className="text-muted">You pay</dt>
               <dd className="font-semibold tabular-nums">
-                {quote.grossAmount.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(quote.grossAmount)}
               </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Tax ({(quote.taxRateBp / 100).toFixed(2)}%)</dt>
               <dd className="tabular-nums text-muted">
-                {quote.taxAmount.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(quote.taxAmount)}
               </dd>
             </div>
             <div className="flex justify-between border-t border-border pt-2 font-semibold text-foreground">
               <dt>Recipient receives</dt>
               <dd className="tabular-nums">
-                {quote.netAmount.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(quote.netAmount)}
               </dd>
             </div>
           </dl>
@@ -314,7 +314,7 @@ export function PayForm({
             Back
           </button>
           <button type="submit" className="btn btn-primary flex-1 py-2.5 font-semibold" disabled={pending}>
-            {pending ? "Paying…" : `Pay ${quote.grossAmount.toLocaleString()} ${CURRENCY_NAME}`}
+            {pending ? "Paying…" : `Pay ${formatAeros(quote.grossAmount)}`}
           </button>
         </div>
       </form>
@@ -359,7 +359,7 @@ export function PayForm({
         {/* Centered Amount Input */}
         <div className="py-3 text-center space-y-2">
           <label htmlFor="amount" className="block text-xs font-medium uppercase tracking-wider text-muted">
-            Enter Amount ({CURRENCY_NAME})
+            Enter Amount ({CURRENCY_SYMBOL})
           </label>
           <div className="flex items-baseline justify-center gap-2">
             <input
@@ -378,7 +378,7 @@ export function PayForm({
             />
           </div>
           <p className="text-xs text-muted">
-            Balance: <span className="font-semibold text-foreground">{balance.toLocaleString()} {CURRENCY_NAME}</span>
+            Balance: <span className="font-semibold text-foreground">{formatAeros(balance)}</span>
           </p>
 
           {/* Quick-add chips */}
@@ -437,7 +437,7 @@ export function PayForm({
           From <span className="font-medium text-foreground">{walletLabel}</span>
         </span>
         <span className="shrink-0 font-semibold text-foreground tabular-nums">
-          {balance.toLocaleString()} {CURRENCY_NAME}
+          {formatAeros(balance)}
         </span>
       </div>
 

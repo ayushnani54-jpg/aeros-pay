@@ -10,7 +10,7 @@ import { CURRENT_PLATFORM_VERSION } from "@/lib/platform-version";
 export const metadata: Metadata = {
   title: `Android App (.APK) — ${APP_NAME} (Aerospay)`,
   description:
-    "Download the official Aeros Pay Android app (.APK). Uses the live Aeros Pay platform with automatic updates, encrypted sessions, and whole-number Aeros transfers.",
+    "Download the official Aeros Pay Android app (.APK). Uses the live Aeros Pay platform with automatic updates, encrypted sessions, and whole-number Æ transfers.",
   alternates: { canonical: "/android" },
 };
 

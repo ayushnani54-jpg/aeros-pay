@@ -13,7 +13,7 @@ import {
   reviewPromotionAction,
   setPromotionPolicyAction,
 } from "@/actions/government";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 /**
  * Government-side marketplace forms (V3 Phases D and E).
@@ -41,7 +41,7 @@ export function GovPromotionPolicyForm({
       </label>
       <div>
         <label htmlFor="promoRate" className="mb-1 block text-sm font-medium">
-          Daily rate ({CURRENCY_NAME} per IST calendar day)
+          Daily rate ({CURRENCY_SYMBOL} per IST calendar day)
         </label>
         <input
           id="promoRate"
@@ -321,7 +321,7 @@ export function GovCreateContractForm() {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor="gctBudget" className="mb-1 block text-sm font-medium">
-            Budget ({CURRENCY_NAME})
+            Budget ({CURRENCY_SYMBOL})
           </label>
           <input
             id="gctBudget"
@@ -389,6 +389,7 @@ export function GovPayContractButton({
   contractId: string;
   amount: number;
 }) {
+
   const [state, formAction, pending] = useActionState(payGovernmentContractAction, null);
   const [confirming, setConfirming] = useState(false);
 
@@ -396,7 +397,7 @@ export function GovPayContractButton({
     return (
       <div className="rounded-md border border-border p-3">
         <p className="text-sm text-success">
-          Paid {state.data.amount.toLocaleString()} {CURRENCY_NAME} from the Treasury.
+          Paid {formatAeros(state.data.amount)} from the Treasury.
         </p>
         <p className="mt-1 font-mono text-xs text-muted">Ref {state.data.txRef}</p>
       </div>
@@ -406,7 +407,7 @@ export function GovPayContractButton({
   if (!confirming) {
     return (
       <button type="button" className="btn btn-primary text-xs" onClick={() => setConfirming(true)}>
-        Pay {amount.toLocaleString()} {CURRENCY_NAME}
+        Pay {formatAeros(amount)}
       </button>
     );
   }
@@ -415,7 +416,7 @@ export function GovPayContractButton({
     <form action={formAction} className="space-y-2 rounded-md border border-border p-3">
       <input type="hidden" name="contractId" value={contractId} />
       <p className="text-sm">
-        Pay the awarded person {amount.toLocaleString()} {CURRENCY_NAME} from the Treasury and
+        Pay the awarded person {formatAeros(amount)} from the Treasury and
         complete this contract?
       </p>
       {state && !state.ok && <p className="text-xs text-danger">{state.error}</p>}
@@ -455,6 +456,7 @@ export function GovReverseTransactionForm({
   txRef: string;
   netAmount: number;
 }) {
+
   const [state, formAction, pending] = useActionState(reverseTransactionAction, null);
   const [open, setOpen] = useState(false);
 
@@ -462,7 +464,7 @@ export function GovReverseTransactionForm({
     return (
       <div className="rounded-md border border-border p-3" data-testid="gov-reversal-done">
         <p className="text-sm text-success">
-          Reversed — {state.data.refundedToPayer.toLocaleString()} {CURRENCY_NAME} returned to the
+          Reversed — {formatAeros(state.data.refundedToPayer)} returned to the
           payer.
         </p>
         <p className="mt-1 font-mono text-xs text-muted">

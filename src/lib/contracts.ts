@@ -24,14 +24,7 @@ import { runIdempotent, IdempotencyInProgressError } from "./idempotency";
 import { notifyUser } from "./notify";
 import { recordAudit } from "./audit";
 import { isUniqueViolation } from "./db-errors";
-import {
-  CONTRACT_EXPIRY_DAYS,
-  CONTRACT_MAX_BUDGET,
-  CONTRACT_PROPOSAL_MAX_LENGTH,
-  CONTRACT_TEXT_MAX_LENGTH,
-  CONTRACT_TITLE_MAX_LENGTH,
-  MARKETPLACE_BROWSE_PAGE_SIZE,
-} from "./constants";
+import { CONTRACT_EXPIRY_DAYS, CONTRACT_MAX_BUDGET, CONTRACT_PROPOSAL_MAX_LENGTH, CONTRACT_TEXT_MAX_LENGTH, CONTRACT_TITLE_MAX_LENGTH, MARKETPLACE_BROWSE_PAGE_SIZE, formatAeros } from "./constants";
 import type {
   Invoice,
   MarketplaceContract,
@@ -183,7 +176,7 @@ export async function createContract(params: {
   if (requirement.length === 0) throw new ContractError("A requirement is required.");
   if (description.length === 0) throw new ContractError("A description is required.");
   if (!Number.isInteger(budget) || budget < 1 || budget > CONTRACT_MAX_BUDGET) {
-    throw new ContractError("The budget must be a whole number of at least 1 Aeros.");
+    throw new ContractError("The budget must be a whole number of at least Æ1.");
   }
 
   return db.transaction(async (tx) => {
@@ -314,7 +307,7 @@ export async function applyForContract(params: {
   if (params.quotedPrice !== null && params.quotedPrice !== undefined) {
     quotedPrice = Math.trunc(params.quotedPrice);
     if (!Number.isInteger(quotedPrice) || quotedPrice < 1 || quotedPrice > CONTRACT_MAX_BUDGET) {
-      throw new ContractError("A quoted price must be a whole number of at least 1 Aeros.");
+      throw new ContractError("A quoted price must be a whole number of at least Æ1.");
     }
   }
 
@@ -649,7 +642,7 @@ export async function issueContractInvoice(params: {
           tx,
           inbox,
           "CONTRACT_INVOICE",
-          `Invoice ${invoice.invoiceNumber} for contract ${contract.contractNumber} is ready — ${invoice.total.toLocaleString()} Aeros.`,
+          `Invoice ${invoice.invoiceNumber} for contract ${contract.contractNumber} is ready — ${formatAeros(invoice.total)}.`,
           `/invoices/${invoice.id}`,
         );
       }
@@ -763,7 +756,7 @@ export async function payAwardedContractToUser(params: {
         notify: {
           receiverType: "CONTRACT_PAID",
           receiverMessage: (r) =>
-            `Contract ${contract.contractNumber} paid — ${r.netAmount.toLocaleString()} Aeros received. Ref ${r.txRef}.`,
+            `Contract ${contract.contractNumber} paid — ${formatAeros(r.netAmount)} received. Ref ${r.txRef}.`,
           href: `/market/contracts/${contract.id}`,
         },
       });

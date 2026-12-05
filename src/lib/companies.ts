@@ -2,7 +2,7 @@ import "server-only";
 import { db } from "@/db/client";
 import { companies, government, users } from "@/db/schema";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
-import { COMPANY_DESCRIPTION_MAX_WORDS } from "./constants";
+import { COMPANY_DESCRIPTION_MAX_WORDS, formatAeros } from "./constants";
 import { isUniqueViolation } from "./db-errors";
 import { recordAudit } from "./audit";
 import { notifyUser, publishUpdate } from "./notify";
@@ -212,7 +212,7 @@ export async function approveCompany(params: {
 
     if (govRow.balance < amount) {
       throw new CompanyError(
-        `Government treasury has insufficient Aeros to fund this company (${amount.toLocaleString()} required, ${govRow.balance.toLocaleString()} available).`,
+        `Government treasury has insufficient Æ to fund this company (${amount.toLocaleString()} required, ${govRow.balance.toLocaleString()} available).`,
       );
     }
 
@@ -262,7 +262,7 @@ export async function approveCompany(params: {
     db,
     approved.ownerUserId,
     "COMPANY_APPROVED",
-    `Your company "${approved.name}" (@${approved.username}) was approved and funded with ${amount.toLocaleString()} Aeros.`,
+    `Your company "${approved.name}" (@${approved.username}) was approved and funded with ${formatAeros(amount)}.`,
     "/my-company",
   );
 

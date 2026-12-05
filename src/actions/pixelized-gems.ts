@@ -41,7 +41,7 @@ export async function createPixelizedGemsPromoAction(
     return { ok: false, message: "Diamonds amount must be at least 1." };
   }
   if (rewardType === "aeros" && aerosAmount < 1) {
-    return { ok: false, message: "Aeros amount must be at least 1." };
+    return { ok: false, message: "Æ amount must be at least 1." };
   }
   if (rewardType === "both" && (diamondsAmount < 1 || aerosAmount < 1)) {
     return { ok: false, message: "Both Diamonds and Aeros amounts must be at least 1." };
@@ -73,7 +73,7 @@ export async function createPixelizedGemsPromoAction(
       if (!(err instanceof PromoCodeError)) {
         return {
           ok: false,
-          message: err instanceof Error ? err.message : "Failed to create Aeros promo code.",
+          message: err instanceof Error ? err.message : "Failed to create Æ promo code.",
         };
       }
       return { ok: false, message: err.message };

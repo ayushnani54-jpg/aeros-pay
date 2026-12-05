@@ -2,7 +2,7 @@
 
 import { V5ActionForm } from "@/components/v5/action-feedback";
 import { reviewPartnershipByGovAction } from "@/actions/v5";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import type { CompanyPartnership, PartnershipSettlement } from "@/db/schema";
 
 interface GovPartnershipItem {
@@ -170,7 +170,7 @@ export function GovPartnershipsV5Panel({
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="font-mono">
-                        Settled: {p.totalSettledVolumeAeros.toLocaleString("en-IN")} {CURRENCY_NAME}
+                        Settled: {formatAeros(p.totalSettledVolumeAeros)}
                       </span>
                       <span className="text-muted">
                         Tax: {(p.govTaxRateBp / 100).toFixed(2)}%
@@ -195,7 +195,7 @@ export function GovPartnershipsV5Panel({
                         .slice(0, 3)
                         .map(
                           (s) =>
-                            `${s.settlementNumber} (Gross: ${s.grossAmount} A → Init: ${s.initiatorPayout} A, Partner: ${s.partnerPayout} A, Tax: ${s.govTaxDeducted} A)`,
+                            `${s.settlementNumber} (Gross: ${formatAeros(s.grossAmount)} → Init: ${formatAeros(s.initiatorPayout)}, Partner: ${formatAeros(s.partnerPayout)}, Tax: ${formatAeros(s.govTaxDeducted)})`,
                         )
                         .join(" · ")}
                     </div>

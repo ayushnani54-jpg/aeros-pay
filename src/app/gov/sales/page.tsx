@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getAllOpenListings, getAllSaleRecords } from "@/lib/sales";
 import { getGovernmentSingleton } from "@/lib/queries";
 import { SalePolicyForm } from "@/components/forms/gov-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 export default async function GovSalesPage() {
@@ -62,7 +62,7 @@ export default async function GovSalesPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">
-                    {listing.valuation.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(listing.valuation)}
                   </p>
                   <p className="text-xs text-muted">
                     {listing.salesFigure.toLocaleString()} ×{" "}
@@ -101,7 +101,7 @@ export default async function GovSalesPage() {
                   </div>
                   <div className="text-right">
                     <p className="font-mono font-medium">
-                      {record.price.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(record.price)}
                     </p>
                     <p className="text-xs text-muted">
                       {formatDate(record.createdAt)}
@@ -111,7 +111,7 @@ export default async function GovSalesPage() {
                 <p className="mt-2 text-xs text-muted">
                   Valued from {record.salesFigure.toLocaleString()} sales ×{" "}
                   {(record.multiplierBp / 10000).toFixed(2)} · company wallet held{" "}
-                  {record.companyBalanceAtSale.toLocaleString()} {CURRENCY_NAME} at transfer
+                  {formatAeros(record.companyBalanceAtSale)} at transfer
                 </p>
               </div>
             ))}

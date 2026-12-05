@@ -7,7 +7,7 @@ import {
   requestLeverageUpgradeAction,
 } from "@/actions/v5";
 import { V5ActionForm } from "./action-feedback";
-import { CURRENCY_NAME, LEVERAGE_LEVELS } from "@/lib/constants";
+import { LEVERAGE_LEVELS, formatAeros } from "@/lib/constants";
 
 export interface SerializedHedgePosition {
   id: string;
@@ -190,7 +190,7 @@ export function HedgeTradingPanel({
             <div>
               <p className="text-[10px] uppercase text-emerald-200/75">Margin Locked</p>
               <p className="font-mono text-sm font-bold">
-                {totalMarginLocked.toLocaleString("en-IN")} A
+                {formatAeros(totalMarginLocked)}
               </p>
             </div>
             <div>
@@ -201,7 +201,7 @@ export function HedgeTradingPanel({
                 }`}
               >
                 {totalUnrealizedPnl >= 0 ? "+" : ""}
-                {totalUnrealizedPnl.toLocaleString("en-IN")} A
+                {formatAeros(totalUnrealizedPnl)}
               </p>
             </div>
           </div>
@@ -216,7 +216,7 @@ export function HedgeTradingPanel({
             <h3 className="font-semibold">Open New Hedge Position</h3>
             <div className="flex items-center gap-1.5 font-mono text-xs text-muted">
               <span>
-                Index: <strong className="text-foreground">{livePrice.toLocaleString("en-IN")} A</strong>
+                Index: <strong className="text-foreground">{formatAeros(livePrice)}</strong>
               </span>
               <button
                 type="button"
@@ -288,7 +288,7 @@ export function HedgeTradingPanel({
                       Position Size (Units, 1–{maxOrderUnits})
                     </label>
                     <span className="text-muted">
-                      Wallet: <strong>{userBalance.toLocaleString("en-IN")} A</strong>
+                      Wallet: <strong>{formatAeros(userBalance)}</strong>
                     </span>
                   </div>
                   <div className="mt-1 flex gap-1.5">
@@ -378,19 +378,19 @@ export function HedgeTradingPanel({
                   <div className="flex justify-between">
                     <span className="text-muted">Notional Exposure:</span>
                     <span className="font-mono font-semibold">
-                      {notionalAeros.toLocaleString("en-IN")} {CURRENCY_NAME}
+                      {formatAeros(notionalAeros)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted">Required Margin ({leverage}x):</span>
                     <span className="font-mono font-bold">
-                      {requiredMargin.toLocaleString("en-IN")} {CURRENCY_NAME}
+                      {formatAeros(requiredMargin)}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted">Est. Liquidation Price:</span>
                     <span className="font-mono font-medium text-amber-800">
-                      {estLiquidationPrice.toLocaleString("en-IN")} {CURRENCY_NAME}
+                      {formatAeros(estLiquidationPrice)}
                     </span>
                   </div>
                 </div>
@@ -412,8 +412,8 @@ export function HedgeTradingPanel({
                   {pending
                     ? "Executing on Server..."
                     : requiredMargin > userBalance
-                      ? `Insufficient Balance (Need ${requiredMargin.toLocaleString("en-IN")} A)`
-                      : `Open ${side === "BUY" ? "BUY (Long)" : "SELL (Short)"} Position (${requiredMargin.toLocaleString("en-IN")} A Margin)`}
+                      ? `Insufficient Balance (Need ${formatAeros(requiredMargin)})`
+                      : `Open ${side === "BUY" ? "BUY (Long)" : "SELL (Short)"} Position (${formatAeros(requiredMargin)} Margin)`}
                 </button>
               </>
             )}
@@ -549,25 +549,25 @@ export function HedgeTradingPanel({
                           <div>
                             <span className="text-[11px] text-muted">Entry Price</span>
                             <p className="font-mono font-semibold">
-                              {pos.entryPrice.toLocaleString("en-IN")} A
+                              {formatAeros(pos.entryPrice)}
                             </p>
                           </div>
                           <div>
                             <span className="text-[11px] text-muted">Current Price</span>
                             <p className="font-mono font-semibold">
-                              {livePrice.toLocaleString("en-IN")} A
+                              {formatAeros(livePrice)}
                             </p>
                           </div>
                           <div>
                             <span className="text-[11px] text-muted">Margin Locked</span>
                             <p className="font-mono font-semibold">
-                              {pos.marginLocked.toLocaleString("en-IN")} A
+                              {formatAeros(pos.marginLocked)}
                             </p>
                           </div>
                           <div>
                             <span className="text-[11px] text-muted">Liq. Price</span>
                             <p className="font-mono font-semibold text-amber-800">
-                              {pos.liquidationPrice.toLocaleString("en-IN")} A
+                              {formatAeros(pos.liquidationPrice)}
                             </p>
                           </div>
                           <div>
@@ -580,7 +580,7 @@ export function HedgeTradingPanel({
                               }`}
                             >
                               {currentLivePnl >= 0 ? "+" : ""}
-                              {currentLivePnl.toLocaleString("en-IN")} A
+                              {formatAeros(currentLivePnl)}
                             </p>
                           </div>
                         </div>
@@ -618,8 +618,8 @@ export function HedgeTradingPanel({
                           {pos.direction} {pos.leverage}x
                         </span>
                         <span className="font-medium">
-                          {pos.quantity} units · Entry {pos.entryPrice} A → Exit{" "}
-                          {pos.closePrice ?? livePrice} A
+                          {pos.quantity} units · Entry {formatAeros(pos.entryPrice)} → Exit{" "}
+                          {formatAeros(pos.closePrice ?? livePrice)}
                         </span>
                         <span className="badge bg-surface text-[10px]">{pos.status}</span>
                       </div>
@@ -632,7 +632,7 @@ export function HedgeTradingPanel({
                       }`}
                     >
                       {(pos.realizedPnl ?? 0) >= 0 ? "+" : ""}
-                      {(pos.realizedPnl ?? 0).toLocaleString("en-IN")} A
+                      {formatAeros((pos.realizedPnl ?? 0))}
                     </div>
                   </div>
                 ))
@@ -765,7 +765,7 @@ export function HedgeTradingPanel({
                 </h4>
                 <p className="mt-1 text-emerald-900">
                   The Aeros Market Index (AMI) is a sovereign whole-number synthetic index inside
-                  Aeros Pay. Every trade settles in whole Aeros against the Government Treasury
+                  Aeros Pay. Every trade settles in whole Æ against the Government Treasury
                   reserve, preserving the total circulating monetary supply at all times.
                 </p>
               </div>

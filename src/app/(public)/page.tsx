@@ -3,14 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser, getCurrentGovernment } from "@/lib/auth";
 import { AerosLogo } from "@/components/logo";
-import {
-  APP_NAME,
-  CURRENCY_NAME,
-  OFFICIAL_SUPPORT_EMAIL,
-  OFFICIAL_SUPPORT_PHONE,
-  OFFICIAL_SUPPORT_PHONE_DISPLAY,
-  getCanonicalBaseUrl,
-} from "@/lib/constants";
+import { APP_NAME, OFFICIAL_SUPPORT_EMAIL, OFFICIAL_SUPPORT_PHONE, OFFICIAL_SUPPORT_PHONE_DISPLAY, getCanonicalBaseUrl, CURRENCY_SYMBOL } from "@/lib/constants";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { HamburgerMenu } from "@/components/v6/hamburger-menu";
 import { getPublicCommunityContent } from "@/lib/public-content";
@@ -21,7 +14,7 @@ import { MaintenanceView } from "@/components/maintenance-view";
 export const metadata: Metadata = {
   title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
   description:
-    "Join Aeros Pay (Aerospay): a closed-loop sovereign virtual economy for citizens and companies. Hold whole-number Aeros, connect with friends, redeem Pixelized Games promo codes, and settle marketplace orders.",
+    "Join Aeros Pay (Aerospay): a closed-loop sovereign virtual economy for citizens and companies. Hold whole-number Æ, connect with friends, redeem Pixelized Games promo codes, and settle marketplace orders.",
   keywords: [
     "Aeros Pay",
     "Aerospay",
@@ -44,13 +37,13 @@ export const metadata: Metadata = {
     siteName: APP_NAME,
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
     description:
-      "A closed-loop virtual economic platform for verified citizens and enterprises. Instant email signup, atomic Aeros transfers, Friends, and Marketplace.",
+      "A closed-loop virtual economic platform for verified citizens and enterprises. Instant email signup, atomic Æ transfers, Friends, and Marketplace.",
   },
   twitter: {
     card: "summary_large_image",
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy`,
     description:
-      "Hold whole-number Aeros, connect with friends, and settle marketplace orders on Aeros Pay.",
+      "Hold whole-number Æ, connect with friends, and settle marketplace orders on Aeros Pay.",
   },
   robots: {
     index: true,
@@ -88,7 +81,7 @@ export default async function HomePage() {
     "A Sovereign Closed-Loop Virtual Economy.";
   const heroSubtitle =
     communityContent.landing_hero_subtitle ||
-    `${APP_NAME} is a purpose-built digital economic platform governed by strict double-entry accounting invariants. Hold, transfer, and trade ${CURRENCY_NAME} within a regulated community of verified citizens and registered corporations.`;
+    `${APP_NAME} is a purpose-built digital economic platform governed by strict double-entry accounting invariants. Hold, transfer, and trade ${CURRENCY_SYMBOL} within a regulated community of verified citizens and registered corporations.`;
   const announcementBanner = communityContent.landing_announcement_banner || "";
   const baseUrl = getCanonicalBaseUrl();
 
@@ -145,12 +138,12 @@ export default async function HomePage() {
             name: "What is Aeros Pay?",
             acceptedAnswer: {
               "@type": "Answer",
-              text: "Aeros Pay is an institutional-grade, closed-loop sovereign virtual economic platform. It provides verified citizens and registered corporations with an atomic digital ledger to transfer internal Aeros, redeem promo codes, settle marketplace orders, and manage business operations.",
+              text: "Aeros Pay is an institutional-grade, closed-loop sovereign virtual economic platform. It provides verified citizens and registered corporations with an atomic digital ledger to transfer internal Æ, redeem promo codes, settle marketplace orders, and manage business operations.",
             },
           },
           {
             "@type": "Question",
-            name: "What is an Aeros, and can it be converted to cryptocurrency?",
+            name: "What is Aeros (Æ), and can it be converted to cryptocurrency?",
             acceptedAnswer: {
               "@type": "Answer",
               text: "Aeros is strictly a virtual integer utility unit native to Aeros Pay. It has zero fractional decimals, is not a cryptocurrency, is not mined on a blockchain, and cannot be traded on external speculative crypto exchanges.",
@@ -344,7 +337,7 @@ export default async function HomePage() {
               </h2>
               <p className="text-base leading-relaxed text-muted">
                 Unlike speculative cryptocurrencies or unsecured payment tokens, {APP_NAME} operates
-                as an isolated, double-entry financial ledger where every Aeros is backed and accounted
+                as an isolated, double-entry financial ledger where every Æ is backed and accounted
                 for in whole-number integers.
               </p>
             </div>
@@ -404,7 +397,7 @@ export default async function HomePage() {
                 </div>
                 <h3 className="text-lg font-semibold text-foreground">Citizens (Users)</h3>
                 <p className="text-sm text-muted">
-                  Individual economic actors. Citizens can hold Aeros, execute instant zero-fee transfers,
+                  Individual economic actors. Citizens can hold Æ, execute instant zero-fee transfers,
                   purchase marketplace goods, apply for corporate jobs, publish media updates, and earn wages.
                 </p>
               </div>
@@ -489,7 +482,7 @@ export default async function HomePage() {
               />
               <FeatureModuleCard
                 title="Games Hub & Promo Codes"
-                description="Redeem single-use Pixelized Games reward codes directly into your personal whole-number Aeros wallet."
+                description="Redeem single-use Pixelized Games reward codes directly into your personal whole-number Æ wallet."
                 status="ACTIVE"
               />
               <FeatureModuleCard
@@ -615,10 +608,10 @@ export default async function HomePage() {
             <div className="space-y-4">
               <FaqItem
                 question="What is Aeros Pay?"
-                answer="Aeros Pay is an institutional-grade, closed-loop sovereign virtual economic platform. It provides verified citizens and registered corporations with an atomic digital ledger to transfer internal Aeros, settle marketplace orders, and manage business operations."
+                answer="Aeros Pay is an institutional-grade, closed-loop sovereign virtual economic platform. It provides verified citizens and registered corporations with an atomic digital ledger to transfer internal Æ, settle marketplace orders, and manage business operations."
               />
               <FaqItem
-                question="What is an Aeros, and can it be converted to cryptocurrency?"
+                question="What is Aeros (Æ), and can it be converted to cryptocurrency?"
                 answer="Aeros is strictly a virtual integer utility unit native to Aeros Pay. It has zero fractional decimals, is not a cryptocurrency, is not mined on a blockchain, and cannot be traded on external speculative crypto exchanges."
               />
               <FaqItem

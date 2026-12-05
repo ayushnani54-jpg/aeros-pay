@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getEconomicOverview, searchTransactions } from "@/lib/queries";
 import { getLoanCounts } from "@/lib/loans";
 import { TransactionRow } from "@/components/transaction-row";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatTaxRateBp } from "@/lib/tax";
 
 export default async function GovTreasuryPage() {
@@ -42,7 +42,7 @@ export default async function GovTreasuryPage() {
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-3 font-medium">Where the Aeros are</h2>
+        <h2 className="mb-3 font-medium">Where the Æ are</h2>
         <dl className="space-y-1 text-sm">
           <Row label="Government treasury" value={overview.treasury} />
           <Row label="Held by users" value={overview.userHeld} />
@@ -50,13 +50,13 @@ export default async function GovTreasuryPage() {
           <div className="flex justify-between border-t border-border pt-2 font-medium">
             <dt>Total accounted for</dt>
             <dd>
-              {overview.accounted.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(overview.accounted)}
             </dd>
           </div>
           <div className="flex justify-between font-medium">
             <dt>Recorded total supply</dt>
             <dd>
-              {overview.totalSupply.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(overview.totalSupply)}
             </dd>
           </div>
         </dl>
@@ -120,7 +120,7 @@ function Stat({ label, value }: { label: string; value: number }) {
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold tracking-tight">
         {value.toLocaleString()}
-        <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>
+        <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>
       </p>
     </div>
   );
@@ -131,7 +131,7 @@ function Row({ label, value }: { label: string; value: number }) {
     <div className="flex justify-between">
       <dt className="text-muted">{label}</dt>
       <dd>
-        {value.toLocaleString()} {CURRENCY_NAME}
+        {formatAeros(value)}
       </dd>
     </div>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { formatAeros } from "@/lib/constants";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db/client";
 import { companies, friendships } from "@/db/schema";
@@ -135,7 +136,7 @@ export async function openHedgePositionAction(
     const dirLabel = pos.direction === "LONG" ? "LONG (BUY)" : "SHORT (SELL)";
     return {
       ok: true,
-      message: `${dirLabel} position ${pos.positionNumber} opened: ${pos.quantity} units @ ${pos.entryPrice.toLocaleString("en-IN")} A (${pos.leverage}x leverage, margin locked: ${pos.marginLocked.toLocaleString("en-IN")} A).`,
+      message: `${dirLabel} position ${pos.positionNumber} opened: ${pos.quantity} units @ ${formatAeros(pos.entryPrice)} (${pos.leverage}x leverage, margin locked: ${formatAeros(pos.marginLocked)}).`,
     };
   } catch (e) {
     return { ok: false, error: v5ErrMsg(e, "Failed to open hedge position.") };
@@ -173,10 +174,9 @@ export async function closeHedgePositionAction(
     revalidatePath("/transactions");
     revalidatePath("/gov/market");
 
-    const pnlSign = closed.realizedPnl >= 0 ? "+" : "";
     return {
       ok: true,
-      message: `Closed ${closed.direction} position ${closed.positionNumber} @ ${(closed.closePrice ?? closed.entryPrice).toLocaleString("en-IN")} A. Realized P&L: ${pnlSign}${closed.realizedPnl.toLocaleString("en-IN")} A.`,
+      message: `Closed ${closed.direction} position ${closed.positionNumber} @ ${formatAeros(closed.closePrice ?? closed.entryPrice)}. Realized P&L: ${formatAeros(closed.realizedPnl, { signed: true })}.`,
     };
   } catch (e) {
     return { ok: false, error: v5ErrMsg(e, "Failed to close hedge position.") };
@@ -346,7 +346,7 @@ export async function createJobAction(
       revalidatePath("/gov/control-room");
       return {
         ok: true,
-        message: `Government job ${job.jobNumber} ("${job.title}") posted for Citizens at ${job.compensationAeros.toLocaleString("en-IN")} A.`,
+        message: `Government job ${job.jobNumber} ("${job.title}") posted for Citizens at ${formatAeros(job.compensationAeros)}.`,
       };
     } else {
       const ctx = await getActingContext();
@@ -378,7 +378,7 @@ export async function createJobAction(
       revalidatePath("/my-company");
       return {
         ok: true,
-        message: `Company job ${job.jobNumber} ("${job.title}") posted for Citizens at ${job.compensationAeros.toLocaleString("en-IN")} A.`,
+        message: `Company job ${job.jobNumber} ("${job.title}") posted for Citizens at ${formatAeros(job.compensationAeros)}.`,
       };
     }
   } catch (e) {
@@ -502,7 +502,7 @@ export async function completeAndPayJobAction(
 
     return {
       ok: true,
-      message: `Job ${res.job.jobNumber} completed and paid (${res.job.compensationAeros.toLocaleString("en-IN")} A, Tx: ${res.txRef}).`,
+      message: `Job ${res.job.jobNumber} completed and paid (${formatAeros(res.job.compensationAeros)}, Tx: ${res.txRef}).`,
     };
   } catch (e) {
     return { ok: false, error: v5ErrMsg(e, "Failed to complete and pay job.") };
@@ -716,7 +716,7 @@ export async function executePartnershipSettlementAction(
 
     return {
       ok: true,
-      message: `Partnership settlement ${settlement.settlementNumber} completed! Initiator retained: ${settlement.initiatorPayout.toLocaleString("en-IN")} A, Partner transferred: ${settlement.partnerPayout.toLocaleString("en-IN")} A, Tax: ${settlement.govTaxDeducted.toLocaleString("en-IN")} A (Tx: ${settlement.partnerTxRef}).`,
+      message: `Partnership settlement ${settlement.settlementNumber} completed! Initiator retained: ${formatAeros(settlement.initiatorPayout)}, Partner transferred: ${formatAeros(settlement.partnerPayout)}, Tax: ${formatAeros(settlement.govTaxDeducted)} (Tx: ${settlement.partnerTxRef}).`,
     };
   } catch (e) {
     return { ok: false, error: v5ErrMsg(e, "Failed to execute partnership settlement.") };

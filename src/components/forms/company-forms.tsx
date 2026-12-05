@@ -16,7 +16,7 @@ import {
   submitIpComplaintAction,
   undismissListingAction,
 } from "@/actions/company";
-import { COMPANY_DESCRIPTION_MAX_WORDS, CURRENCY_NAME } from "@/lib/constants";
+import { COMPANY_DESCRIPTION_MAX_WORDS, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 function Feedback({
   state,
@@ -159,7 +159,7 @@ export function ListForSaleForm({
         <div className="flex justify-between">
           <dt className="text-muted">Lifetime sales</dt>
           <dd>
-            {salesFigure.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(salesFigure)}
           </dd>
         </div>
         <div className="flex justify-between">
@@ -169,7 +169,7 @@ export function ListForSaleForm({
         <div className="flex justify-between border-t border-border pt-1 font-medium">
           <dt>Asking price</dt>
           <dd>
-            {valuation.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(valuation)}
           </dd>
         </div>
       </dl>
@@ -231,10 +231,10 @@ export function BuyCompanyButton({
           onClick={() => setConfirming(true)}
           disabled={!canAfford}
         >
-          Buy for {price.toLocaleString()} {CURRENCY_NAME}
+          Buy for {formatAeros(price)}
         </button>
         {!canAfford && (
-          <p className="text-xs text-danger">Your personal wallet does not hold enough Aeros.</p>
+          <p className="text-xs text-danger">Your personal wallet does not hold enough Æ.</p>
         )}
         {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}
       </div>
@@ -246,7 +246,7 @@ export function BuyCompanyButton({
       <input type="hidden" name="listingId" value={listingId} />
       <p className="text-sm">
         Buy <span className="font-medium">{companyName}</span> for{" "}
-        {price.toLocaleString()} {CURRENCY_NAME}? This pays the seller from your personal wallet
+        {formatAeros(price)}? This pays the seller from your personal wallet
         and transfers ownership to you. The company keeps its own balance.
       </p>
       {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}
@@ -310,7 +310,7 @@ export function MakeOfferForm({ companyId }: { companyId: string }) {
       <input type="hidden" name="companyId" value={companyId} />
       <div>
         <label className="mb-1 block text-sm font-medium" htmlFor={`offer-${companyId}`}>
-          Your offer ({CURRENCY_NAME})
+          Your offer ({CURRENCY_SYMBOL})
         </label>
         <input id={`offer-${companyId}`} name="amount" type="number" min={1} className="input" required />
       </div>
@@ -356,7 +356,7 @@ export function RespondToOfferForm({
       <p className="text-sm">
         {fromLabel} offered{" "}
         <span className="font-medium">
-          {amount.toLocaleString()} {CURRENCY_NAME}
+          {formatAeros(amount)}
         </span>
         . Accepting transfers ownership and pays you immediately.
       </p>
@@ -421,7 +421,7 @@ export function ApplyForLoanForm({
         <p className="mt-1 text-sm text-muted">
           {interestPercent.toFixed(2)}% interest · {instalmentCount} instalments ·{" "}
           {intervalDays} days apart · {minAmount.toLocaleString()}–
-          {maxAmount.toLocaleString()} {CURRENCY_NAME}
+          {formatAeros(maxAmount)}
         </p>
       </div>
 
@@ -435,7 +435,7 @@ export function ApplyForLoanForm({
 
       <div>
         <label htmlFor="loanAmount" className="mb-1 block text-sm font-medium">
-          Amount ({CURRENCY_NAME})
+          Amount ({CURRENCY_SYMBOL})
         </label>
         <input
           id="loanAmount"
@@ -460,20 +460,20 @@ export function ApplyForLoanForm({
             <div className="flex justify-between">
               <dt className="text-muted">Interest</dt>
               <dd>
-                {totalInterest.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(totalInterest)}
               </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Total payable</dt>
               <dd>
-                {(principal + totalInterest).toLocaleString()} {CURRENCY_NAME}
+                {formatAeros((principal + totalInterest))}
               </dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted">Each instalment</dt>
               <dd>
                 ≈ {(perInstalmentPrincipal + perInstalmentInterest).toLocaleString()}{" "}
-                {CURRENCY_NAME}
+                {CURRENCY_SYMBOL}
               </dd>
             </div>
           </dl>
@@ -504,7 +504,7 @@ export function AcceptLoanButton({ loanId, amount }: { loanId: string; amount: n
       <button type="submit" className="btn btn-primary text-sm" disabled={pending}>
         {pending
           ? "Accepting…"
-          : `Accept and receive ${amount.toLocaleString()} ${CURRENCY_NAME}`}
+          : `Accept and receive ${formatAeros(amount)}`}
       </button>
       {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}
     </form>
@@ -538,10 +538,10 @@ export function PayInstalmentButton({
     <form action={formAction} className="space-y-1">
       <input type="hidden" name="instalmentId" value={instalmentId} />
       <button type="submit" className="btn btn-primary text-sm" disabled={pending || !canAfford}>
-        {pending ? "Paying…" : `Pay ${amount.toLocaleString()} ${CURRENCY_NAME}`}
+        {pending ? "Paying…" : `Pay ${formatAeros(amount)}`}
       </button>
       {!canAfford && (
-        <p className="text-xs text-danger">The company wallet does not hold enough Aeros.</p>
+        <p className="text-xs text-danger">The company wallet does not hold enough Æ.</p>
       )}
       {state && !state.ok && <p className="text-sm text-danger">{state.error}</p>}
     </form>

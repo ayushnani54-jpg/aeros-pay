@@ -28,7 +28,7 @@ export const MAINTENANCE_DETAILS = {
     {
       title: "Citizen Accounts & Balances Safe",
       description:
-        "All existing integer Aeros balances, corporate accounts, and transactions remain 100% secure and intact in the database.",
+        "All existing integer Æ balances, corporate accounts, and transactions remain 100% secure and intact in the database.",
     },
     {
       title: "Permanent Archives Protected",

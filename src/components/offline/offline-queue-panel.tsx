@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CURRENCY_NAME, MIN_TRANSACTION_AMOUNT } from "@/lib/constants";
+import { MIN_TRANSACTION_AMOUNT, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import {
   dismissQueueItem,
   getCachedToken,
@@ -216,9 +216,9 @@ export function OfflineQueuePanel({
               <>
                 Offline authorization cached — up to{" "}
                 <span className="font-medium text-foreground">
-                  {Math.max(0, remaining).toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(Math.max(0, remaining))}
                 </span>{" "}
-                remaining, {token.perTransactionMax.toLocaleString()} {CURRENCY_NAME} max per
+                remaining, {formatAeros(token.perTransactionMax)} max per
                 payment. Valid until you next go online after it expires.
               </>
             ) : (
@@ -262,7 +262,7 @@ export function OfflineQueuePanel({
                 </div>
                 <div>
                   <label htmlFor="offlineAmount" className="mb-1 block text-xs font-medium">
-                    Amount ({CURRENCY_NAME})
+                    Amount ({CURRENCY_SYMBOL})
                   </label>
                   <input
                     id="offlineAmount"
@@ -326,7 +326,7 @@ export function OfflineQueuePanel({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="font-mono text-sm">
-                    {item.amount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(item.amount)}
                   </span>
                   <span className="badge badge-suspended">
                     {item.status === "SYNCING"
@@ -360,7 +360,7 @@ export function OfflineQueuePanel({
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="font-mono text-sm">
-                    {item.amount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(item.amount)}
                   </span>
                   <span className="badge badge-banned">Failed</span>
                   <button

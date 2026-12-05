@@ -5,11 +5,7 @@ import {
   getActiveExchangePolicies,
   getUserExchangePurchases,
 } from "@/lib/exchange";
-import {
-  CURRENCY_NAME,
-  DEFAULT_EXCHANGE_DISCLOSURE,
-  INR_EXCHANGE_HARD_DISABLED,
-} from "@/lib/constants";
+import { DEFAULT_EXCHANGE_DISCLOSURE, INR_EXCHANGE_HARD_DISABLED, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { isFeatureEnabled } from "@/lib/feature-governance";
 import {
@@ -56,7 +52,7 @@ export default async function AerosExchangePage() {
             <h3 className="font-semibold text-foreground text-sm">Exchange Purchases Temporarily Paused</h3>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            New INR exchange package acquisitions are currently paused by the Aeros Reserve Authority. Existing Aeros balances and completed purchases remain fully intact.
+            New INR exchange package acquisitions are currently paused by the Aeros Reserve Authority. Existing Æ balances and completed purchases remain fully intact.
           </p>
         </div>
       )}
@@ -64,13 +60,13 @@ export default async function AerosExchangePage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Aeros Exchange</h1>
           <p className="mt-1 text-sm text-muted">
-            Controlled INR package policies for acquiring virtual {CURRENCY_NAME} from the Central Reserve.
+            Controlled INR package policies for acquiring virtual {CURRENCY_SYMBOL} from the Central Reserve.
           </p>
         </div>
         <div className="rounded-md border border-border bg-surface px-3 py-2 text-right">
           <p className="text-[11px] text-muted">Personal wallet balance</p>
           <p className="text-sm font-semibold">
-            {user.balance.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(user.balance)}
           </p>
         </div>
       </div>
@@ -97,7 +93,7 @@ export default async function AerosExchangePage() {
             Aeros Market index
           </Link>{" "}
           moves. Clicking a package records an uncredited acquisition request with an immutable
-          policy snapshot; virtual {CURRENCY_NAME} are transferred from the Central Reserve only
+          policy snapshot; virtual {CURRENCY_SYMBOL} are transferred from the Central Reserve only
           after explicit verification.
         </p>
       </section>
@@ -150,19 +146,19 @@ export default async function AerosExchangePage() {
                       <div className="flex justify-between">
                         <span className="text-muted">Base allocation</span>
                         <span>
-                          {pkg.aerosAmount.toLocaleString()} {CURRENCY_NAME}
+                          {formatAeros(pkg.aerosAmount)}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted">Bonus allocation</span>
                         <span>
-                          +{pkg.bonusAeros.toLocaleString()} {CURRENCY_NAME}
+                          {formatAeros(pkg.bonusAeros, { signed: true })}
                         </span>
                       </div>
                       <div className="mt-1 flex justify-between font-semibold">
                         <span>Total credited on approval</span>
                         <span>
-                          {pkg.totalAeros.toLocaleString()} {CURRENCY_NAME}
+                          {formatAeros(pkg.totalAeros)}
                         </span>
                       </div>
                     </div>
@@ -215,7 +211,7 @@ export default async function AerosExchangePage() {
                   <p className="text-xs text-muted">
                     Snapshot: ₹{p.inrPriceSnapshot.toLocaleString("en-IN")} →{" "}
                     <strong>
-                      {p.totalAerosSnapshot.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(p.totalAerosSnapshot)}
                     </strong>{" "}
                     ({p.aerosAmountSnapshot.toLocaleString()} base +{" "}
                     {p.bonusAerosSnapshot.toLocaleString()} bonus) · Mode:{" "}

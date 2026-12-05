@@ -6,7 +6,7 @@ import {
   updateMarketIntervalAction,
   reviewLeverageRequestAction,
 } from "@/actions/v5";
-import { CURRENCY_NAME, MARKET_UPDATE_INTERVALS } from "@/lib/constants";
+import { MARKET_UPDATE_INTERVALS, CURRENCY_SYMBOL } from "@/lib/constants";
 import type { LeverageRequest } from "@/db/schema";
 
 interface LeverageRequestRow {
@@ -123,7 +123,7 @@ export function GovMarketV5Panel({
                       </span>
                       <span className="text-xs text-muted">
                         Current Max: {currentMaxLeverage}x · Wallet: {balance.toLocaleString("en-IN")}{" "}
-                        {CURRENCY_NAME}
+                        {CURRENCY_SYMBOL}
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-muted">

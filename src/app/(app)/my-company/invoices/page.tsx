@@ -3,7 +3,7 @@ import { getActingContext } from "@/lib/auth";
 import { getSentInvoicesForCompany, expireOverdueInvoices } from "@/lib/invoices";
 import { CreateInvoiceForm, CancelInvoiceButton } from "@/components/forms/invoice-forms";
 import { InvoiceStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { effectiveCompanyStatus } from "@/lib/status";
 import { formatDate } from "@/lib/datetime";
 
@@ -122,7 +122,7 @@ export default async function CompanyInvoicesPage({
                 </div>
                 <div className="flex shrink-0 flex-col items-end gap-2">
                   <p className="font-mono font-medium">
-                    {invoice.total.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(invoice.total)}
                   </p>
                   <InvoiceStatusBadge status={invoice.status} />
                   {invoice.status === "PENDING" && isActingAsThisCompany && (

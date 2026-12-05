@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentGovernment } from "@/lib/auth";
 import { getGovRefundRequests } from "@/lib/refunds";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { GovRefundDecisionForm } from "@/components/v4/v4-forms";
 
@@ -25,7 +25,7 @@ export default async function GovRefundsPage() {
             Refund Center — Government Decisions
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Review user refund requests, record delay notices, and execute virtual {CURRENCY_NAME}{" "}
+            Review user refund requests, record delay notices, and execute virtual {CURRENCY_SYMBOL}{" "}
             Treasury settlements.
           </p>
         </div>
@@ -120,7 +120,7 @@ export default async function GovRefundsPage() {
                     </p>
                   </div>
                   <div className="text-right font-semibold">
-                    {r.requestedAerosAmount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(r.requestedAerosAmount)}
                     {r.inrReferenceAmount !== null && (
                       <p className="text-xs font-normal text-muted">
                         ₹{r.inrReferenceAmount.toLocaleString("en-IN")} package tier
@@ -195,7 +195,7 @@ export default async function GovRefundsPage() {
                 </div>
                 <div className="text-right font-semibold">
                   {(r.approvedAerosAmount ?? r.requestedAerosAmount).toLocaleString()}{" "}
-                  {CURRENCY_NAME}
+                  {CURRENCY_SYMBOL}
                 </div>
               </div>
             ))}

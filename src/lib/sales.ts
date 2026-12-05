@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import {
   companies,
@@ -236,7 +237,7 @@ export async function createListing(params: {
       tx,
       sellerUserId,
       "COMPANY_LISTED",
-      `"${company.name}" is now listed for sale at ${valuation.toLocaleString()} Aeros.`,
+      `"${company.name}" is now listed for sale at ${formatAeros(valuation)}.`,
       "/my-company/sale",
     );
 
@@ -378,10 +379,10 @@ async function settleOwnershipTransfer(
     notify: {
       senderType: "COMPANY_PURCHASED",
       senderMessage: (r) =>
-        `You purchased "${company.name}" (@${company.username}) for ${r.grossAmount.toLocaleString()} Aeros. Ref ${r.txRef}.`,
+        `You purchased "${company.name}" (@${company.username}) for ${formatAeros(r.grossAmount)}. Ref ${r.txRef}.`,
       receiverType: "COMPANY_SOLD",
       receiverMessage: (r) =>
-        `You sold "${company.name}" (@${company.username}) for ${r.netAmount.toLocaleString()} Aeros. Ref ${r.txRef}.`,
+        `You sold "${company.name}" (@${company.username}) for ${formatAeros(r.netAmount)}. Ref ${r.txRef}.`,
       href: "/companies",
     },
   });
@@ -585,7 +586,7 @@ export async function makeOffer(params: {
       tx,
       company.ownerUserId,
       "COMPANY_OFFER_RECEIVED",
-      `${who} offered ${amount.toLocaleString()} Aeros for your company "${company.name}". Your acceptance is required.`,
+      `${who} offered ${formatAeros(amount)} for your company "${company.name}". Your acceptance is required.`,
       "/my-company/sale",
     );
 
@@ -649,7 +650,7 @@ export async function respondToOffer(params: {
           tx,
           offer.offerorUserId,
           "COMPANY_OFFER_DECLINED",
-          `Your offer of ${offer.amount.toLocaleString()} Aeros for "${company.name}" was declined.`,
+          `Your offer of ${formatAeros(offer.amount)} for "${company.name}" was declined.`,
           "/companies",
         );
       }

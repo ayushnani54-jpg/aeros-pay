@@ -11,7 +11,7 @@ import { MaintenanceView } from "@/components/maintenance-view";
 export const metadata: Metadata = {
   title: "Join Platform",
   description:
-    "Create your Aeros Pay citizen account with instant email verification, hold whole-number Aeros, and access the marketplace.",
+    "Create your Aeros Pay citizen account with instant email verification, hold whole-number Æ, and access the marketplace.",
   alternates: { canonical: "/register" },
 };
 

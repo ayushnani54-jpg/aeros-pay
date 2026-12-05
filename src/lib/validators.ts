@@ -391,7 +391,7 @@ export const createInvoiceSchema = z
     unitPrice: z.coerce
       .number()
       .int("Unit price must be a whole number.")
-      .positive("Unit price must be at least 1 Aeros.")
+      .positive("Unit price must be at least Æ1.")
       .max(INVOICE_MAX_UNIT_PRICE, "Unit price is too large."),
     note: z.string().trim().max(INVOICE_NOTE_MAX_LENGTH).optional().or(z.literal("")),
     dueDate: z.string().trim().optional().or(z.literal("")),
@@ -420,7 +420,7 @@ export const invoiceQuoteSchema = z.object({
   unitPrice: z.coerce
     .number()
     .int("Unit price must be a whole number.")
-    .positive("Unit price must be at least 1 Aeros.")
+    .positive("Unit price must be at least Æ1.")
     .max(INVOICE_MAX_UNIT_PRICE, "Unit price is too large."),
 });
 
@@ -746,8 +746,8 @@ export const offerSchema = z.object({
     .max(MARKETPLACE_CATEGORY_MAX_LENGTH),
   unitPrice: z.coerce
     .number()
-    .int("The price must be a whole number of Aeros.")
-    .min(1, "The price must be at least 1 Aeros.")
+    .int("The price must be a whole number of Æ.")
+    .min(1, "The price must be at least Æ1.")
     .max(MARKETPLACE_MAX_UNIT_PRICE, "That price is too large."),
   quantityAvailable: availabilitySchema,
   durationDays: z.coerce
@@ -807,7 +807,7 @@ export const reverseTransactionSchema = z.object({
     .string()
     .trim()
     .transform((v) => (v === "" ? null : Math.trunc(Number(v))))
-    .refine((v) => v === null || (Number.isInteger(v) && v >= 1), "Enter a whole number of Aeros."),
+    .refine((v) => v === null || (Number.isInteger(v) && v >= 1), "Enter a whole number of Æ."),
 });
 
 // ---------------------------------------------------------------------------
@@ -833,8 +833,8 @@ export const wantedSchema = z.object({
     .max(MARKETPLACE_MAX_QUANTITY, "That quantity is too large."),
   budget: z.coerce
     .number()
-    .int("The budget must be a whole number of Aeros.")
-    .min(1, "The budget must be at least 1 Aeros.")
+    .int("The budget must be a whole number of Æ.")
+    .min(1, "The budget must be at least Æ1.")
     .max(WANTED_MAX_BUDGET, "That budget is too large."),
   deadline: z.string().trim().optional().or(z.literal("")),
 });
@@ -854,7 +854,7 @@ export const wantedResponseSchema = z.object({
     .transform((v) => (v === "" ? null : Math.trunc(Number(v))))
     .refine(
       (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= WANTED_MAX_BUDGET),
-      "A quoted price must be a whole number of at least 1 Aeros.",
+      "A quoted price must be a whole number of at least Æ1.",
     ),
 });
 
@@ -891,8 +891,8 @@ export const contractSchema = z.object({
   conditions: z.string().trim().max(CONTRACT_TEXT_MAX_LENGTH).optional().or(z.literal("")),
   budget: z.coerce
     .number()
-    .int("The budget must be a whole number of Aeros.")
-    .min(1, "The budget must be at least 1 Aeros.")
+    .int("The budget must be a whole number of Æ.")
+    .min(1, "The budget must be at least Æ1.")
     .max(CONTRACT_MAX_BUDGET, "That budget is too large."),
   deadline: z.string().trim().optional().or(z.literal("")),
 });
@@ -912,7 +912,7 @@ export const contractApplicationSchema = z.object({
     .transform((v) => (v === "" ? null : Math.trunc(Number(v))))
     .refine(
       (v) => v === null || (Number.isInteger(v) && v >= 1 && v <= CONTRACT_MAX_BUDGET),
-      "A quoted price must be a whole number of at least 1 Aeros.",
+      "A quoted price must be a whole number of at least Æ1.",
     ),
 });
 
@@ -962,7 +962,7 @@ export const promotionPolicySchema = z.object({
   enabled: z.coerce.boolean().optional(),
   dailyRate: z.coerce
     .number()
-    .int("The daily rate must be a whole number of Aeros.")
+    .int("The daily rate must be a whole number of Æ.")
     .min(0, "The daily rate cannot be negative.")
     .max(1_000_000, "That rate is too large."),
 });
@@ -1075,14 +1075,14 @@ export const exchangePackagePolicySchema = z.object({
     .max(1_000_000, "INR price is too high."),
   aerosAmount: z.coerce
     .number()
-    .int("Aeros amount must be a whole number.")
-    .min(1, "Aeros amount must be at least 1.")
-    .max(1_000_000, "Aeros amount is too high."),
+    .int("Æ amount must be a whole number.")
+    .min(1, "Æ amount must be at least 1.")
+    .max(1_000_000, "Æ amount is too high."),
   bonusAeros: z.coerce
     .number()
-    .int("Bonus Aeros must be a whole number.")
-    .min(0, "Bonus Aeros cannot be negative.")
-    .max(1_000_000, "Bonus Aeros is too high."),
+    .int("Bonus Æ must be a whole number.")
+    .min(0, "Bonus Æ cannot be negative.")
+    .max(1_000_000, "Bonus Æ is too high."),
   active: formFlagSchema,
   disclosureText: z
     .string()
@@ -1114,8 +1114,8 @@ export const reviewExchangePurchaseSchema = z.object({
 
 export const marketConfigSchema = z
   .object({
-    minPrice: z.coerce.number().int().min(1, "Minimum price must be at least 1 Aeros.").max(500_000),
-    maxPrice: z.coerce.number().int().min(2, "Maximum price must be at least 2 Aeros.").max(1_000_000),
+    minPrice: z.coerce.number().int().min(1, "Minimum price must be at least Æ1.").max(500_000),
+    maxPrice: z.coerce.number().int().min(2, "Maximum price must be at least Æ2.").max(1_000_000),
     baseVolatilityBp: z.coerce.number().int().min(10, "Min 0.10% (10 bp).").max(2500, "Max 25.00% (2500 bp)."),
     demandSensitivityBp: z.coerce.number().int().min(0, "Min 0 bp.").max(1000, "Max 10.00% (1000 bp)."),
     maxStepChangeBp: z.coerce.number().int().min(25, "Min 0.25% (25 bp).").max(3000, "Max 30.00% (3000 bp)."),
@@ -1166,8 +1166,8 @@ export const createRefundRequestSchema = z.object({
   exchangePurchaseId: z.string().uuid().optional().or(z.literal("")),
   requestedAerosAmount: z.coerce
     .number()
-    .int("Amount must be a whole number of Aeros.")
-    .min(1, "Refund amount must be at least 1 Aeros.")
+    .int("Amount must be a whole number of Æ.")
+    .min(1, "Refund amount must be at least Æ1.")
     .max(1_000_000, "Refund amount exceeds limit."),
   reason: z.string().trim().min(5, "Please provide a clear reason (at least 5 characters).").max(1000),
   userNotes: z.string().trim().max(1000).optional().or(z.literal("")),
@@ -1301,7 +1301,7 @@ export const createJobSchema = z.object({
   compensationAeros: z.coerce
     .number()
     .int("Compensation must be a whole number.")
-    .positive("Compensation must be at least 1 Aeros.")
+    .positive("Compensation must be at least Æ1.")
     .max(JOB_MAX_COMPENSATION, "Compensation exceeds maximum limit."),
 });
 
@@ -1346,7 +1346,7 @@ export const reviewGovernmentPartnershipSchema = z.object({
 
 export const settlePartnershipSchema = z.object({
   partnershipId: z.string().uuid("Invalid partnership ID."),
-  grossAmount: z.coerce.number().int().positive("Gross amount must be at least 1 Aeros."),
+  grossAmount: z.coerce.number().int().positive("Gross amount must be at least Æ1."),
   referenceNote: z.string().trim().min(2, "Reference note is required.").max(500),
 });
 

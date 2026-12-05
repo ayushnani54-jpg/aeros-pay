@@ -5,7 +5,7 @@ import {
   createPromoCodeAction,
   togglePromoCodeStatusAction,
 } from "@/actions/promo-codes";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import type { PromoCode } from "@/db/schema";
 
 export function GovPromoCodesPanel({
@@ -60,7 +60,7 @@ export function GovPromoCodesPanel({
 
         <div>
           <label htmlFor="promoRewardInput" className="mb-1 block text-xs font-medium text-muted">
-            Reward ({CURRENCY_NAME})
+            Reward ({CURRENCY_SYMBOL})
           </label>
           <input
             id="promoRewardInput"
@@ -167,7 +167,7 @@ export function GovPromoCodesPanel({
                   <tr key={p.id}>
                     <td className="py-2.5 pr-3 font-mono font-semibold">{p.code}</td>
                     <td className="py-2.5 pr-3 whitespace-nowrap">
-                      {p.rewardAmount.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(p.rewardAmount)}
                     </td>
                     <td className="py-2.5 pr-3 whitespace-nowrap">
                       {p.usedCount} / {p.maxUses}

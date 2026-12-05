@@ -3,7 +3,7 @@ import { getIssuanceRequestById, getIssuanceVotesDetailed } from "@/lib/queries"
 import { getApprovalProgress } from "@/lib/issuance";
 import { IssuanceStatusBadge } from "@/components/status-badge";
 import { ExecuteIssuanceButton } from "@/components/forms/execute-issuance-button";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 
 export default async function GovIssuanceDetailPage({
@@ -27,7 +27,7 @@ export default async function GovIssuanceDetailPage({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold">
-            {request.amount.toLocaleString()} {CURRENCY_NAME} issuance request
+            {formatAeros(request.amount)} issuance request
           </h1>
           <p className="mt-1 text-sm text-muted">{request.reason}</p>
         </div>

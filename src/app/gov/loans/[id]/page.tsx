@@ -9,7 +9,7 @@ import {
 import { getCompanyAdminProfile } from "@/lib/queries";
 import { LoanActionForm, LoanReviewActions } from "@/components/forms/gov-forms";
 import { InstalmentStatusBadge, LoanStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[id]">) {
@@ -53,13 +53,13 @@ export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[i
         <dl className="space-y-1 text-sm">
           <Row
             label="Requested"
-            value={`${loan.requestedAmount.toLocaleString()} ${CURRENCY_NAME}`}
+            value={`${formatAeros(loan.requestedAmount)}`}
           />
           {loan.principal !== null && (
             <>
               <Row
                 label="Approved principal"
-                value={`${loan.principal.toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros(loan.principal)}`}
               />
               <Row
                 label="Interest rate (fixed for this loan)"
@@ -67,11 +67,11 @@ export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[i
               />
               <Row
                 label="Total interest"
-                value={`${(loan.totalInterest ?? 0).toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros((loan.totalInterest ?? 0))}`}
               />
               <Row
                 label="Total payable"
-                value={`${(loan.totalPayable ?? 0).toLocaleString()} ${CURRENCY_NAME}`}
+                value={`${formatAeros((loan.totalPayable ?? 0))}`}
               />
               <Row
                 label="Schedule"
@@ -106,8 +106,8 @@ export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[i
           <div className="mt-4 rounded-md bg-surface p-3 text-sm">
             <p className="text-muted">Borrower context</p>
             <p className="mt-1">
-              Company wallet: {company.company.balance.toLocaleString()} {CURRENCY_NAME} ·
-              lifetime sales: {company.salesTotal.toLocaleString()} {CURRENCY_NAME}
+              Company wallet: {formatAeros(company.company.balance)} ·
+              lifetime sales: {formatAeros(company.salesTotal)}
             </p>
           </div>
         )}
@@ -158,7 +158,7 @@ export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[i
                 </div>
                 <div className="text-right">
                   <p className="font-mono font-medium">
-                    {instalment.totalDue.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(instalment.totalDue)}
                   </p>
                   <InstalmentStatusBadge status={instalment.status} />
                 </div>
@@ -176,7 +176,7 @@ export default async function GovLoanDetail({ params }: PageProps<"/gov/loans/[i
               <div key={payment.id} className="py-3 text-sm">
                 <div className="flex justify-between">
                   <p className="font-medium">
-                    {payment.amount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(payment.amount)}
                   </p>
                   <p className="font-mono text-xs text-muted">{payment.txRef}</p>
                 </div>

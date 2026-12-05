@@ -4,7 +4,7 @@ import { getActingContext } from "@/lib/auth";
 import { getInvoiceById, invoiceViewerRole } from "@/lib/invoices";
 import { PayInvoiceButton } from "@/components/forms/invoice-forms";
 import { InvoiceSummary } from "@/components/invoice-summary";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 
 export default async function InvoiceDetailPage({ params }: PageProps<"/invoices/[id]">) {
   const ctx = await getActingContext();
@@ -94,7 +94,7 @@ export default async function InvoiceDetailPage({ params }: PageProps<"/invoices
         {role.isIssuer && !role.isPayer && (
           <p className="mt-6 text-xs text-muted">
             You are viewing this as the issuer. When it is paid, the{" "}
-            {(invoice.total - invoice.taxAmount).toLocaleString()} {CURRENCY_NAME} left after tax
+            {formatAeros((invoice.total - invoice.taxAmount))} left after tax
             lands in the {company.name} company wallet.
           </p>
         )}

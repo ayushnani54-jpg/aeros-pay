@@ -472,7 +472,7 @@ export function AerosMediaFeedClient({
                       href={`/pay?to=${encodeURIComponent(post.authorUsername)}`}
                       className="rounded border border-border bg-surface px-2 py-0.5 font-semibold text-foreground transition-colors hover:bg-foreground hover:text-background"
                     >
-                      Send Aeros <span aria-hidden="true">→</span>
+                      Send Æ <span aria-hidden="true">→</span>
                     </Link>
                   </div>
                 </div>

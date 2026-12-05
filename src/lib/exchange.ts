@@ -14,7 +14,7 @@ import { notifyUser } from "./notify";
 import { transferInTx } from "./payments";
 import { governmentWallet, userWallet } from "./wallets";
 import { canUserSend } from "./status";
-import { CURRENCY_NAME, DEFAULT_EXCHANGE_DISCLOSURE } from "./constants";
+import { DEFAULT_EXCHANGE_DISCLOSURE, formatAeros } from "./constants";
 
 export class ExchangeError extends Error {
   constructor(message: string) {
@@ -50,7 +50,7 @@ export async function ensureStarterExchangePolicies(): Promise<void> {
         policyCode: "PKG-STARTER",
         version: 1,
         title: "Starter Aeros Pack",
-        description: "Entry package for acquiring virtual Aeros from the Government Treasury.",
+        description: "Entry package for acquiring virtual Æ from the Government Treasury.",
         inrPrice: 99,
         aerosAmount: 500,
         bonusAeros: 0,
@@ -74,7 +74,7 @@ export async function ensureStarterExchangePolicies(): Promise<void> {
         policyCode: "PKG-ENTERPRISE",
         version: 1,
         title: "Enterprise Aeros Pack",
-        description: "High-allocation virtual Aeros package for active citizens and company founders.",
+        description: "High-allocation virtual Æ package for active citizens and company founders.",
         inrPrice: 499,
         aerosAmount: 2700,
         bonusAeros: 300,
@@ -204,9 +204,9 @@ export async function upsertExchangePackagePolicy(params: {
       targetType: "EXCHANGE_POLICY",
       targetId: created.id,
       previousValue: latest
-        ? `${latest.policyCode} v${latest.version}: ₹${latest.inrPrice} -> ${latest.totalAeros} ${CURRENCY_NAME} (active=${latest.active})`
+        ? `${latest.policyCode} v${latest.version}: ₹${latest.inrPrice} -> ${formatAeros(latest.totalAeros)} (active=${latest.active})`
         : null,
-      newValue: `${created.policyCode} v${created.version}: ₹${created.inrPrice} -> ${created.totalAeros} ${CURRENCY_NAME} (active=${created.active})`,
+      newValue: `${created.policyCode} v${created.version}: ₹${created.inrPrice} -> ${formatAeros(created.totalAeros)} (active=${created.active})`,
       metadata: {
         policyCode: created.policyCode,
         version: created.version,
@@ -334,7 +334,7 @@ export async function requestExchangePurchase(params: {
       actorLabel: user.username,
       targetType: "EXCHANGE_PURCHASE",
       targetId: created.id,
-      newValue: `${created.purchaseNumber}: ${created.packageTitleSnapshot} (v${created.policyVersionSnapshot}) — ₹${created.inrPriceSnapshot} for ${created.totalAerosSnapshot} ${CURRENCY_NAME}`,
+      newValue: `${created.purchaseNumber}: ${created.packageTitleSnapshot} (v${created.policyVersionSnapshot}) — ₹${created.inrPriceSnapshot} for ${formatAeros(created.totalAerosSnapshot)}`,
       metadata: {
         purchaseNumber: created.purchaseNumber,
         policyCode: created.policyCodeSnapshot,
@@ -480,7 +480,7 @@ export async function reviewExchangePurchase(params: {
       tx,
       purchase.userId,
       "EXCHANGE_PURCHASE_CREDITED",
-      `Your Aeros Exchange acquisition ${purchase.purchaseNumber} has been confirmed: +${purchase.totalAerosSnapshot.toLocaleString()} ${CURRENCY_NAME} (ref ${transfer.txRef}).`,
+      `Your Aeros Exchange acquisition ${purchase.purchaseNumber} has been confirmed: ${formatAeros(purchase.totalAerosSnapshot, { signed: true })} (ref ${transfer.txRef}).`,
       "/exchange",
     );
 

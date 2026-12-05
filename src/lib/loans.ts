@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import {
   companies,
@@ -42,7 +43,7 @@ import type { Company, Loan, LoanInstalment } from "@/db/schema";
  * rounding remainder added to the final instalment so the parts always sum
  * exactly to the total.
  *
- *   10,000 Aeros at 10% over 2 instalments, 7 days apart:
+ *   Æ10,000 at 10% over 2 instalments, 7 days apart:
  *     total interest        1,000
  *     instalment 1          5,000 principal + 500 interest = 5,500  (day 7)
  *     instalment 2          5,000 principal + 500 interest = 5,500  (day 14)
@@ -216,7 +217,7 @@ export async function checkLoanEligibility(
   const salesFigure = await getCompanySalesFigure(company.id);
   if (salesFigure < p.minCompanySales) {
     reasons.push(
-      `The company needs at least ${p.minCompanySales.toLocaleString()} Aeros in lifetime sales (currently ${salesFigure.toLocaleString()}).`,
+      `The company needs at least ${formatAeros(p.minCompanySales)} in lifetime sales (currently ${salesFigure.toLocaleString()}).`,
     );
   }
 
@@ -261,7 +262,7 @@ export async function applyForLoan(params: {
   }
   if (amount < policy.minAmount || amount > policy.maxAmount) {
     throw new LoanError(
-      `Loan amount must be between ${policy.minAmount.toLocaleString()} and ${policy.maxAmount.toLocaleString()} Aeros.`,
+      `Loan amount must be between ${policy.minAmount.toLocaleString()} and ${formatAeros(policy.maxAmount)}.`,
     );
   }
 
@@ -295,7 +296,7 @@ export async function applyForLoan(params: {
       tx,
       appliedByUserId,
       "LOAN_APPLIED",
-      `Loan application ${loanNumber} for ${amount.toLocaleString()} Aeros was submitted for Government review.`,
+      `Loan application ${loanNumber} for ${formatAeros(amount)} was submitted for Government review.`,
       "/my-company/loans",
     );
 
@@ -336,7 +337,7 @@ export async function approveLoan(params: {
 
     if (principal < policy.minAmount || principal > policy.maxAmount) {
       throw new LoanError(
-        `Approved amount must be between ${policy.minAmount.toLocaleString()} and ${policy.maxAmount.toLocaleString()} Aeros.`,
+        `Approved amount must be between ${policy.minAmount.toLocaleString()} and ${formatAeros(policy.maxAmount)}.`,
       );
     }
 
@@ -348,7 +349,7 @@ export async function approveLoan(params: {
     if (!govRow) throw new LoanError("Government account not found.");
     if (govRow.balance < principal) {
       throw new LoanError(
-        `Government treasury has insufficient Aeros to fund this loan (${principal.toLocaleString()} required, ${govRow.balance.toLocaleString()} available).`,
+        `Government treasury has insufficient Æ to fund this loan (${principal.toLocaleString()} required, ${govRow.balance.toLocaleString()} available).`,
       );
     }
 
@@ -409,7 +410,7 @@ export async function approveLoan(params: {
         tx,
         company.ownerUserId,
         "LOAN_APPROVED",
-        `Loan ${loan.loanNumber} was approved: ${principal.toLocaleString()} Aeros at ${(interestRateBp / 100).toFixed(2)}% over ${instalmentCount} instalments. Accept it to receive the funds.`,
+        `Loan ${loan.loanNumber} was approved: ${formatAeros(principal)} at ${(interestRateBp / 100).toFixed(2)}% over ${instalmentCount} instalments. Accept it to receive the funds.`,
         "/my-company/loans",
       );
     }
@@ -531,7 +532,7 @@ export async function acceptLoan(params: {
       notify: {
         receiverType: "LOAN_DISBURSED",
         receiverMessage: (r) =>
-          `Loan ${loan.loanNumber} disbursed: ${r.netAmount.toLocaleString()} Aeros credited to ${company.name}. Ref ${r.txRef}.`,
+          `Loan ${loan.loanNumber} disbursed: ${formatAeros(r.netAmount)} credited to ${company.name}. Ref ${r.txRef}.`,
         href: "/my-company/loans",
       },
     });
@@ -705,7 +706,7 @@ export async function payInstalment(params: {
       notify: {
         senderType: "LOAN_REPAYMENT",
         senderMessage: (r) =>
-          `Instalment ${instalment.sequence} of loan ${loan.loanNumber} paid: ${r.grossAmount.toLocaleString()} Aeros. Ref ${r.txRef}.`,
+          `Instalment ${instalment.sequence} of loan ${loan.loanNumber} paid: ${formatAeros(r.grossAmount)}. Ref ${r.txRef}.`,
         href: "/my-company/loans",
       },
     });
@@ -866,20 +867,20 @@ function stageMessage(
   dueAt: Date,
 ): string {
   const due = formatDate(dueAt);
-  const amt = amount.toLocaleString();
+  const amt = amount;
   switch (stage) {
     case "UPCOMING_3D":
-      return `Reminder: instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — is due on ${due} (in 3 days).`;
+      return `Reminder: instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — is due on ${due} (in 3 days).`;
     case "DUE_TOMORROW":
-      return `Instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — is due TOMORROW (${due}).`;
+      return `Instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — is due TOMORROW (${due}).`;
     case "DUE_TODAY":
-      return `Instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — is due TODAY. Please pay to avoid it becoming overdue.`;
+      return `Instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — is due TODAY. Please pay to avoid it becoming overdue.`;
     case "OVERDUE_1D":
-      return `OVERDUE: instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — was due on ${due} and is now overdue. Please pay immediately.`;
+      return `OVERDUE: instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — was due on ${due} and is now overdue. Please pay immediately.`;
     case "OVERDUE_3D":
-      return `URGENT — OVERDUE 3+ DAYS: instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — remains unpaid. Continued non-payment may lead to Government action.`;
+      return `URGENT — OVERDUE 3+ DAYS: instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — remains unpaid. Continued non-payment may lead to Government action.`;
     case "FINAL_NOTICE":
-      return `FINAL NOTICE: instalment ${sequence} of loan ${loanNumber} — ${amt} Aeros — is seriously overdue. The Government may now declare this loan in default.`;
+      return `FINAL NOTICE: instalment ${sequence} of loan ${loanNumber} — ${formatAeros(amt)} — is seriously overdue. The Government may now declare this loan in default.`;
   }
 }
 

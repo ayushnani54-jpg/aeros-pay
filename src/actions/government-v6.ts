@@ -1,5 +1,6 @@
 "use server";
 
+import { formatAeros } from "@/lib/constants";
 import { requireGovernment } from "@/lib/auth";
 import { setFeatureFlag } from "@/lib/feature-governance";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
@@ -152,7 +153,7 @@ export async function setSignupBonusPolicyAction(
   revalidatePath("/gov/control-room");
   return {
     ok: true,
-    message: `Signup bonus policy saved: ${amount} Aeros for up to ${maxUsers} new users${resetCount ? " (counter reset to 0)" : ""}.`,
+    message: `Signup bonus policy saved: ${formatAeros(amount)} for up to ${maxUsers} new users${resetCount ? " (counter reset to 0)" : ""}.`,
   };
 }
 
@@ -171,7 +172,7 @@ export async function runBanPurgeNowAction(): Promise<
   return {
     ok: true,
     data: res,
-    message: `Purged ${res.purgedUsers} expired banned account(s) and swept ${res.sweptAeros.toLocaleString()} Aeros to Treasury.`,
+    message: `Purged ${res.purgedUsers} expired banned account(s) and swept ${formatAeros(res.sweptAeros)} to Treasury.`,
   };
 }
 
@@ -206,6 +207,6 @@ export async function setReferralBonusPolicyAction(
   revalidatePath("/gov/control-room");
   return {
     ok: true,
-    message: `Invitation referral bonus ${enabled ? "ENABLED" : "DISABLED"} (${amount} Aeros).`,
+    message: `Invitation referral bonus ${enabled ? "ENABLED" : "DISABLED"} (${formatAeros(amount)}).`,
   };
 }

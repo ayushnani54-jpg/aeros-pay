@@ -143,7 +143,7 @@ export function EmailVerificationModal({
           Welcome back,{" "}
           <span className="break-all font-mono font-semibold text-foreground">@{username}</span>.
           To enable payments, marketplace orders, and full wallet features on Aeros Pay, link and
-          verify your email address. Your existing Aeros balance and history are completely safe.
+          verify your email address. Your existing Æ balance and history are completely safe.
         </p>
 
         {step === "EMAIL" ? (

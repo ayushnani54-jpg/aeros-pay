@@ -9,7 +9,7 @@ import { MaintenanceView } from "@/components/maintenance-view";
 
 export const metadata: Metadata = {
   title: "Sign In",
-  description: "Sign in to your Aeros Pay citizen wallet to send Aeros, redeem promo codes, and manage corporate accounts.",
+  description: "Sign in to your Aeros Pay citizen wallet to send Æ, redeem promo codes, and manage corporate accounts.",
   alternates: { canonical: "/login" },
 };
 

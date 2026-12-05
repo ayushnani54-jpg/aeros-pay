@@ -13,7 +13,7 @@ import {
   RespondToOfferForm,
 } from "@/components/forms/company-forms";
 import { SaleStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 export default async function CompanySalePage() {
@@ -93,7 +93,7 @@ export default async function CompanySalePage() {
             <div className="text-right">
               <p className="text-2xl font-semibold">
                 {listing.valuation.toLocaleString()}{" "}
-                <span className="text-sm font-medium text-muted">{CURRENCY_NAME}</span>
+                <span className="text-sm font-medium text-muted">{CURRENCY_SYMBOL}</span>
               </p>
               <p className="text-xs text-muted">
                 {listing.salesFigure.toLocaleString()} sales ×{" "}
@@ -134,7 +134,7 @@ export default async function CompanySalePage() {
               <div key={offer.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <div>
                   <p className="font-medium">
-                    {offer.amount.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(offer.amount)}
                   </p>
                   <p className="text-xs text-muted">
                     {offer.offerorType === "GOVERNMENT" ? "Central Reserve" : "User"} ·{" "}
@@ -155,7 +155,7 @@ export default async function CompanySalePage() {
             {history.map((record) => (
               <div key={record.id} className="py-3 text-sm">
                 <p className="font-medium">
-                  Sold for {record.price.toLocaleString()} {CURRENCY_NAME}
+                  Sold for {formatAeros(record.price)}
                 </p>
                 <p className="text-xs text-muted">
                   {record.saleType.replace(/_/g, " ").toLowerCase()} ·{" "}

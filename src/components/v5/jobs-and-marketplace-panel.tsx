@@ -9,7 +9,7 @@ import {
   completeAndPayJobAction,
 } from "@/actions/v5";
 import { V5ActionForm } from "./action-feedback";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 export interface SerializedPublicJob {
   id: string;
@@ -195,7 +195,7 @@ export function JobsAndMarketplaceTabs({
               <h2 className="font-semibold">Post a New Job for Citizens (Company Employer)</h2>
               <p className="mt-0.5 text-xs text-muted">
                 Hire a Citizen to complete work for your company and settle compensation atomically
-                in whole {CURRENCY_NAME}.
+                in whole {CURRENCY_SYMBOL}.
               </p>
 
               <V5ActionForm
@@ -214,7 +214,7 @@ export function JobsAndMarketplaceTabs({
                         <select name="companyId" className="input mt-1 text-xs" required>
                           {ownedCompanies.map((c) => (
                             <option key={c.id} value={c.id}>
-                              {c.name} (@{c.username} · {c.balance.toLocaleString("en-IN")} A)
+                              {c.name} (@{c.username} · {formatAeros(c.balance)})
                             </option>
                           ))}
                         </select>
@@ -257,7 +257,7 @@ export function JobsAndMarketplaceTabs({
                       </div>
                       <div>
                         <label className="text-xs font-medium">
-                          Compensation ({CURRENCY_NAME})
+                          Compensation ({CURRENCY_SYMBOL})
                         </label>
                         <input
                           name="compensationAeros"
@@ -334,7 +334,7 @@ export function JobsAndMarketplaceTabs({
 
                           <div className="shrink-0 text-right">
                             <p className="font-mono text-lg font-bold text-[#146c2e]">
-                              {job.compensationAeros.toLocaleString("en-IN")} A
+                              {formatAeros(job.compensationAeros)}
                             </p>
                             <p className="text-[10px] text-muted">On completion</p>
                           </div>
@@ -400,7 +400,7 @@ export function JobsAndMarketplaceTabs({
                             onClick={() => setApplyingJobId(job.id)}
                             className="btn btn-primary w-full text-xs"
                           >
-                            Apply as Citizen ({job.compensationAeros.toLocaleString("en-IN")} A)
+                            Apply as Citizen ({formatAeros(job.compensationAeros)})
                           </button>
                         )}
                       </div>
@@ -450,7 +450,7 @@ export function JobsAndMarketplaceTabs({
                     <div>
                       <span className="font-mono font-bold">{app.jobNumber}</span> ·{" "}
                       <span className="font-semibold">{app.jobTitle}</span> (
-                      {app.compensationAeros.toLocaleString("en-IN")} A)
+                      {formatAeros(app.compensationAeros)})
                       <p className="mt-0.5 text-muted">Cover Note: {app.coverNote}</p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -495,7 +495,7 @@ export function JobsAndMarketplaceTabs({
                           <span className="font-mono font-bold">{item.jobNumber}</span>
                           <span className="font-semibold">{item.jobTitle}</span>
                           <span className="font-mono text-[#146c2e]">
-                            {item.compensationAeros.toLocaleString("en-IN")} A
+                            {formatAeros(item.compensationAeros)}
                           </span>
                         </div>
                         <p className="mt-0.5">
@@ -565,7 +565,7 @@ export function JobsAndMarketplaceTabs({
                             action={completeAndPayJobAction}
                             operationKey={`complete-job-${item.jobId}`}
                             operationTitle={`Completing & Paying ${item.jobNumber}`}
-                            processingDetail={`Transferring ${item.compensationAeros} A to @${item.applicantUsername}...`}
+                            processingDetail={`Transferring ${formatAeros(item.compensationAeros)} to @${item.applicantUsername}...`}
                             className="inline-block"
                           >
                             {(pending) => (
@@ -583,7 +583,7 @@ export function JobsAndMarketplaceTabs({
                                 >
                                   {pending
                                     ? "Paying..."
-                                    : `Complete & Pay (${item.compensationAeros.toLocaleString("en-IN")} A)`}
+                                    : `Complete & Pay (${formatAeros(item.compensationAeros)})`}
                                 </button>
                               </>
                             )}

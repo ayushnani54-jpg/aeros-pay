@@ -33,7 +33,7 @@ import {
   suspendUserUntilAction,
   unarchiveAuditAction,
 } from "@/actions/government";
-import { CURRENCY_NAME, MAINTENANCE_CONFIRM_PHRASE } from "@/lib/constants";
+import { MAINTENANCE_CONFIRM_PHRASE, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 function Err({ state }: { state: { ok: boolean; error?: string } | null }) {
   if (!state || state.ok) return null;
@@ -82,7 +82,7 @@ export function TimedSuspendForm({ userId }: { userId: string }) {
       </div>
       <p className="text-xs text-muted">
         The account becomes active again by itself once this moment passes. They can still log in
-        and receive Aeros while suspended, but cannot send.
+        and receive Æ while suspended, but cannot send.
       </p>
       <Err state={state} />
       <Ok state={state} text="Suspension applied." />
@@ -196,7 +196,7 @@ export function GovernmentPaymentForm() {
   return (
     <form action={formAction} className="card space-y-4 p-6">
       <div>
-        <h3 className="font-medium">Send Aeros from the treasury</h3>
+        <h3 className="font-medium">Send Æ from the treasury</h3>
         <p className="mt-1 text-sm text-muted">
           Pays any user or company by username. Tax-free, and never creates new supply.
         </p>
@@ -209,7 +209,7 @@ export function GovernmentPaymentForm() {
       </div>
       <div>
         <label htmlFor="govPayAmount" className="mb-1 block text-sm font-medium">
-          Amount ({CURRENCY_NAME})
+          Amount ({CURRENCY_SYMBOL})
         </label>
         <input id="govPayAmount" name="amount" type="number" min={1} step={1} className="input" required />
       </div>
@@ -252,7 +252,7 @@ export function CompanyReviewActions({
         <button type="submit" className="btn btn-primary text-sm" disabled={approving}>
           {approving
             ? "Approving…"
-            : `Approve and fund ${fundingAmount.toLocaleString()} ${CURRENCY_NAME}`}
+            : `Approve and fund ${formatAeros(fundingAmount)}`}
         </button>
       </form>
       <Err state={approveState} />
@@ -571,11 +571,11 @@ export function GovernmentOfferForm({ companyId }: { companyId: string }) {
       <input type="hidden" name="companyId" value={companyId} />
       <p className="text-sm font-medium">Government offer</p>
       <p className="text-xs text-muted">
-        The owner must accept. Nothing is transferred and no Aeros moves unless they do.
+        The owner must accept. Nothing is transferred and no Æ moves unless they do.
       </p>
       <div>
         <label htmlFor="goAmount" className="mb-1 block text-sm font-medium">
-          Offer amount ({CURRENCY_NAME})
+          Offer amount ({CURRENCY_SYMBOL})
         </label>
         <input id="goAmount" name="amount" type="number" min={1} className="input" required />
       </div>
@@ -682,7 +682,7 @@ export function EconomyPolicyForm({
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="epFunding" className="mb-1 block text-xs font-medium">
-            Company approval funding ({CURRENCY_NAME})
+            Company approval funding ({CURRENCY_SYMBOL})
           </label>
           <input
             id="epFunding"
@@ -698,7 +698,7 @@ export function EconomyPolicyForm({
         </div>
         <div>
           <label htmlFor="epMaxIssuance" className="mb-1 block text-xs font-medium">
-            Max issuance per execution ({CURRENCY_NAME})
+            Max issuance per execution ({CURRENCY_SYMBOL})
           </label>
           <input
             id="epMaxIssuance"
@@ -823,7 +823,7 @@ export function OfflinePolicyForm({
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <label htmlFor="opAllowance" className="mb-1 block text-xs font-medium">
-            Total offline allowance per user ({CURRENCY_NAME})
+            Total offline allowance per user ({CURRENCY_SYMBOL})
           </label>
           <input
             id="opAllowance"
@@ -839,7 +839,7 @@ export function OfflinePolicyForm({
         </div>
         <div>
           <label htmlFor="opMaxTx" className="mb-1 block text-xs font-medium">
-            Max per offline transaction ({CURRENCY_NAME})
+            Max per offline transaction ({CURRENCY_SYMBOL})
           </label>
           <input
             id="opMaxTx"
@@ -931,11 +931,11 @@ export function LoanPolicyForm({
         <Field label="Interest rate (%)" name="interestRatePercent" defaultValue={policy.interestRateBp / 100} step={0.01} />
         <Field label="Instalments" name="instalmentCount" defaultValue={policy.instalmentCount} />
         <Field label="Days between instalments" name="instalmentIntervalDays" defaultValue={policy.instalmentIntervalDays} />
-        <Field label={`Minimum loan (${CURRENCY_NAME})`} name="minAmount" defaultValue={policy.minAmount} />
-        <Field label={`Maximum loan (${CURRENCY_NAME})`} name="maxAmount" defaultValue={policy.maxAmount} />
+        <Field label={`Minimum loan (${CURRENCY_SYMBOL})`} name="minAmount" defaultValue={policy.minAmount} />
+        <Field label={`Maximum loan (${CURRENCY_SYMBOL})`} name="maxAmount" defaultValue={policy.maxAmount} />
         <Field label="Grace days before default" name="defaultGraceDays" defaultValue={policy.defaultGraceDays} />
         <Field label="Min. company age (days)" name="minCompanyAgeDays" defaultValue={policy.minCompanyAgeDays} />
-        <Field label={`Min. lifetime sales (${CURRENCY_NAME})`} name="minCompanySales" defaultValue={policy.minCompanySales} />
+        <Field label={`Min. lifetime sales (${CURRENCY_SYMBOL})`} name="minCompanySales" defaultValue={policy.minCompanySales} />
       </div>
 
       <p className="text-xs text-muted">
@@ -1006,7 +1006,7 @@ export function LoanReviewActions({
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <label htmlFor="laAmount" className="mb-1 block text-xs font-medium">
-              Amount ({CURRENCY_NAME})
+              Amount ({CURRENCY_SYMBOL})
             </label>
             <input
               id="laAmount"

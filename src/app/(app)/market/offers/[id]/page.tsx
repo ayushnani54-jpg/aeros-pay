@@ -5,7 +5,7 @@ import { getOfferById, getOrdersForBuyer } from "@/lib/marketplace";
 import { OfferStatusBadge } from "@/components/status-badge";
 import { PlaceOrderForm } from "@/components/forms/marketplace-forms";
 import { MarketplaceExportControls } from "@/components/marketplace/marketplace-export-controls";
-import { CURRENCY_NAME, MARKETPLACE_OPEN_ORDER_STATUSES } from "@/lib/constants";
+import { MARKETPLACE_OPEN_ORDER_STATUSES, formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 /**
@@ -78,7 +78,7 @@ export default async function OfferPage({ params }: PageProps<"/market/offers/[i
         <dl className="mt-4 grid grid-cols-2 gap-y-2 text-sm">
           <dt className="text-muted">Price</dt>
           <dd className="font-medium">
-            {offer.unitPrice.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(offer.unitPrice)}
           </dd>
           <dt className="text-muted">Availability</dt>
           <dd>
@@ -94,7 +94,7 @@ export default async function OfferPage({ params }: PageProps<"/market/offers/[i
       <MarketplaceExportControls
         title={offer.title}
         category={offer.category}
-        priceText={`${offer.unitPrice.toLocaleString()} ${CURRENCY_NAME}`}
+        priceText={`${formatAeros(offer.unitPrice)}`}
         sellerName={companyName}
         sellerHandle={companyUsername}
         description={offer.description}

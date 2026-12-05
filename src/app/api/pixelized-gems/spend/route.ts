@@ -1,3 +1,4 @@
+import { formatAeros } from "@/lib/constants";
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
   const amount = body.amount;
   if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1) {
     return NextResponse.json(
-      { ok: false, error: "amount must be a positive whole-number integer of Aeros." },
+      { ok: false, error: "amount must be a positive whole-number integer of Æ." },
       { status: 400 },
     );
   }
@@ -94,7 +95,7 @@ export async function POST(request: NextRequest) {
           notify: {
             senderType: "PAYMENT_SENT",
             senderMessage: (r) =>
-              `Spent ${r.grossAmount.toLocaleString()} Aeros in Pixelized Gems (${reason}). Ref ${r.txRef}.`,
+              `Spent ${formatAeros(r.grossAmount)} in Pixelized Gems (${reason}). Ref ${r.txRef}.`,
           },
         });
       } catch (err) {

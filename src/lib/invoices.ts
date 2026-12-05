@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import { db } from "@/db/client";
 import {
   companies,
@@ -337,7 +338,7 @@ export async function createInvoiceInTx(
     throw new InvoiceError("Quantity must be a whole number of at least 1.");
   }
   if (!Number.isInteger(unitPrice) || unitPrice < 1) {
-    throw new InvoiceError("Unit price must be a whole number of at least 1 Aeros.");
+    throw new InvoiceError("Unit price must be a whole number of at least Æ1.");
   }
 
   const subtotal = quantity * unitPrice;
@@ -407,7 +408,7 @@ export async function createInvoiceInTx(
 
     const message = `${issuer.name} sent ${
       recipient.type === "COMPANY" ? `${recipient.label} ` : ""
-    }invoice ${invoiceNumber} for ${totals.total.toLocaleString()} Aeros (${itemName}).`;
+    }invoice ${invoiceNumber} for ${formatAeros(totals.total)} (${itemName}).`;
 
     if (recipient.notifyUserId) {
       await notifyUser(tx, recipient.notifyUserId, "INVOICE_RECEIVED", message, `/invoices/${invoice.id}`);
@@ -557,10 +558,10 @@ async function payInvoiceInTx(
     notify: {
       senderType: "INVOICE_PAID",
       senderMessage: (r) =>
-        `You paid invoice ${invoice.invoiceNumber} — ${r.grossAmount.toLocaleString()} Aeros to ${issuer.name}. Ref ${r.txRef}.`,
+        `You paid invoice ${invoice.invoiceNumber} — ${formatAeros(r.grossAmount)} to ${issuer.name}. Ref ${r.txRef}.`,
       receiverType: "INVOICE_PAID",
       receiverMessage: (r) =>
-        `Invoice ${invoice.invoiceNumber} was paid — ${r.netAmount.toLocaleString()} Aeros received. Ref ${r.txRef}.`,
+        `Invoice ${invoice.invoiceNumber} was paid — ${formatAeros(r.netAmount)} received. Ref ${r.txRef}.`,
       href: `/invoices/${invoice.id}`,
     },
   });

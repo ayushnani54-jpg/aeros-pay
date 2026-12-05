@@ -1,5 +1,5 @@
 import { InvoiceStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatTaxRateBp } from "@/lib/tax";
 import { formatDateTime } from "@/lib/datetime";
 import type { InvoiceRecipientSummary } from "@/lib/invoices";
@@ -51,42 +51,42 @@ export function InvoiceSummary({
         <Row label="Quantity" value={invoice.quantity.toLocaleString()} />
         <Row
           label="Unit price"
-          value={`${invoice.unitPrice.toLocaleString()} ${CURRENCY_NAME}`}
+          value={`${formatAeros(invoice.unitPrice)}`}
         />
         {isAddOn ? (
           <>
-            <Row label="Subtotal" value={`${invoice.subtotal.toLocaleString()} ${CURRENCY_NAME}`} />
+            <Row label="Subtotal" value={`${formatAeros(invoice.subtotal)}`} />
             <Row
               label={`Tax (${formatTaxRateBp(invoice.taxRateBp)})`}
-              value={`${invoice.taxAmount.toLocaleString()} ${CURRENCY_NAME}`}
+              value={`${formatAeros(invoice.taxAmount)}`}
             />
           </>
         ) : (
           <>
-            <Row label="Price" value={`${invoice.subtotal.toLocaleString()} ${CURRENCY_NAME}`} />
+            <Row label="Price" value={`${formatAeros(invoice.subtotal)}`} />
             <Row
               label={`Tax (${formatTaxRateBp(invoice.taxRateBp)}) — paid by the company`}
-              value={`${invoice.taxAmount.toLocaleString()} ${CURRENCY_NAME}`}
+              value={`${formatAeros(invoice.taxAmount)}`}
             />
           </>
         )}
         <div className="flex justify-between border-t border-border pt-2 text-base font-semibold">
           <dt>Total payable</dt>
           <dd>
-            {invoice.total.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(invoice.total)}
           </dd>
         </div>
         {!isAddOn && (
           <Row
             label={`${company.name} receives`}
-            value={`${(invoice.total - invoice.taxAmount).toLocaleString()} ${CURRENCY_NAME}`}
+            value={`${formatAeros((invoice.total - invoice.taxAmount))}`}
           />
         )}
       </dl>
 
       <p className="mt-3 text-xs text-muted">
         {isAddOn
-          ? `Tax is added on top of the quoted price, so ${company.name} receives the full ${invoice.subtotal.toLocaleString()} ${CURRENCY_NAME} and the tax goes to the Government. `
+          ? `Tax is added on top of the quoted price, so ${company.name} receives the full ${formatAeros(invoice.subtotal)} and the tax goes to the Government. `
           : `The buyer pays only the price. The tax is taken out of what ${company.name} receives and goes to the Government. `}
         These amounts were fixed when the invoice was issued and do not change.
       </p>

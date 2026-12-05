@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getAllLoans, getLoanCounts, getLoanPolicy, runLoanMaintenance } from "@/lib/loans";
 import { LoanPolicyForm } from "@/components/forms/gov-forms";
 import { LoanStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 const TABS = [
@@ -37,7 +37,7 @@ export default async function GovLoansPage({ searchParams }: PageProps<"/gov/loa
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Company loans</h1>
         <p className="mt-1 text-sm text-muted">
-          Loans are funded from the treasury and repaid into it. They never create new Aeros.
+          Loans are funded from the treasury and repaid into it. They never create new Æ.
         </p>
       </div>
 
@@ -93,7 +93,7 @@ export default async function GovLoansPage({ searchParams }: PageProps<"/gov/loa
                       @{companyUsername} · owner @{ownerUsername}
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      {(loan.principal ?? loan.requestedAmount).toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros((loan.principal ?? loan.requestedAmount))}
                       {loan.totalPayable
                         ? ` · ${paid.toLocaleString()} of ${loan.totalPayable.toLocaleString()} repaid`
                         : " requested"}
@@ -109,7 +109,7 @@ export default async function GovLoansPage({ searchParams }: PageProps<"/gov/loa
                     <LoanStatusBadge status={loan.status} />
                     {remaining > 0 && (
                       <p className="font-mono text-sm">
-                        {remaining.toLocaleString()} {CURRENCY_NAME} left
+                        {formatAeros(remaining)} left
                       </p>
                     )}
                   </div>
@@ -129,7 +129,7 @@ function Stat({ label, value, plain = false }: { label: string; value: number; p
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-xl font-semibold">
         {value.toLocaleString()}
-        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>}
+        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>}
       </p>
     </div>
   );

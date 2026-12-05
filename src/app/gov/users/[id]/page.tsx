@@ -13,7 +13,7 @@ import {
 import { CompanyStatusBadge, StatusBadge, UserBadges } from "@/components/status-badge";
 import { badgesOf } from "@/lib/badges";
 import { TransactionRow } from "@/components/transaction-row";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatSuspensionRemaining } from "@/lib/status";
 import { formatDateTime } from "@/lib/datetime";
 
@@ -216,7 +216,7 @@ export default async function GovUserDetail({ params }: PageProps<"/gov/users/[i
                 <div>
                   <p className="font-medium">{company.name}</p>
                   <p className="text-xs text-muted">
-                    @{company.username} · {company.balance.toLocaleString()} {CURRENCY_NAME}
+                    @{company.username} · {formatAeros(company.balance)}
                   </p>
                 </div>
                 <CompanyStatusBadge status={company.status} />
@@ -319,7 +319,7 @@ function Stat({ label, value, plain = false }: { label: string; value: number; p
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-lg font-semibold">
         {value.toLocaleString()}
-        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>}
+        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>}
       </p>
     </div>
   );

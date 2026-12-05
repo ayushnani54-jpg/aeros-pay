@@ -1268,7 +1268,7 @@ export async function v6InstantRegisterSendCodeAction(
 /**
  * V6.3.2 Instant Automated Registration — Step 2:
  * Verifies the 8-digit email code, atomically creates the ACTIVE_MEMBER account
- * (awarding signup bonus cap + optional 100 Aeros referral invite bonus from Treasury),
+ * (awarding signup bonus cap + optional Æ100 referral invite bonus from Treasury),
  * permanently erases the verification code from Neon, and logs the user in.
  */
 export async function v6InstantRegisterVerifyAction(

@@ -6,7 +6,7 @@ import { getActiveListingForCompany } from "@/lib/sales";
 import { CompanyStatusBadge } from "@/components/status-badge";
 import { BuyCompanyButton, MakeOfferForm } from "@/components/forms/company-forms";
 import { effectiveCompanyStatus, isCompanyPubliclyVisible } from "@/lib/status";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 import { CompanyQr } from "@/components/company-qr";
 import { getRequestOrigin } from "@/lib/origin";
@@ -117,7 +117,7 @@ export default async function PublicCompanyProfile({ params }: PageProps<"/c/[us
           <p className="mt-1 text-sm text-muted">&ldquo;{listing.reason}&rdquo;</p>
           <p className="mt-3 text-xl font-semibold">
             {listing.valuation.toLocaleString()}{" "}
-            <span className="text-sm font-medium text-muted">{CURRENCY_NAME}</span>
+            <span className="text-sm font-medium text-muted">{CURRENCY_SYMBOL}</span>
           </p>
           <p className="text-xs text-muted">
             {listing.salesFigure.toLocaleString()} lifetime sales ×{" "}

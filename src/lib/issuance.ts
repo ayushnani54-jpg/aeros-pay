@@ -9,7 +9,7 @@ import {
   users,
 } from "@/db/schema";
 import { and, desc, eq, ne, sql } from "drizzle-orm";
-import { MAX_ISSUANCE_AMOUNT, MIN_ISSUANCE_AMOUNT } from "./constants";
+import { MAX_ISSUANCE_AMOUNT, MIN_ISSUANCE_AMOUNT, formatAeros } from "./constants";
 import { recordAudit } from "./audit";
 import { notifyEligibleVoters, notifyUser, publishUpdate } from "./notify";
 import { nextTxRef } from "./txref";
@@ -80,7 +80,7 @@ export async function createIssuanceRequest(params: {
   const effectiveMaxIssuance = Math.min(govForLimit.maxIssuanceAmount, MAX_ISSUANCE_AMOUNT);
   if (amount > effectiveMaxIssuance) {
     throw new IssuanceError(
-      `Issuance amount cannot exceed ${effectiveMaxIssuance.toLocaleString()} Aeros.`,
+      `Issuance amount cannot exceed ${formatAeros(effectiveMaxIssuance)}.`,
     );
   }
 
@@ -138,7 +138,7 @@ export async function createIssuanceRequest(params: {
     await notifyEligibleVoters(
       tx,
       "ISSUANCE_VOTE_REQUESTED",
-      `Government requested ${amount.toLocaleString()} Aeros issuance: "${reason}". Please cast your vote.`,
+      `Government requested ${formatAeros(amount)} issuance: "${reason}". Please cast your vote.`,
       "/updates",
     );
 
@@ -291,7 +291,7 @@ export async function executeIssuance(params: {
     const effectiveMaxIssuance = Math.min(gov.maxIssuanceAmount, MAX_ISSUANCE_AMOUNT);
     if (request.amount > effectiveMaxIssuance) {
       throw new IssuanceError(
-        `Issuance amount cannot exceed ${effectiveMaxIssuance.toLocaleString()} Aeros.`,
+        `Issuance amount cannot exceed ${formatAeros(effectiveMaxIssuance)}.`,
       );
     }
 
@@ -299,7 +299,7 @@ export async function executeIssuance(params: {
     const recentlyExecuted = await hasRecentExecution(tx, gov.issuanceCooldownDays, now);
     if (recentlyExecuted) {
       throw new IssuanceError(
-        `Only one Aeros issuance is allowed per calendar day (India Standard Time). ` +
+        `Only one Æ issuance is allowed per calendar day (India Standard Time). ` +
           `An issuance was already executed within the last ${gov.issuanceCooldownDays} IST calendar day(s) — try again after the next IST calendar day begins.`,
       );
     }
@@ -378,13 +378,13 @@ export async function executeIssuance(params: {
     await notifyEligibleVoters(
       tx,
       "ISSUANCE_EXECUTED",
-      `The issuance request for ${request.amount.toLocaleString()} Aeros was approved and executed.`,
+      `The issuance request for ${formatAeros(request.amount)} was approved and executed.`,
       "/updates",
     );
 
     await publishUpdate(tx, {
-      title: `Aeros issuance executed: ${request.amount.toLocaleString()} Aeros`,
-      content: `A Government-Member-approved issuance of ${request.amount.toLocaleString()} Aeros has been executed. Reason: ${request.reason}`,
+      title: `Æ issuance executed: ${formatAeros(request.amount)}`,
+      content: `A Government-Member-approved issuance of ${formatAeros(request.amount)} has been executed. Reason: ${request.reason}`,
       authorLabel: "Government",
     });
 

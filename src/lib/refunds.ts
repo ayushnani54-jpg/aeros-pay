@@ -13,7 +13,7 @@ import { recordAudit } from "./audit";
 import { notifyUser } from "./notify";
 import { transferInTx } from "./payments";
 import { governmentWallet, userWallet } from "./wallets";
-import { CURRENCY_NAME } from "./constants";
+import { formatAeros } from "./constants";
 
 /**
  * REFUND CENTER (V4, Spec §§4.D, 12)
@@ -218,7 +218,7 @@ export async function createRefundRequest(params: {
       actorLabel: user.username,
       targetType: "REFUND_REQUEST",
       targetId: created.id,
-      newValue: `${created.refundNumber} (${created.refundType}): ${created.requestedAerosAmount} ${CURRENCY_NAME}`,
+      newValue: `${created.refundNumber} (${created.refundType}): ${formatAeros(created.requestedAerosAmount)}`,
       reason: created.reason,
       metadata: {
         refundNumber: created.refundNumber,
@@ -276,7 +276,7 @@ export async function decideRefundRequest(params: {
         : (request.approvedAerosAmount ?? request.requestedAerosAmount);
 
     if (!Number.isInteger(approvedAmount) || approvedAmount < 0) {
-      throw new RefundError("Approved Aeros amount must be a non-negative whole number.");
+      throw new RefundError("Approved Æ amount must be a non-negative whole number.");
     }
 
     let settlementTxRef = request.settlementTxRef;

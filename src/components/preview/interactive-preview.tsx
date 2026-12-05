@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AerosLogo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
-import { APP_NAME, CURRENCY_NAME } from "@/lib/constants";
+import { APP_NAME, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 type PreviewTab = "dashboard" | "payments" | "marketplace" | "companies" | "stocks" | "media";
 
@@ -116,7 +116,7 @@ const TEMPLATE_POSTS = [
     author: "@template_builder",
     tag: "Milestone",
     time: "1h ago",
-    body: "Settled a template milestone contract in whole-number Aeros with atomic escrow protection.",
+    body: "Settled a template milestone contract in whole-number Æ with atomic escrow protection.",
     likes: 14,
     tips: 25,
   },
@@ -143,11 +143,11 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
     e.preventDefault();
     const amt = Math.floor(Number(payAmount));
     if (!Number.isFinite(amt) || amt < 1 || amt > demoBalance) {
-      setPayNotice("Enter a valid whole-number Aeros amount within your template balance.");
+      setPayNotice("Enter a valid whole-number Æ amount within your template balance.");
       return;
     }
     setDemoBalance((b) => b - amt);
-    setPayNotice(`Template preview: simulated sending ${amt.toLocaleString()} ${CURRENCY_NAME} to ${payTo}. Sign up to transact on the live ledger.`);
+    setPayNotice(`Template preview: simulated sending ${formatAeros(amt)} to ${payTo}. Sign up to transact on the live ledger.`);
   };
 
   return (
@@ -233,7 +233,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                   <span className="badge badge-active">ACTIVE MEMBER (TEMPLATE)</span>
                 </div>
                 <p className="text-3xl font-bold font-mono tracking-tight">
-                  {demoBalance.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(demoBalance)}
                 </p>
                 <p className="text-xs text-muted">
                   Whole-number integer balance · Zero decimals · Atomic double-entry ledger
@@ -241,7 +241,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => setTab("payments")} className="btn btn-primary text-xs">
-                  Send {CURRENCY_NAME}
+                  Send {CURRENCY_SYMBOL}
                 </button>
                 <button type="button" onClick={() => setTab("marketplace")} className="btn btn-secondary text-xs">
                   Browse Marketplace
@@ -256,11 +256,11 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
               <div className="card p-4 space-y-1">
                 <p className="text-xs text-muted uppercase tracking-wider">Template Company</p>
                 <p className="text-base font-semibold">Template Studio Co.</p>
-                <p className="text-xs text-muted">Corporate Wallet: 4,200 {CURRENCY_NAME}</p>
+                <p className="text-xs text-muted">Corporate Wallet: 4,200 {CURRENCY_SYMBOL}</p>
               </div>
               <div className="card p-4 space-y-1">
                 <p className="text-xs text-muted uppercase tracking-wider">Template Index (AMI)</p>
-                <p className="text-base font-semibold font-mono">124 {CURRENCY_NAME}</p>
+                <p className="text-base font-semibold font-mono">124 {CURRENCY_SYMBOL}</p>
                 <p className="text-xs text-emerald-600 dark:text-emerald-400">+4% sample trend</p>
               </div>
               <div className="card p-4 space-y-1">
@@ -289,10 +289,10 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                     </div>
                     <div className="text-right">
                       <p className={`font-mono text-sm font-semibold ${tx.direction === "in" ? "text-emerald-600 dark:text-emerald-400" : "text-foreground"}`}>
-                        {tx.direction === "in" ? "+" : "-"}{tx.amount.toLocaleString()} {CURRENCY_NAME}
+                        {tx.direction === "in" ? "+" : "-"}{formatAeros(tx.amount)}
                       </p>
                       {tx.tax > 0 && (
-                        <p className="text-[10px] text-muted">Tax: {tx.tax} {CURRENCY_NAME}</p>
+                        <p className="text-[10px] text-muted">Tax: {formatAeros(tx.tax)}</p>
                       )}
                     </div>
                   </div>
@@ -307,7 +307,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
           <div className="grid gap-6 md:grid-cols-2">
             <section className="card p-5 space-y-4">
               <div>
-                <h2 className="text-base font-semibold">Send {CURRENCY_NAME} (Template Simulator)</h2>
+                <h2 className="text-base font-semibold">Send {CURRENCY_SYMBOL} (Template Simulator)</h2>
                 <p className="text-xs text-muted">
                   Try a simulated instant transfer. Real transfers use atomic transaction locks and idempotency protection.
                 </p>
@@ -324,7 +324,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1">
-                    Amount (Whole-number {CURRENCY_NAME})
+                    Amount (Whole-number {CURRENCY_SYMBOL})
                   </label>
                   <input
                     type="number"
@@ -356,7 +356,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                       <p className="text-muted font-mono">{tx.type} · {tx.ref}</p>
                     </div>
                     <span className="font-mono font-semibold">
-                      {tx.direction === "in" ? "+" : "-"}{tx.amount} {CURRENCY_NAME}
+                      {tx.direction === "in" ? "+" : "-"}{formatAeros(tx.amount)}
                     </span>
                   </div>
                 ))}
@@ -372,7 +372,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
               <div>
                 <h2 className="text-lg font-semibold">Public Marketplace (Template Listings)</h2>
                 <p className="text-xs text-muted">
-                  Buyers lock {CURRENCY_NAME} in atomic escrow; funds release to the seller upon verified delivery.
+                  Buyers lock {CURRENCY_SYMBOL} in atomic escrow; funds release to the seller upon verified delivery.
                 </p>
               </div>
               <Link href="/register" className="btn btn-primary text-xs">
@@ -392,7 +392,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-border">
                     <span className="font-mono font-bold text-sm">
-                      {item.price.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(item.price)}
                     </span>
                     <span className="badge badge-active">{item.escrow}</span>
                   </div>
@@ -415,14 +415,14 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                   <span className="font-semibold text-sm">Template Studio Co.</span>
                   <span className="badge badge-active">VERIFIED</span>
                 </div>
-                <p className="text-xs text-muted">@template_studio · Corporate Balance: 4,200 {CURRENCY_NAME}</p>
+                <p className="text-xs text-muted">@template_studio · Corporate Balance: 4,200 {CURRENCY_SYMBOL}</p>
               </div>
               <div className="rounded-lg border border-border p-4 space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-semibold text-sm">Template Labs Ltd.</span>
                   <span className="badge badge-active">VERIFIED</span>
                 </div>
-                <p className="text-xs text-muted">@template_labs · Corporate Balance: 9,150 {CURRENCY_NAME}</p>
+                <p className="text-xs text-muted">@template_labs · Corporate Balance: 9,150 {CURRENCY_SYMBOL}</p>
               </div>
             </section>
 
@@ -438,7 +438,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                     <p className="text-xs text-muted">{job.company} · {job.type}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono font-bold text-sm">{job.pay} {CURRENCY_NAME}</p>
+                    <p className="font-mono font-bold text-sm">{formatAeros(job.pay)}</p>
                     <p className="text-[10px] text-muted">{job.applicants} applicants</p>
                   </div>
                 </div>
@@ -558,7 +558,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
             <div>
               <h2 className="text-lg font-semibold">Aeros Media Stream (Template Posts)</h2>
               <p className="text-xs text-muted">
-                Text-only citizen discourse with mentions, threading, and direct {CURRENCY_NAME} tips.
+                Text-only citizen discourse with mentions, threading, and direct {CURRENCY_SYMBOL} tips.
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
@@ -571,7 +571,7 @@ export function InteractivePreview({ activeCitizensCount }: { activeCitizensCoun
                   <p className="text-sm text-foreground leading-relaxed">{post.body}</p>
                   <div className="flex items-center gap-4 pt-2 border-t border-border text-xs text-muted">
                     <span>♥ {post.likes} Likes</span>
-                    <span>⚡ {post.tips} {CURRENCY_NAME} Tipped</span>
+                    <span>⚡ {formatAeros(post.tips)} Tipped</span>
                   </div>
                 </div>
               ))}

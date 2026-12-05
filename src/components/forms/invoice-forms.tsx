@@ -8,7 +8,7 @@ import {
   type InvoiceQuote,
 } from "@/actions/company";
 import { payInvoiceAction } from "@/actions/invoice";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { PaymentSuccessSound } from "@/components/payment-sound";
 import { VoiceInput } from "./voice-input";
 
@@ -171,7 +171,7 @@ export function CreateInvoiceForm() {
         </div>
         <div>
           <label htmlFor="unitPrice" className="mb-1 block text-sm font-medium">
-            Unit price ({CURRENCY_NAME})
+            Unit price ({CURRENCY_SYMBOL})
           </label>
           <input
             id="unitPrice"
@@ -194,7 +194,7 @@ export function CreateInvoiceForm() {
           <div className="flex justify-between">
             <dt className="text-muted">Price</dt>
             <dd>
-              {subtotal.toLocaleString()} {CURRENCY_NAME}
+              {formatAeros(subtotal)}
             </dd>
           </div>
           {quote ? (
@@ -204,19 +204,19 @@ export function CreateInvoiceForm() {
                   Tax ({(quote.taxRateBp / 100).toFixed(2)}%) — paid by your company
                 </dt>
                 <dd>
-                  {quote.taxAmount.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(quote.taxAmount)}
                 </dd>
               </div>
               <div className="flex justify-between border-t border-border pt-1 font-medium">
                 <dt>Total payable by {quote.recipientLabel}</dt>
                 <dd>
-                  {quote.total.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(quote.total)}
                 </dd>
               </div>
               <div className="flex justify-between text-xs text-muted">
                 <dt>You receive</dt>
                 <dd>
-                  {quote.netAmount.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(quote.netAmount)}
                 </dd>
               </div>
             </>
@@ -296,7 +296,7 @@ export function PayInvoiceButton({
         {!state.data.replayed && <PaymentSuccessSound key={state.data.txRef} />}
         <p className="font-semibold text-success">Invoice paid</p>
         <p className="mt-2 text-sm">
-          {state.data.invoiceNumber} · {state.data.total.toLocaleString()} {CURRENCY_NAME}
+          {state.data.invoiceNumber} · {formatAeros(state.data.total)}
         </p>
         <p className="mt-1 text-xs text-muted">
           Paid to @{state.data.paidToUsername}
@@ -320,11 +320,11 @@ export function PayInvoiceButton({
           onClick={() => setConfirming(true)}
           disabled={!canAfford}
         >
-          Pay {total.toLocaleString()} {CURRENCY_NAME}
+          Pay {formatAeros(total)}
         </button>
         {!canAfford && (
           <p className="text-xs text-danger">
-            {payerLabel} does not hold enough {CURRENCY_NAME} to pay this invoice.
+            {payerLabel} does not hold enough {CURRENCY_SYMBOL} to pay this invoice.
           </p>
         )}
       </div>
@@ -335,7 +335,7 @@ export function PayInvoiceButton({
     <form action={formAction} className="space-y-3 rounded-md border border-border p-4">
       <input type="hidden" name="invoiceId" value={invoiceId} />
       <p className="text-sm">
-        Pay {issuerName} {total.toLocaleString()} {CURRENCY_NAME} from {payerLabel}?
+        Pay {issuerName} {formatAeros(total)} from {payerLabel}?
       </p>
       {state && !state.ok && (
         <p className="text-sm text-danger" role="alert">

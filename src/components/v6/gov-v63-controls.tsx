@@ -88,7 +88,7 @@ export function GovV63Controls({
       <form onSubmit={handleSaveBonus} className="grid gap-4 sm:grid-cols-3 items-end">
         <div>
           <label className="block text-xs font-semibold uppercase text-muted mb-1">
-            Signup Bonus (Aeros)
+            Signup Bonus (Æ)
           </label>
           <input
             type="number"
@@ -152,7 +152,7 @@ export function GovV63Controls({
       <form onSubmit={handleSaveReferral} className="grid gap-4 sm:grid-cols-3 items-end border-t border-border pt-4">
         <div>
           <label className="block text-xs font-semibold uppercase text-muted mb-1">
-            Invite Referral Bonus (Aeros)
+            Invite Referral Bonus (Æ)
           </label>
           <input
             type="number"

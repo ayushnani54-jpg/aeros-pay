@@ -8,7 +8,7 @@ import {
 } from "@/lib/contracts";
 import { CreateContractForm } from "@/components/forms/marketplace-forms";
 import { ContractStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 /**
@@ -108,7 +108,7 @@ export default async function ContractsPage({ searchParams }: PageProps<"/market
                     {row.issuerLabel} · {row.contract.contractNumber}
                   </p>
                   <p className="mt-1 text-xs text-muted">
-                    Budget {row.contract.budget.toLocaleString()} {CURRENCY_NAME} ·{" "}
+                    Budget {formatAeros(row.contract.budget)} ·{" "}
                     {row.applicationCount} application{row.applicationCount === 1 ? "" : "s"}
                     {row.contract.deadline ? ` · by ${formatDate(row.contract.deadline)}` : ""}
                   </p>

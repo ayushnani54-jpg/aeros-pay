@@ -6,7 +6,7 @@ import {
 } from "@/lib/queries";
 import { listPublicJobs, listApplicationsForEmployer } from "@/lib/jobs";
 import { getPublicMediaFeed } from "@/lib/media";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { GovV4FeatureTogglesForm } from "@/components/v4/v4-forms";
 import { GovControlRoomV5Panel } from "@/components/v5/gov-control-room-v5-panel";
 import { GovV6ControlRoomPanel } from "@/components/v6/gov-v6-control-room-panel";
@@ -143,7 +143,7 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
               >
                 <p className="font-mono">{t.txRef}</p>
                 <span className="text-xs text-muted">
-                  {t.grossAmount.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(t.grossAmount)}
                 </span>
               </Link>
             ))}
@@ -154,7 +154,7 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
               <div key={i.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                 <p className="font-mono">{i.invoiceNumber}</p>
                 <span className="text-xs text-muted">
-                  {i.total.toLocaleString()} {CURRENCY_NAME} · {i.status}
+                  {formatAeros(i.total)} · {i.status}
                 </span>
               </div>
             ))}
@@ -198,19 +198,19 @@ export default async function ControlRoomPage({ searchParams }: PageProps<"/gov/
             <div className="flex justify-between border-t border-border pt-1 font-medium">
               <dt>Accounted for</dt>
               <dd>
-                {overview.accounted.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(overview.accounted)}
               </dd>
             </div>
             <div className="flex justify-between font-medium">
               <dt>Total supply</dt>
               <dd>
-                {overview.totalSupply.toLocaleString()} {CURRENCY_NAME}
+                {formatAeros(overview.totalSupply)}
               </dd>
             </div>
           </dl>
           <p className={`mt-3 text-sm ${overview.balanced ? "text-success" : "text-danger"}`}>
             {overview.balanced
-              ? "Balanced — every Aeros in existence is accounted for."
+              ? "Balanced — every Æ in existence is accounted for."
               : "MISMATCH — investigate immediately."}
           </p>
           <p className="mt-3 text-sm text-muted">
@@ -317,7 +317,7 @@ function Row({ label, value }: { label: string; value: number }) {
     <div className="flex justify-between">
       <dt className="text-muted">{label}</dt>
       <dd>
-        {value.toLocaleString()} {CURRENCY_NAME}
+        {formatAeros(value)}
       </dd>
     </div>
   );

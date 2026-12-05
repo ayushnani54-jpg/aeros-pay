@@ -14,7 +14,7 @@ import { getAllIssuanceRequests } from "@/lib/queries";
 import { healExpiredSuspensions } from "@/lib/status";
 import { runDueCleanupLazily } from "@/lib/retention";
 import { TransactionRow } from "@/components/transaction-row";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatTaxRateBp } from "@/lib/tax";
 
 export default async function GovDashboard() {
@@ -124,7 +124,7 @@ export default async function GovDashboard() {
           label="Active loans"
           value={loanCounts.active}
           plain
-          sub={`${loanCounts.outstandingTotal.toLocaleString()} ${CURRENCY_NAME} outstanding`}
+          sub={`${formatAeros(loanCounts.outstandingTotal)} outstanding`}
         />
         <Stat label="Total issued" value={overview.totalIssued} />
       </section>
@@ -190,7 +190,7 @@ function Stat({
       <p className="mt-1 text-xl font-semibold tracking-tight">
         {text ?? value?.toLocaleString()}
         {!plain && !text && (
-          <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>
+          <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>
         )}
       </p>
       {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}

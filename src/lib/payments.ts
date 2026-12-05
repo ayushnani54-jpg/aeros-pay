@@ -13,7 +13,7 @@ import {
   type SettlementDestination,
 } from "./settlement";
 import { nextTxRef } from "./txref";
-import { MIN_TRANSACTION_AMOUNT } from "./constants";
+import { MIN_TRANSACTION_AMOUNT, formatAeros } from "./constants";
 import { recordAudit } from "./audit";
 import {
   canCompanyReceive,
@@ -77,8 +77,8 @@ async function assertCanSend(tx: Tx, wallet: LockedWallet): Promise<void> {
     if (!canUserSend(row)) {
       throw new PaymentError(
         row.status === "BANNED"
-          ? "This account is banned and cannot send Aeros."
-          : "This account is suspended and cannot send Aeros right now.",
+          ? "This account is banned and cannot send Æ."
+          : "This account is suspended and cannot send Æ right now.",
       );
     }
     return;
@@ -87,7 +87,7 @@ async function assertCanSend(tx: Tx, wallet: LockedWallet): Promise<void> {
   const [row] = await tx.select().from(companies).where(eq(companies.id, wallet.ref.id));
   if (!row) throw new PaymentError("Company not found.");
   if (!canCompanyTrade(row)) {
-    throw new PaymentError("This company cannot send Aeros in its current state.");
+    throw new PaymentError("This company cannot send Æ in its current state.");
   }
 
   // A company's economic activity also depends on its owner being in good
@@ -105,7 +105,7 @@ async function assertCanReceive(tx: Tx, wallet: LockedWallet): Promise<void> {
     const [row] = await tx.select().from(users).where(eq(users.id, wallet.ref.id));
     if (!row) throw new PaymentError("Recipient account not found.");
     if (!canUserReceive(row)) {
-      throw new PaymentError("Recipient account cannot receive Aeros.");
+      throw new PaymentError("Recipient account cannot receive Æ.");
     }
     return;
   }
@@ -113,7 +113,7 @@ async function assertCanReceive(tx: Tx, wallet: LockedWallet): Promise<void> {
   const [row] = await tx.select().from(companies).where(eq(companies.id, wallet.ref.id));
   if (!row) throw new PaymentError("Company not found.");
   if (!canCompanyReceive(row)) {
-    throw new PaymentError("This company cannot receive Aeros in its current state.");
+    throw new PaymentError("This company cannot receive Æ in its current state.");
   }
 }
 
@@ -210,13 +210,13 @@ export async function transferInTx(
   const { from, to, amount } = options;
 
   if (!Number.isSafeInteger(amount) || amount < MIN_TRANSACTION_AMOUNT) {
-    throw new PaymentError(`Minimum payment is ${MIN_TRANSACTION_AMOUNT} Aeros.`);
+    throw new PaymentError(`Minimum payment is ${formatAeros(MIN_TRANSACTION_AMOUNT)}.`);
   }
   if (amount > MAX_PG_INT_AEROS) {
-    throw new PaymentError(`Maximum single payment is ${MAX_PG_INT_AEROS.toLocaleString()} Aeros.`);
+    throw new PaymentError(`Maximum single payment is ${formatAeros(MAX_PG_INT_AEROS)}.`);
   }
   if (sameWallet(from, to)) {
-    throw new PaymentError("You cannot send Aeros to yourself.");
+    throw new PaymentError("You cannot send Æ to yourself.");
   }
 
   // --- V3 anti-tax-routing enforcement (spec §4) ---------------------------
@@ -245,7 +245,7 @@ export async function transferInTx(
     const b = options.forcedBreakdown;
     const parts = [b.grossAmount, b.taxAmount, b.netAmount, b.taxRateBpApplied];
     if (!parts.every((n) => Number.isInteger(n))) {
-      throw new PaymentError("Payment amounts must be whole numbers of Aeros.");
+      throw new PaymentError("Payment amounts must be whole numbers of Æ.");
     }
     if (b.grossAmount !== amount) {
       throw new PaymentError("Payment breakdown does not match the amount being paid.");
@@ -298,8 +298,8 @@ export async function transferInTx(
   if (!debited) {
     throw new PaymentError(
       from.kind === "GOVERNMENT"
-        ? "Government treasury has insufficient Aeros."
-        : "Insufficient Aeros balance.",
+        ? "Government treasury has insufficient Æ."
+        : "Insufficient Æ balance.",
     );
   }
 
@@ -356,8 +356,8 @@ export async function transferInTx(
       type: options.notify?.senderType ?? "PAYMENT_SENT",
       message:
         options.notify?.senderMessage?.(result) ??
-        `${from.kind === "COMPANY" ? `${sender.label} sent` : "You sent"} ${grossAmount.toLocaleString()} Aeros to ${walletDisplay(receiver)}${
-          taxAmount > 0 ? ` (tax: ${taxAmount.toLocaleString()} Aeros)` : ""
+        `${from.kind === "COMPANY" ? `${sender.label} sent` : "You sent"} ${formatAeros(grossAmount)} to ${walletDisplay(receiver)}${
+          taxAmount > 0 ? ` (tax: ${formatAeros(taxAmount)})` : ""
         }. Ref ${txRef}.`,
       href: options.notify?.href ?? null,
     });
@@ -370,7 +370,7 @@ export async function transferInTx(
       type: options.notify?.receiverType ?? "PAYMENT_RECEIVED",
       message:
         options.notify?.receiverMessage?.(result) ??
-        `${to.kind === "COMPANY" ? `${receiver.label} received` : "You received"} ${netAmount.toLocaleString()} Aeros from ${walletDisplay(sender)}. Ref ${txRef}.`,
+        `${to.kind === "COMPANY" ? `${receiver.label} received` : "You received"} ${formatAeros(netAmount)} from ${walletDisplay(sender)}. Ref ${txRef}.`,
       href: options.notify?.href ?? null,
     });
   } else if (receiverUserId && receiverUserId === senderUserId) {
@@ -378,7 +378,7 @@ export async function transferInTx(
     rows.push({
       userId: receiverUserId,
       type: options.notify?.receiverType ?? "PAYMENT_RECEIVED",
-      message: `${walletDisplay(sender)} → ${walletDisplay(receiver)}: ${grossAmount.toLocaleString()} Aeros. Ref ${txRef}.`,
+      message: `${walletDisplay(sender)} → ${walletDisplay(receiver)}: ${formatAeros(grossAmount)}. Ref ${txRef}.`,
       href: options.notify?.href ?? null,
     });
   }
@@ -573,15 +573,15 @@ export async function quotePayment(params: {
   taxRateBp: number;
 }> {
   if (!Number.isSafeInteger(params.amount) || params.amount < MIN_TRANSACTION_AMOUNT) {
-    throw new PaymentError(`Minimum payment is ${MIN_TRANSACTION_AMOUNT} Aeros.`);
+    throw new PaymentError(`Minimum payment is ${formatAeros(MIN_TRANSACTION_AMOUNT)}.`);
   }
   if (params.amount > MAX_PG_INT_AEROS) {
-    throw new PaymentError(`Maximum single payment is ${MAX_PG_INT_AEROS.toLocaleString()} Aeros.`);
+    throw new PaymentError(`Maximum single payment is ${formatAeros(MAX_PG_INT_AEROS)}.`);
   }
 
   const { wallet, payee } = await resolvePayeeRef(db, params);
   if (sameWallet(params.from, wallet)) {
-    throw new PaymentError("You cannot send Aeros to yourself.");
+    throw new PaymentError("You cannot send Æ to yourself.");
   }
 
   const rateBp = await resolveEffectiveTaxRateBp(db, {
@@ -655,7 +655,7 @@ export async function fundUserFromTreasury(params: {
       notify: {
         receiverType: "PAYMENT_RECEIVED",
         receiverMessage: (r) =>
-          `You received ${r.netAmount.toLocaleString()} Aeros from Government. Ref ${r.txRef}.`,
+          `You received ${formatAeros(r.netAmount)} from Government. Ref ${r.txRef}.`,
       },
     });
 
@@ -696,7 +696,7 @@ export async function payCompanyFromTreasury(params: {
       notify: {
         receiverType: "COMPANY_FUNDED",
         receiverMessage: (r) =>
-          `${r.receiverLabel} received ${r.netAmount.toLocaleString()} Aeros from Government. Ref ${r.txRef}.`,
+          `${r.receiverLabel} received ${formatAeros(r.netAmount)} from Government. Ref ${r.txRef}.`,
       },
     });
 

@@ -2,7 +2,7 @@
 
 import { useActionState, useRef, useEffect } from "react";
 import { redeemPromoCodeAction } from "@/actions/promo-codes";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import type { PromoCodeRedemption } from "@/db/schema";
 
 export function PromoCodeRedeemCard({
@@ -26,7 +26,7 @@ export function PromoCodeRedeemCard({
           <h2 className="font-medium">Redeem Promo Code</h2>
           <p className="mt-1 text-sm text-muted">
             Won a promo code on Pixelized Games or a community event? Enter it below to claim{" "}
-            {CURRENCY_NAME} into your personal wallet. Each code can only be used once per account.
+            {CURRENCY_SYMBOL} into your personal wallet. Each code can only be used once per account.
           </p>
         </div>
       </div>
@@ -72,7 +72,7 @@ export function PromoCodeRedeemCard({
                   <span className="ml-2 text-xs text-muted">Ref {item.txRef}</span>
                 </div>
                 <span className="font-medium text-[#146c2e]">
-                  +{item.rewardAmount.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(item.rewardAmount, { signed: true })}
                 </span>
               </li>
             ))}

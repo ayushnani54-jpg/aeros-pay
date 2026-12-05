@@ -8,7 +8,7 @@ import { CreateCompanyForm } from "@/components/forms/company-forms";
 import { CompanyStatusBadge, LoanStatusBadge } from "@/components/status-badge";
 import { TransactionRow } from "@/components/transaction-row";
 import { WalletSwitcher } from "@/components/wallet-switcher";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { effectiveCompanyStatus, formatSuspensionRemaining } from "@/lib/status";
 import { formatDate } from "@/lib/datetime";
 import { getCompanyOrderCounts } from "@/lib/marketplace";
@@ -192,7 +192,7 @@ export default async function MyCompanyPage() {
         <p className="text-sm text-muted">Company balance</p>
         <p className="mt-1 text-4xl font-semibold tracking-tight">
           {company.balance.toLocaleString()}{" "}
-          <span className="text-xl font-medium text-muted">{CURRENCY_NAME}</span>
+          <span className="text-xl font-medium text-muted">{CURRENCY_SYMBOL}</span>
         </p>
         <p className="mt-2 text-xs text-muted">
           Separate from your personal wallet. Tax rate: {(taxRateBp / 100).toFixed(2)}%
@@ -266,8 +266,8 @@ export default async function MyCompanyPage() {
               <h2 className="font-medium">Loan {activeLoan.loanNumber}</h2>
               <p className="mt-1 text-sm text-muted">
                 {activeLoan.totalPayable
-                  ? `${(activeLoan.principalPaid + activeLoan.interestPaid).toLocaleString()} of ${activeLoan.totalPayable.toLocaleString()} ${CURRENCY_NAME} repaid`
-                  : `${activeLoan.requestedAmount.toLocaleString()} ${CURRENCY_NAME} requested`}
+                  ? `${(activeLoan.principalPaid + activeLoan.interestPaid).toLocaleString()} of ${formatAeros(activeLoan.totalPayable)} repaid`
+                  : `${formatAeros(activeLoan.requestedAmount)} requested`}
               </p>
               {activeLoan.nextDueAt && (
                 <p className="mt-1 text-xs text-muted">
@@ -410,7 +410,7 @@ function Stat({
       <p className="text-xs text-muted">{label}</p>
       <p className="mt-1 text-lg font-semibold">
         {value.toLocaleString()}
-        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_NAME}</span>}
+        {!plain && <span className="ml-1 text-xs font-medium text-muted">{CURRENCY_SYMBOL}</span>}
       </p>
     </div>
   );

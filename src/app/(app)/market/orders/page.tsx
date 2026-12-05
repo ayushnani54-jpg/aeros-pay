@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getActingContext } from "@/lib/auth";
 import { expireOverdueOrders, getOrdersForBuyer } from "@/lib/marketplace";
 import { OrderStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 import { ExportLink } from "@/components/forms/export-forms";
 
@@ -88,7 +88,7 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/market/
                 </p>
                 <p className="mt-1 text-xs text-muted">
                   {row.order.quantity} × {row.order.unitPrice.toLocaleString()} ={" "}
-                  {row.order.subtotal.toLocaleString()} {CURRENCY_NAME} ·{" "}
+                  {formatAeros(row.order.subtotal)} ·{" "}
                   {formatDate(row.order.createdAt)}
                 </p>
                 {row.invoiceNumber && (
@@ -101,7 +101,7 @@ export default async function MyOrdersPage({ searchParams }: PageProps<"/market/
                       {row.invoiceNumber}
                     </Link>
                     {row.invoiceTotal !== null
-                      ? ` · ${row.invoiceTotal.toLocaleString()} ${CURRENCY_NAME} payable`
+                      ? ` · ${formatAeros(row.invoiceTotal)} payable`
                       : ""}
                   </p>
                 )}

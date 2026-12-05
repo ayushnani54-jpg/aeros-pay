@@ -7,11 +7,7 @@ import {
   getUserHedgePositions,
   getUserMarketPortfolio,
 } from "@/lib/synthetic-market";
-import {
-  CURRENCY_NAME,
-  DEFAULT_MARKET_DISCLOSURE,
-  TRADING_TERMINAL_HARD_DISABLED,
-} from "@/lib/constants";
+import { DEFAULT_MARKET_DISCLOSURE, TRADING_TERMINAL_HARD_DISABLED, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { SyntheticMarketTerminal } from "@/components/v4/synthetic-market-chart";
 import {
@@ -235,8 +231,8 @@ export default async function AerosMarketPage() {
             <p className="font-semibold">Whole-Number Pricing &amp; 5m Candle Fix</p>
             <p className="mt-1 text-muted">
               Every candle (Open, High, Low, Close) and execution price is an exact whole number of{" "}
-              {CURRENCY_NAME} bounded between {chart15m.state.minPrice.toLocaleString()} and{" "}
-              {chart15m.state.maxPrice.toLocaleString()} {CURRENCY_NAME}. 5m, 15m, and 1h candles
+              {CURRENCY_SYMBOL} bounded between {chart15m.state.minPrice.toLocaleString()} and{" "}
+              {formatAeros(chart15m.state.maxPrice)}. 5m, 15m, and 1h candles
               aggregate deterministically from the {marketUpdateIntervalMinutes}-minute market clock.
             </p>
           </div>
@@ -289,7 +285,7 @@ export default async function AerosMarketPage() {
                     </span>
                     <span className="font-medium">
                       {ord.quantity.toLocaleString()} unit{ord.quantity === 1 ? "" : "s"} @{" "}
-                      {ord.executionPrice.toLocaleString()} {CURRENCY_NAME}
+                      {formatAeros(ord.executionPrice)}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-muted">
@@ -305,21 +301,21 @@ export default async function AerosMarketPage() {
                           }
                         >
                           {ord.realizedPnlDelta >= 0 ? "+" : ""}
-                          {ord.realizedPnlDelta.toLocaleString()} {CURRENCY_NAME}
+                          {formatAeros(ord.realizedPnlDelta)}
                         </span>
                       </>
                     )}
                     {ord.side === "SHORT" && (
                       <>
                         {" "}
-                        · Collateral locked: {ord.costBasisDelta.toLocaleString()} {CURRENCY_NAME}
+                        · Collateral locked: {formatAeros(ord.costBasisDelta)}
                       </>
                     )}
                   </p>
                 </div>
                 <div className="text-right font-semibold">
                   {ord.side === "BUY" || ord.side === "SHORT" ? "-" : "+"}
-                  {ord.totalAeros.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(ord.totalAeros)}
                 </div>
               </div>
             ))}

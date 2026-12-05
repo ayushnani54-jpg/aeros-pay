@@ -15,7 +15,7 @@ import { db } from "@/db/client";
 import { friendships, mediaPosts } from "@/db/schema";
 import { and, eq, or, sql } from "drizzle-orm";
 import { effectiveUserStatus, formatSuspensionRemaining } from "@/lib/status";
-import { CURRENCY_NAME, getCanonicalBaseUrl } from "@/lib/constants";
+import { getCanonicalBaseUrl, formatAeros } from "@/lib/constants";
 import { userPayQrSvg } from "@/lib/qr";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
@@ -89,8 +89,8 @@ export default async function ProfilePage() {
     },
     {
       code: "RESERVE_3000",
-      title: "3,000+ Aeros Balance",
-      description: "Held at least 3,000 Aeros in your personal wallet",
+      title: "Æ3,000+ Balance",
+      description: "Held at least Æ3,000 in your personal wallet",
       unlocked: user.balance >= 3_000,
     },
     {
@@ -113,14 +113,14 @@ export default async function ProfilePage() {
     },
     {
       code: "HIGH_VOLUME_ACTOR",
-      title: "10,000+ Aeros Economic Volume",
-      description: "Processed over 10,000 Aeros in cumulative verified volume",
+      title: "Æ10,000+ Economic Volume",
+      description: "Processed over Æ10,000 in cumulative verified volume",
       unlocked: totalHistoricalVolume >= 10_000,
     },
     {
       code: "ELITE_RESERVE_25K",
       title: "25,000+ Aeros Reserve Tier",
-      description: "Processed over 25,000 Aeros in cumulative verified volume",
+      description: "Processed over Æ25,000 in cumulative verified volume",
       unlocked: totalHistoricalVolume >= 25_000,
     },
   ];
@@ -155,13 +155,13 @@ export default async function ProfilePage() {
                 <div className="min-w-0">
                   <dt className="text-xs text-muted">Personal Balance</dt>
                   <dd className="mt-0.5 break-words font-mono font-semibold tabular-nums">
-                    {user.balance.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(user.balance)}
                   </dd>
                 </div>
                 <div className="min-w-0">
                   <dt className="text-xs text-muted">Cumulative Volume</dt>
                   <dd className="mt-0.5 break-words font-mono font-semibold tabular-nums">
-                    {totalHistoricalVolume.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(totalHistoricalVolume)}
                   </dd>
                 </div>
                 <div className="min-w-0">
@@ -192,7 +192,7 @@ export default async function ProfilePage() {
               <div>
                 <h2 className="font-medium">Payment QR &amp; Shareable Invite</h2>
                 <p className="text-xs text-muted">
-                  Download your personal payment QR code or share your invitation link so friends earn bonus Aeros on signup.
+                  Download your personal payment QR code or share your invitation link so friends earn bonus Æ on signup.
                 </p>
               </div>
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">

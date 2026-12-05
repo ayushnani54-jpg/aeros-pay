@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getActingContext } from "@/lib/auth";
 import { getLeaderboard, type LeaderboardSort } from "@/lib/leaderboard";
 import { RatingStars } from "@/components/rating-stars";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 const TABS: { value: LeaderboardSort; label: string }[] = [
@@ -134,7 +134,7 @@ export default async function LeaderboardPage({
                     <div>
                       <p className="text-[11px] text-muted">Sales</p>
                       <p className="font-mono font-bold">
-                        {row.salesValue.toLocaleString()} {CURRENCY_NAME}
+                        {formatAeros(row.salesValue)}
                       </p>
                     </div>
                   </div>
@@ -169,7 +169,7 @@ export default async function LeaderboardPage({
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <span>{row.completedOrders.toLocaleString()} orders</span>
                       <span>
-                        {row.salesValue.toLocaleString()} {CURRENCY_NAME}
+                        {formatAeros(row.salesValue)}
                       </span>
                       <span>{row.marketplaceActivity.toLocaleString()} activity</span>
                     </div>

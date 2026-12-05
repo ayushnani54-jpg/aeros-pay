@@ -486,7 +486,7 @@ const DATASETS: ExportDataset[] = [
   {
     key: "issuance",
     label: "Issuance history",
-    description: "Every Aeros issuance request, its outcome and its ledger reference.",
+    description: "Every Æ issuance request, its outcome and its ledger reference.",
     scopes: GOVERNMENT_ONLY,
     columns: ["id", "amount", "status", "reason", "note", "createdAt", "executedAt", "executedTxRef"],
     supports: ["from", "to", "status", "minAmount", "maxAmount"],
@@ -1315,7 +1315,7 @@ const DATASETS: ExportDataset[] = [
     key: "refund-requests",
     label: "Refund requests",
     description:
-      "User refund requests, delay reasons, Government decisions and virtual Aeros settlement references.",
+      "User refund requests, delay reasons, Government decisions and virtual Æ settlement references.",
     scopes: ["GOVERNMENT", "USER"],
     columns: [
       "refundNumber",

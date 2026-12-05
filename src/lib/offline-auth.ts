@@ -4,7 +4,7 @@ import { government, offlineAuthTokens, users } from "@/db/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { signOfflineAuthToken, verifyOfflineAuthToken } from "./session";
 import { canUserSend } from "./status";
-import { MIN_TRANSACTION_AMOUNT } from "./constants";
+import { MIN_TRANSACTION_AMOUNT, formatAeros } from "./constants";
 
 /**
  * PWA OFFLINE PAYMENTS — AUTHORIZATION AND ALLOWANCE ENFORCEMENT
@@ -204,7 +204,7 @@ export async function consumeOfflineAllowance(
   const { tokenId, userId, amount } = params;
 
   if (!Number.isInteger(amount) || amount < MIN_TRANSACTION_AMOUNT) {
-    throw new OfflineAuthError(`Minimum payment is ${MIN_TRANSACTION_AMOUNT} Aeros.`);
+    throw new OfflineAuthError(`Minimum payment is ${formatAeros(MIN_TRANSACTION_AMOUNT)}.`);
   }
 
   const [tokenRow] = await tx
@@ -223,7 +223,7 @@ export async function consumeOfflineAllowance(
   }
   if (amount > tokenRow.perTransactionMax) {
     throw new OfflineAuthError(
-      `This payment exceeds the ${tokenRow.perTransactionMax.toLocaleString()} Aeros per-transaction limit for this offline authorization.`,
+      `This payment exceeds the ${formatAeros(tokenRow.perTransactionMax)} per-transaction limit for this offline authorization.`,
     );
   }
 

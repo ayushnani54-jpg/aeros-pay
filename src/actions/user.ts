@@ -72,15 +72,15 @@ export async function payAction(
       ok: false,
       error:
         ctx.effectiveStatus === "BANNED"
-          ? "Your account is banned and cannot send Aeros."
-          : "Your account is suspended and cannot send Aeros right now.",
+          ? "Your account is banned and cannot send Æ."
+          : "Your account is suspended and cannot send Æ right now.",
     };
   }
 
   if (!canUserTransact(ctx.user)) {
     return {
       ok: false,
-      error: "Only verified active members without pending migrations may send Aeros payments.",
+      error: "Only verified active members without pending migrations may send Æ payments.",
     };
   }
 

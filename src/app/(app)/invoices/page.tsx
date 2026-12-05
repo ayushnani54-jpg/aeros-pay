@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getActingContext } from "@/lib/auth";
 import { getReceivedInvoicesForWallet, expireOverdueInvoices } from "@/lib/invoices";
 import { InvoiceStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 import { ExportLink } from "@/components/forms/export-forms";
 
@@ -74,7 +74,7 @@ export default async function InvoicesPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-semibold">
-                    {invoice.total.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(invoice.total)}
                   </p>
                   <InvoiceStatusBadge status={invoice.status} />
                 </div>
@@ -103,7 +103,7 @@ export default async function InvoicesPage() {
                 </div>
                 <div className="text-right">
                   <p className="font-mono">
-                    {invoice.total.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(invoice.total)}
                   </p>
                   <InvoiceStatusBadge status={invoice.status} />
                 </div>

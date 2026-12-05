@@ -7,7 +7,7 @@ import {
 } from "@/lib/wanted";
 import { CreateWantedForm } from "@/components/forms/marketplace-forms";
 import { WantedStatusBadge } from "@/components/status-badge";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate } from "@/lib/datetime";
 
 /**
@@ -90,7 +90,7 @@ export default async function WantedPage({ searchParams }: PageProps<"/market/wa
                   </p>
                   <p className="mt-1 text-xs text-muted">
                     Wants {row.request.quantity.toLocaleString()} · budget{" "}
-                    {row.request.budget.toLocaleString()} {CURRENCY_NAME} ·{" "}
+                    {formatAeros(row.request.budget)} ·{" "}
                     {row.responseCount} repl{row.responseCount === 1 ? "y" : "ies"} ·{" "}
                     {formatDate(row.request.createdAt)}
                   </p>

@@ -13,7 +13,7 @@ import { recordAudit } from "./audit";
 import { transferInTx } from "./payments";
 import { companyWallet, governmentWallet } from "./wallets";
 import { canCompanyTrade } from "./status";
-import { CURRENCY_NAME, DEFAULT_PARTNERSHIP_SHARE_BP, DEFAULT_PARTNERSHIP_TAX_RATE_BP } from "./constants";
+import { DEFAULT_PARTNERSHIP_SHARE_BP, DEFAULT_PARTNERSHIP_TAX_RATE_BP, formatAeros } from "./constants";
 
 /**
  * AEROS PAY V5 — COMPANY-TO-COMPANY PARTNERSHIPS & SETTLEMENT ENGINE
@@ -50,11 +50,11 @@ export function calculatePartnershipSplit(params: {
   partnerPayout: number;
 } {
   if (!Number.isInteger(params.grossAmount) || !Number.isSafeInteger(params.grossAmount)) {
-    throw new PartnershipError("Gross settlement amount must be a whole integer of Aeros.");
+    throw new PartnershipError("Gross settlement amount must be a whole integer of Æ.");
   }
   const gross = params.grossAmount;
   if (gross < 1 || gross > 2_147_483_647) {
-    throw new PartnershipError("Gross settlement amount must be between 1 and 2,147,483,647 Aeros.");
+    throw new PartnershipError("Gross settlement amount must be between 1 and Æ2,147,483,647.");
   }
   const initBp = params.initiatorShareBp ?? DEFAULT_PARTNERSHIP_SHARE_BP;
   const partBp = params.partnerShareBp ?? DEFAULT_PARTNERSHIP_SHARE_BP;
@@ -308,7 +308,7 @@ export async function executePartnershipSettlement(params: {
     const totalOutflowFromInitiator = split.partnerPayout + split.govTaxDeducted;
     if (initiatorComp.balance < totalOutflowFromInitiator) {
       throw new PartnershipError(
-        `Initiator company (@${initiatorComp.username}) has insufficient balance (${initiatorComp.balance} ${CURRENCY_NAME}) to distribute partner share & tax (${totalOutflowFromInitiator} ${CURRENCY_NAME}).`,
+        `Initiator company (@${initiatorComp.username}) has insufficient balance (${formatAeros(initiatorComp.balance)}) to distribute partner share & tax (${formatAeros(totalOutflowFromInitiator)}).`,
       );
     }
 

@@ -42,10 +42,10 @@ export function PixelizedGemsCollabBanner() {
             Aeros Pay × Pixelized Gems:
           </span>
           <span className="text-slate-300 sm:hidden">
-            Win Diamonds &amp; Aeros promos!
+            Win Diamonds &amp; Æ promos!
           </span>
           <span className="hidden text-slate-300 sm:inline">
-            Play games, win Diamonds every match &amp; unlock special-event Aeros promo codes!
+            Play games, win Diamonds every match &amp; unlock special-event Æ promo codes!
           </span>
         </div>
 

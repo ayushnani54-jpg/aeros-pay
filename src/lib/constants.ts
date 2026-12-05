@@ -2,7 +2,26 @@
 // the "do not silently change a core rule" requirement easy to audit.
 
 export const CURRENCY_NAME = "Aeros";
+export const CURRENCY_SYMBOL = "Æ";
 export const APP_NAME = "Aeros Pay";
+
+/**
+ * Formats a whole-number Aeros amount with the official Æ currency symbol
+ * (prefixed without space, matching ₹ formatting, e.g. `Æ1,000`, `+Æ500`, `-Æ500`).
+ */
+export function formatAeros(
+  amount: number,
+  opts?: { signed?: boolean; locale?: string },
+): string {
+  const n = Math.trunc(Number.isFinite(amount) ? amount : 0);
+  const absFormatted = Math.abs(n).toLocaleString(opts?.locale ?? "en-IN");
+  if (opts?.signed) {
+    if (n > 0) return `+${CURRENCY_SYMBOL}${absFormatted}`;
+    if (n < 0) return `-${CURRENCY_SYMBOL}${absFormatted}`;
+    return `${CURRENCY_SYMBOL}0`;
+  }
+  return n < 0 ? `-${CURRENCY_SYMBOL}${absFormatted}` : `${CURRENCY_SYMBOL}${absFormatted}`;
+}
 
 /** Hard code-level feature locks (cannot be enabled from Government panel without a code edit). */
 export const TRADING_TERMINAL_HARD_DISABLED = true;
@@ -247,7 +266,7 @@ export const PAYMENT_SOUND_STORAGE_KEY = "aeros_payment_sound";
 // ---------------------------------------------------------------------------
 
 export const DEFAULT_EXCHANGE_DISCLOSURE =
-  "Aeros is a private virtual-economy unit used solely inside Aeros Pay. It is not legal tender, not a cryptocurrency, and not guaranteed to be redeemable for INR.";
+  "Aeros (Æ) is a private virtual-economy unit used solely inside Aeros Pay. It is not legal tender, not a cryptocurrency, and not guaranteed to be redeemable for INR.";
 
 export const DEFAULT_MARKET_DISCLOSURE =
   "The Aeros Market Index (AMI) is an internally generated, deterministic synthetic index within the private Aeros Pay economy. It is not a real-world financial instrument, security, or cryptocurrency feed.";

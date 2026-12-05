@@ -2,7 +2,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getAllUpdates, getOpenIssuanceRequestsForUser } from "@/lib/queries";
 import { getApprovalProgress } from "@/lib/issuance";
 import { IssuanceVoteButtons } from "@/components/forms/issuance-vote-buttons";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 export default async function UpdatesPage() {
@@ -25,11 +25,11 @@ export default async function UpdatesPage() {
     <div className="space-y-6">
       {withProgress.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold tracking-tight">Open Aeros issuance votes</h2>
+          <h2 className="text-lg font-semibold tracking-tight">Open Æ issuance votes</h2>
           {withProgress.map(({ request, myVote, progress }) => (
             <div key={request.id} className="card p-5">
               <p className="font-medium">
-                Central Reserve requests {request.amount.toLocaleString()} {CURRENCY_NAME}
+                Central Reserve requests {formatAeros(request.amount)}
               </p>
               <p className="mt-1 text-sm text-muted">&ldquo;{request.reason}&rdquo;</p>
               {request.note && <p className="mt-1 text-sm text-muted">{request.note}</p>}

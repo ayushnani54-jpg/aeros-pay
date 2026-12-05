@@ -1,4 +1,5 @@
 import "server-only";
+import { formatAeros } from "./constants";
 import crypto from "crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
@@ -69,7 +70,7 @@ export async function createPromoCode(params: {
   const maxUses = Math.trunc(params.maxUses);
 
   if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 1) {
-    throw new PromoCodeError("Reward amount must be a whole integer of at least 1 Aeros.");
+    throw new PromoCodeError("Reward amount must be a whole integer of at least Æ1.");
   }
   if (!Number.isSafeInteger(maxUses) || maxUses < 1) {
     throw new PromoCodeError("Max uses must be a whole integer of at least 1.");
@@ -115,7 +116,7 @@ export async function createPromoCode(params: {
     actorLabel: params.createdBy,
     targetType: "SYSTEM",
     targetId: created.id,
-    reason: `Created promo code ${created.code} (${created.rewardAmount} Aeros, max ${created.maxUses} uses)`,
+    reason: `Created promo code ${created.code} (${formatAeros(created.rewardAmount)}, max ${created.maxUses} uses)`,
     metadata: {
       promoCodeId: created.id,
       code: created.code,
@@ -240,7 +241,7 @@ export async function redeemPromoCode(params: {
         notify: {
           receiverType: "PAYMENT_RECEIVED",
           receiverMessage: (r) =>
-            `Promo code ${promo.code} redeemed! You received ${r.netAmount.toLocaleString()} Aeros. Ref ${r.txRef}.`,
+            `Promo code ${promo.code} redeemed! You received ${formatAeros(r.netAmount)}. Ref ${r.txRef}.`,
         },
       });
     } catch (err) {
@@ -281,7 +282,7 @@ export async function redeemPromoCode(params: {
       actorLabel: transfer.receiverUsername,
       targetType: "USER",
       targetId: params.userId,
-      reason: `Redeemed promo code ${promo.code} for ${promo.rewardAmount} Aeros`,
+      reason: `Redeemed promo code ${promo.code} for ${formatAeros(promo.rewardAmount)}`,
       metadata: {
         promoCodeId: promo.id,
         code: promo.code,

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { sendAerosAction } from "@/actions/user";
-import { CURRENCY_NAME, MIN_TRANSACTION_AMOUNT } from "@/lib/constants";
+import { MIN_TRANSACTION_AMOUNT, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 type Step = "form" | "confirm" | "done";
 
@@ -22,10 +22,10 @@ export function SendAerosForm({ taxRatePercent }: { taxRatePercent: number }) {
       <div className="card p-6 text-center">
         <p className="text-lg font-semibold text-success">Payment Successful</p>
         <div className="mt-4 space-y-1 text-sm">
-          <p>Amount: {state.data.grossAmount.toLocaleString()} {CURRENCY_NAME}</p>
+          <p>Amount: {formatAeros(state.data.grossAmount)}</p>
           <p>Receiver: @{state.data.receiverUsername}</p>
-          {state.data.taxAmount > 0 && <p>Tax: {state.data.taxAmount.toLocaleString()} {CURRENCY_NAME}</p>}
-          <p>Receiver got: {state.data.netAmount.toLocaleString()} {CURRENCY_NAME}</p>
+          {state.data.taxAmount > 0 && <p>Tax: {formatAeros(state.data.taxAmount)}</p>}
+          <p>Receiver got: {formatAeros(state.data.netAmount)}</p>
           <p className="font-mono text-xs text-muted">Ref {state.data.txRef}</p>
         </div>
         <button
@@ -50,20 +50,20 @@ export function SendAerosForm({ taxRatePercent }: { taxRatePercent: number }) {
 
         <p className="text-sm text-muted">Confirm payment</p>
         <p className="text-lg font-medium">
-          Send {parsedAmount.toLocaleString()} {CURRENCY_NAME} to @{recipient}?
+          Send {formatAeros(parsedAmount)} to @{recipient}?
         </p>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted">Amount</dt>
-            <dd>{parsedAmount.toLocaleString()} {CURRENCY_NAME}</dd>
+            <dd>{formatAeros(parsedAmount)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted">Tax</dt>
-            <dd>{estimatedTax.toLocaleString()} {CURRENCY_NAME}</dd>
+            <dd>{formatAeros(estimatedTax)}</dd>
           </div>
           <div className="flex justify-between font-medium">
             <dt>Receiver receives</dt>
-            <dd>{estimatedNet.toLocaleString()} {CURRENCY_NAME}</dd>
+            <dd>{formatAeros(estimatedNet)}</dd>
           </div>
         </dl>
 
@@ -106,7 +106,7 @@ export function SendAerosForm({ taxRatePercent }: { taxRatePercent: number }) {
       </div>
       <div>
         <label htmlFor="amount" className="mb-1 block text-sm font-medium">
-          Amount ({CURRENCY_NAME})
+          Amount ({CURRENCY_SYMBOL})
         </label>
         <input
           id="amount"
@@ -121,8 +121,8 @@ export function SendAerosForm({ taxRatePercent }: { taxRatePercent: number }) {
 
       {parsedAmount > 0 && (
         <p className="text-xs text-muted">
-          Estimated tax: {estimatedTax.toLocaleString()} {CURRENCY_NAME} · Receiver gets{" "}
-          {estimatedNet.toLocaleString()} {CURRENCY_NAME}
+          Estimated tax: {formatAeros(estimatedTax)} · Receiver gets{" "}
+          {formatAeros(estimatedNet)}
         </p>
       )}
 

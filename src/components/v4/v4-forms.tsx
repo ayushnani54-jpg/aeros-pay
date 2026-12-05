@@ -19,11 +19,7 @@ import {
   upsertExchangePolicyAction,
   verifyArchiveBatchAction,
 } from "@/actions/v4";
-import {
-  ARCHIVE_CLEAR_CONFIRM_PHRASE,
-  CURRENCY_NAME,
-  DEFAULT_EXCHANGE_DISCLOSURE,
-} from "@/lib/constants";
+import { ARCHIVE_CLEAR_CONFIRM_PHRASE, DEFAULT_EXCHANGE_DISCLOSURE, formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 
 // ---------------------------------------------------------------------------
 // 1. User Exchange Purchase Form & Cancel Button
@@ -88,7 +84,7 @@ export function ExchangePurchaseForm({
       {state && !state.ok && <p className="text-xs text-danger">{state.error}</p>}
       {state && state.ok && (
         <p className="text-xs text-success">
-          Request {state.data.purchaseNumber} submitted for Government verification. No {CURRENCY_NAME}{" "}
+          Request {state.data.purchaseNumber} submitted for Government verification. No {CURRENCY_SYMBOL}{" "}
           are credited until confirmed by the Government.
         </p>
       )}
@@ -100,7 +96,7 @@ export function ExchangePurchaseForm({
       >
         {pending
           ? "Submitting request…"
-          : `Request ${policy.totalAeros.toLocaleString()} ${CURRENCY_NAME} (₹${policy.inrPrice.toLocaleString()} Manual Confirmation)`}
+          : `Request ${formatAeros(policy.totalAeros)} (₹${policy.inrPrice.toLocaleString()} Manual Confirmation)`}
       </button>
     </form>
   );
@@ -164,10 +160,10 @@ export function CreateRefundRequestForm({
           className="input"
         >
           <option value="VIRTUAL_AEROS_REFUND">
-            Virtual {CURRENCY_NAME} Adjustment / Transaction Dispute
+            Virtual {CURRENCY_SYMBOL} Adjustment / Transaction Dispute
           </option>
           <option value="EXCHANGE_PACKAGE_REFUND">
-            Aeros Exchange Package Refund (Reclaims {CURRENCY_NAME} + Manual INR Review)
+            Aeros Exchange Package Refund (Reclaims {CURRENCY_SYMBOL} + Manual INR Review)
           </option>
         </select>
       </div>
@@ -185,21 +181,21 @@ export function CreateRefundRequestForm({
             {creditedPurchases.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.purchaseNumber} · {p.packageTitleSnapshot} ({p.totalAerosSnapshot.toLocaleString()}{" "}
-                {CURRENCY_NAME} / ₹{p.inrPriceSnapshot.toLocaleString()})
+                {CURRENCY_SYMBOL} / ₹{p.inrPriceSnapshot.toLocaleString()})
               </option>
             ))}
           </select>
           <input type="hidden" name="requestedAerosAmount" value="1" />
           <p className="mt-1 text-xs text-muted">
             Note: Completing an Exchange package refund reclaims the package&apos;s{" "}
-            {CURRENCY_NAME} from your wallet to the Treasury. Any external INR settlement is
+            {CURRENCY_SYMBOL} from your wallet to the Treasury. Any external INR settlement is
             handled manually outside the app and is never automatic.
           </p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label">Requested {CURRENCY_NAME} amount</label>
+            <label className="label">Requested {CURRENCY_SYMBOL} amount</label>
             <input
               name="requestedAerosAmount"
               type="number"
@@ -439,7 +435,7 @@ export function GovExchangePolicyForm() {
           />
         </div>
         <div>
-          <label className="label">Base {CURRENCY_NAME}</label>
+          <label className="label">Base {CURRENCY_SYMBOL}</label>
           <input
             name="aerosAmount"
             type="number"
@@ -451,7 +447,7 @@ export function GovExchangePolicyForm() {
           />
         </div>
         <div>
-          <label className="label">Bonus {CURRENCY_NAME}</label>
+          <label className="label">Bonus {CURRENCY_SYMBOL}</label>
           <input
             name="bonusAeros"
             type="number"
@@ -524,7 +520,7 @@ export function GovReviewExchangePurchaseForm({ purchaseId }: { purchaseId: stri
         disabled={pending}
         className="btn btn-primary text-xs"
       >
-        Confirm &amp; Credit {CURRENCY_NAME}
+        Confirm &amp; Credit {CURRENCY_SYMBOL}
       </button>
       <button
         type="submit"
@@ -568,7 +564,7 @@ export function GovMarketConfigForm({
       <form action={action} className="space-y-3 text-sm">
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label">Minimum Price ({CURRENCY_NAME})</label>
+            <label className="label">Minimum Price ({CURRENCY_SYMBOL})</label>
             <input
               name="minPrice"
               type="number"
@@ -579,7 +575,7 @@ export function GovMarketConfigForm({
             />
           </div>
           <div>
-            <label className="label">Maximum Price ({CURRENCY_NAME})</label>
+            <label className="label">Maximum Price ({CURRENCY_SYMBOL})</label>
             <input
               name="maxPrice"
               type="number"
@@ -756,7 +752,7 @@ export function GovRefundDecisionForm({
           </select>
         </div>
         <div>
-          <label className="label text-xs">Approved {CURRENCY_NAME} Amount</label>
+          <label className="label text-xs">Approved {CURRENCY_SYMBOL} Amount</label>
           <input
             name="approvedAerosAmount"
             type="number"
@@ -801,8 +797,8 @@ export function GovRefundDecisionForm({
           <input type="checkbox" name="executeAerosTransfer" value="true" />
           <span>
             {refund.refundType === "VIRTUAL_AEROS_REFUND"
-              ? `Execute virtual ${CURRENCY_NAME} credit from Government Treasury to user wallet (on APPROVED / COMPLETED)`
-              : `Reclaim credited package ${CURRENCY_NAME} from user wallet to Treasury & mark Exchange purchase REFUNDED`}
+              ? `Execute virtual ${CURRENCY_SYMBOL} credit from Government Treasury to user wallet (on APPROVED / COMPLETED)`
+              : `Reclaim credited package ${CURRENCY_SYMBOL} from user wallet to Treasury & mark Exchange purchase REFUNDED`}
           </span>
         </label>
       )}

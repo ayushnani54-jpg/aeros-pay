@@ -137,8 +137,8 @@ export async function syncOfflinePaymentAction(
       ok: false,
       error:
         user.status === "BANNED"
-          ? "Your account is banned and cannot send Aeros."
-          : "Your account is suspended and cannot send Aeros right now.",
+          ? "Your account is banned and cannot send Æ."
+          : "Your account is suspended and cannot send Æ right now.",
     };
   }
 

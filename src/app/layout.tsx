@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME} (Aerospay)`,
   },
   description:
-    "Aeros Pay (Aerospay) is a private, closed-loop sovereign virtual economy — hold and transfer whole-number Aeros, redeem Pixelized Games promo codes, manage corporate accounts, and settle marketplace orders.",
+    "Aeros Pay (Aerospay) is a private, closed-loop sovereign virtual economy — hold and transfer whole-number Æ, redeem Pixelized Games promo codes, manage corporate accounts, and settle marketplace orders.",
   keywords: [
     "Aeros Pay",
     "Aerospay",
@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     siteName: `${APP_NAME} (Aerospay)`,
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy & Digital Aeros Wallet`,
     description:
-      "Hold and transfer integer Aeros, redeem Pixelized Games promo codes, run corporate accounts, and trade in a closed-loop sovereign virtual economy.",
+      "Hold and transfer integer Æ, redeem Pixelized Games promo codes, run corporate accounts, and trade in a closed-loop sovereign virtual economy.",
     images: [
       {
         url: "/icons/icon-512.png",
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: `${APP_NAME} (Aerospay) — Sovereign Virtual Economy`,
     description:
-      "Hold and transfer integer Aeros, redeem Pixelized Games promo codes, and settle marketplace orders in Aeros Pay.",
+      "Hold and transfer integer Æ, redeem Pixelized Games promo codes, and settle marketplace orders in Aeros Pay.",
     images: ["/icons/icon-512.png"],
   },
   robots: {

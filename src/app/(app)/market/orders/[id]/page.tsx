@@ -15,7 +15,7 @@ import {
   IssueOrderInvoiceForm,
   RequestInvoiceButton,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME, RATING_COMMENT_RETENTION_DAYS } from "@/lib/constants";
+import { RATING_COMMENT_RETENTION_DAYS, formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import { getRatingForOrder, orderIsRateableBy } from "@/lib/ratings";
 import { RateOrderForm } from "@/components/forms/rating-form";
@@ -96,11 +96,11 @@ export default async function OrderPage({ params }: PageProps<"/market/orders/[i
           <dd>{order.quantity.toLocaleString()}</dd>
           <dt className="text-muted">Price at order time</dt>
           <dd>
-            {order.unitPrice.toLocaleString()} {CURRENCY_NAME} each
+            {formatAeros(order.unitPrice)} each
           </dd>
           <dt className="text-muted">Subtotal</dt>
           <dd className="font-medium">
-            {order.subtotal.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(order.subtotal)}
           </dd>
           <dt className="text-muted">Ordered</dt>
           <dd>{formatDateTime(order.createdAt)}</dd>
@@ -147,7 +147,7 @@ export default async function OrderPage({ params }: PageProps<"/market/orders/[i
               <h2 className="font-medium">Invoice {row.invoiceNumber}</h2>
               <p className="mt-1 text-sm text-muted">
                 {row.invoiceTotal !== null
-                  ? `${row.invoiceTotal.toLocaleString()} ${CURRENCY_NAME} payable by the buyer.`
+                  ? `${formatAeros(row.invoiceTotal)} payable by the buyer.`
                   : "See the invoice for the payable total."}
               </p>
               {row.paidTxRef && (

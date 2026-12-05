@@ -3,7 +3,7 @@ import { getActingContext } from "@/lib/auth";
 import { searchCompanies } from "@/lib/queries";
 import { getMyCompanyAllowance } from "@/lib/companies";
 import { getOpenListingsForViewer } from "@/lib/sales";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/companies">) {
   const ctx = await getActingContext();
@@ -83,7 +83,7 @@ export default async function CompaniesPage({ searchParams }: PageProps<"/compan
                   </p>
                   {listing && (
                     <p className="mt-1 text-xs text-muted">
-                      Asking {listing.valuation.toLocaleString()} {CURRENCY_NAME}
+                      Asking {formatAeros(listing.valuation)}
                     </p>
                   )}
                 </div>

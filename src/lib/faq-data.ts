@@ -22,15 +22,15 @@ export const AEROS_FAQS: FaqItem[] = [
     isTopRelevant: true,
     question: "What is Aeros Pay (Aerospay)?",
     answer:
-      "Aeros Pay is a closed-loop virtual economic platform for verified citizens and registered enterprises. It provides an atomic digital ledger to send and receive whole-number Aeros, manage company treasuries, settle marketplace orders, and participate in the community.",
+      "Aeros Pay is a closed-loop virtual economic platform for verified citizens and registered enterprises. It provides an atomic digital ledger to send and receive whole-number Æ (Aeros), manage company treasuries, settle marketplace orders, and participate in the community.",
   },
   {
     id: "is-aeros-real-money",
     category: "Top Relevant",
     isTopRelevant: true,
-    question: "Is Aeros real money or cryptocurrency?",
+    question: "Is Aeros (Æ) real money or cryptocurrency?",
     answer:
-      "No. Aeros is strictly a virtual, whole-number integer unit native to Aeros Pay. It is NOT legal tender, NOT fiat currency, and NOT a cryptocurrency or blockchain token. It cannot be mined or traded on external crypto exchanges.",
+      "No. Aeros (Æ) is strictly a virtual, whole-number integer unit native to Aeros Pay. It is NOT legal tender, NOT fiat currency, and NOT a cryptocurrency or blockchain token. It cannot be mined or traded on external crypto exchanges.",
   },
   {
     id: "old-user-email-popup",
@@ -68,9 +68,9 @@ export const AEROS_FAQS: FaqItem[] = [
   {
     id: "invite-link-bonus",
     category: "Account & Verification",
-    question: "How do invitation links and bonus Aeros work?",
+    question: "How do invitation links and bonus Æ work?",
     answer:
-      "Copy your personal invitation link from your Profile page and share it with friends. When a friend signs up using your link (while invitation rewards are active), they receive a 100 Aeros welcome bonus upon joining.",
+      "Copy your personal invitation link from your Profile page and share it with friends. When a friend signs up using your link (while invitation rewards are active), they receive a Æ100 welcome bonus upon joining.",
   },
   {
     id: "download-payment-qr",
@@ -82,7 +82,7 @@ export const AEROS_FAQS: FaqItem[] = [
   {
     id: "payment-tax-rates",
     category: "Payments & Aeros",
-    question: "What are the tax rates when sending Aeros?",
+    question: "What are the tax rates when sending Æ?",
     answer:
       "Citizen-to-citizen transfers carry a 2% tax, while payments to registered companies carry a 5% tax. On the payment confirmation screen, the exact tax and net amount received are displayed at the top before you confirm.",
   },
@@ -104,9 +104,9 @@ export const AEROS_FAQS: FaqItem[] = [
   {
     id: "signup-bonus-cap",
     category: "Account & Verification",
-    question: "Do all new accounts receive a welcome Aeros allocation?",
+    question: "Do all new accounts receive a welcome Æ allocation?",
     answer:
-      "Welcome allocations are subject to a configurable cap set by the Aeros Reserve Authority (for example, the first 10 new citizens). Once the cap is reached, new citizens can still join with 0 Aeros and earn Aeros through jobs, marketplace sales, or transfers.",
+      "Welcome allocations are subject to a configurable cap set by the Aeros Reserve Authority (for example, the first 10 new citizens). Once the cap is reached, new citizens can still join with Æ0 and earn Æ through jobs, marketplace sales, or transfers.",
   },
   {
     id: "banned-account-purge",
@@ -120,7 +120,7 @@ export const AEROS_FAQS: FaqItem[] = [
   {
     id: "whole-number-aeros",
     category: "Payments & Aeros",
-    question: "Why are there no decimals or cents in Aeros?",
+    question: "Why are there no decimals or cents in Æ?",
     answer:
       "Aeros Pay enforces strict integer-only accounting at the database level so rounding drift or floating-point errors can never occur. Every balance, fee, and settlement is an exact whole integer.",
   },
@@ -172,7 +172,7 @@ export const AEROS_FAQS: FaqItem[] = [
     category: "Marketplace & Games",
     question: "How do Games Hub, Pixelized Gems account linking, and promo codes work?",
     answer:
-      "Visit the Games Hub (/games) from the navigation bar to link your Aeros Pay Citizen account 1-to-1 with Pixelized Gems using the Connect Pixelized Gems Account button. Once linked, your live Aeros balance syncs with Pixelized Gems for Exclusive Store purchases, and you can play featured titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros inside Aeros Pay.",
+      "Visit the Games Hub (/games) from the navigation bar to link your Aeros Pay Citizen account 1-to-1 with Pixelized Gems using the Connect Pixelized Gems Account button. Once linked, your live Æ balance syncs with Pixelized Gems for Exclusive Store purchases, and you can play featured titles, earn Diamonds, and redeem official collaboration promo codes for bonus Æ inside Aeros Pay.",
   },
 
   // --- Android App & Mobile Access ---

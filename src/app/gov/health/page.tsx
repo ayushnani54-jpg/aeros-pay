@@ -2,7 +2,7 @@ import Link from "next/link";
 import { runHealthCheck } from "@/lib/reconcile";
 import { formatBytes, getSystemHealth } from "@/lib/health";
 import { RunHealthCheckButton } from "@/components/forms/health-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros, CURRENCY_SYMBOL } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 
 /**
@@ -56,7 +56,7 @@ export default async function GovHealthPage() {
           <div>
             <h2 className="font-medium">Reconciliation</h2>
             <p className="mt-1 text-sm text-muted">
-              Every check below is a query. Running one moves no {CURRENCY_NAME}, repairs nothing
+              Every check below is a query. Running one moves no {CURRENCY_SYMBOL}, repairs nothing
               and writes nothing but the latest-status line.
             </p>
           </div>
@@ -89,13 +89,13 @@ export default async function GovHealthPage() {
                 <div className="flex justify-between border-t border-border pt-1 font-medium">
                   <dt>Accounted for</dt>
                   <dd>
-                    {rec.supply.accounted.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(rec.supply.accounted)}
                   </dd>
                 </div>
                 <div className="flex justify-between font-medium">
                   <dt>Recorded supply</dt>
                   <dd>
-                    {rec.supply.totalSupply.toLocaleString()} {CURRENCY_NAME}
+                    {formatAeros(rec.supply.totalSupply)}
                   </dd>
                 </div>
               </dl>
@@ -279,7 +279,7 @@ function Money({ label, value }: { label: string; value: number }) {
     <div className="flex justify-between">
       <dt className="text-muted">{label}</dt>
       <dd>
-        {value.toLocaleString()} {CURRENCY_NAME}
+        {formatAeros(value)}
       </dd>
     </div>
   );

@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.8";
+export const CURRENT_PLATFORM_VERSION = "6.3.9";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.9",
+    title: "Aeros Pay V6.3.9 — Official Æ Currency Symbol Across Platform & Pixelized Gems",
+    releaseDate: "December 2026",
+    tagline:
+      "Introducing Æ as the official currency symbol for Aeros across every wallet, transfer, invoice, marketplace listing, chart, and Pixelized Gems crossover.",
+    highlights: [
+      "Official Æ Symbol Everywhere: Balances, transfers, taxes, invoices, contracts, jobs, and market charts now display with the crisp Æ prefix (e.g. Æ1,000), matching ₹ notation.",
+      "Unified Pixelized Gems Display: Store prices, Mystery Box drops, promo codes, and linked wallet readouts on Pixelized Gems now use the exact Æ symbol.",
+      "Updated FAQs & Ledger Clarity: Refreshed platform FAQs and notifications for seamless whole-number Æ readability.",
+    ],
+  },
   {
     version: "6.3.8",
     title: "Aeros Pay V6.3.8 — Pixelized Gems 1-to-1 Account Linking & Exclusive Store",

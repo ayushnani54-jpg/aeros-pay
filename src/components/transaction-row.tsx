@@ -1,5 +1,5 @@
 import type { Transaction } from "@/db/schema";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 
 type PartyType = "USER" | "GOVERNMENT" | "COMPANY";
@@ -14,7 +14,7 @@ const TYPE_LABELS: Record<string, string> = {
   GOVERNMENT_FUNDING: "Government funding",
   ADMIN_ADJUSTMENT_CREDIT: "Administrative credit",
   ADMIN_ADJUSTMENT_DEBIT: "Administrative debit",
-  ISSUANCE_CREDIT: "Aeros issuance",
+  ISSUANCE_CREDIT: "Æ issuance",
   COMPANY_FUNDING: "Company funding",
   COMPANY_SALE: "Company sale",
   COMPANY_PAYMENT: "Company payment",
@@ -66,13 +66,13 @@ export function TransactionRow({
   let amountDisplay: string;
   let amountClass: string;
   if (isOutgoing) {
-    amountDisplay = `-${tx.grossAmount.toLocaleString()}`;
+    amountDisplay = formatAeros(-tx.grossAmount);
     amountClass = "text-danger";
   } else if (isIncoming) {
-    amountDisplay = `+${tx.netAmount.toLocaleString()}`;
+    amountDisplay = formatAeros(tx.netAmount, { signed: true });
     amountClass = "text-success";
   } else {
-    amountDisplay = tx.netAmount.toLocaleString();
+    amountDisplay = formatAeros(tx.netAmount);
     amountClass = "text-foreground";
   }
 
@@ -92,10 +92,10 @@ export function TransactionRow({
       </div>
       <div className="shrink-0 text-right">
         <p className={`font-mono font-medium ${amountClass}`}>
-          {amountDisplay} {CURRENCY_NAME}
+          {amountDisplay}
         </p>
         {tx.taxAmount > 0 && (
-          <p className="text-xs text-muted">tax {tx.taxAmount.toLocaleString()}</p>
+          <p className="text-xs text-muted">tax {formatAeros(tx.taxAmount)}</p>
         )}
       </div>
     </div>

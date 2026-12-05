@@ -5,7 +5,7 @@ import {
   GovPromotionActions,
   GovPromotionPolicyForm,
 } from "@/components/forms/gov-marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 /**
@@ -87,7 +87,7 @@ export default async function GovPromotionsPage() {
         <h2 className="mb-1 font-medium">Official Government promotion</h2>
         <p className="mb-3 text-sm text-muted">
           New Player Bonus, Government Demand or Limited Opportunity. No company is billed and no
-          Aeros move — the Treasury does not charge itself.
+          Æ move — the Treasury does not charge itself.
         </p>
         <GovOfficialPromotionForm />
       </section>
@@ -121,14 +121,14 @@ function CampaignRowView({
           <p className="mt-1 text-xs text-muted">
             {row.companyName ? `${row.companyName} (@${row.companyUsername})` : "Government"}
             {row.offerTitle ? ` · ${row.offerTitle}` : ""} · {c.requestedDurationDays} days ·{" "}
-            {c.dailyRate.toLocaleString()} {CURRENCY_NAME}/day
+            {formatAeros(c.dailyRate)}/day
           </p>
           <p className="mt-1 font-mono text-xs text-muted">{c.destination}</p>
           <p className="mt-1 text-xs text-muted">
             Requested {formatDate(c.createdAt)}
             {c.reviewedAt ? ` · reviewed ${formatDate(c.reviewedAt)} by ${c.reviewedBy}` : ""}
             {c.totalCharged > 0
-              ? ` · charged ${c.totalCharged.toLocaleString()} ${CURRENCY_NAME} so far`
+              ? ` · charged ${formatAeros(c.totalCharged)} so far`
               : ""}
             {c.lastChargedOn ? ` · last charged ${c.lastChargedOn} IST` : ""}
           </p>

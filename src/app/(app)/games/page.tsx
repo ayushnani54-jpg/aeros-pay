@@ -35,7 +35,7 @@ export default async function CitizenGamesPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Games Hub</h1>
           <p className="mt-1 text-sm text-muted">
-            Play partner browser games, earn Diamonds every round, and unlock special-event Aeros
+            Play partner browser games, earn Diamonds every round, and unlock special-event Æ
             promo rewards.
           </p>
         </div>
@@ -101,13 +101,13 @@ export default async function CitizenGamesPage({
 
             <div className="space-y-2">
               <h2 className="text-xl font-bold tracking-tight text-white sm:text-2xl">
-                Play Games. Win Diamonds Every Match. Unlock Special-Event Aeros.
+                Play Games. Win Diamonds Every Match. Unlock Special-Event Æ.
               </h2>
               <p className="text-sm leading-relaxed text-slate-300">
                 Jump into Pixelized Gems directly from your browser. Every game you play rewards
                 you with <strong className="text-cyan-300">Diamonds</strong>—and during special
                 events and collaboration drops, you can win{" "}
-                <strong className="text-emerald-300">Aeros promo codes</strong> to redeem right
+                <strong className="text-emerald-300">Æ promo codes</strong> to redeem right
                 here in Aeros Pay.
               </p>
             </div>
@@ -126,9 +126,9 @@ export default async function CitizenGamesPage({
                 <div className="font-mono text-[11px] uppercase tracking-wider text-emerald-300">
                   Special Events
                 </div>
-                <div className="mt-1 text-sm font-semibold text-white">Win Aeros</div>
+                <div className="mt-1 text-sm font-semibold text-white">Win Æ</div>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Special event drops &amp; limited-time promo codes credit Aeros.
+                  Special event drops &amp; limited-time promo codes credit Æ.
                 </p>
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
@@ -137,7 +137,7 @@ export default async function CitizenGamesPage({
                 </div>
                 <div className="mt-1 text-sm font-semibold text-white">Mystery Boxes</div>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Spend Diamonds on Mystery Boxes for bonus Diamonds &amp; Aeros.
+                  Spend Diamonds on Mystery Boxes for bonus Diamonds &amp; Æ.
                 </p>
               </div>
             </div>

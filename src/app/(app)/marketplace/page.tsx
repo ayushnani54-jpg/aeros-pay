@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getActingContext } from "@/lib/auth";
 import { getOpenListingsForViewer, getAllOpenListings } from "@/lib/sales";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { CURRENCY_SYMBOL } from "@/lib/constants";
 import {
   BuyCompanyButton,
   DismissListingButton,
@@ -78,7 +78,7 @@ export default async function MarketplacePage() {
                   <div className="text-right">
                     <p className="text-xl font-semibold">
                       {listing.valuation.toLocaleString()}{" "}
-                      <span className="text-sm font-medium text-muted">{CURRENCY_NAME}</span>
+                      <span className="text-sm font-medium text-muted">{CURRENCY_SYMBOL}</span>
                     </p>
                     <p className="text-xs text-muted">
                       {listing.salesFigure.toLocaleString()} sales ×{" "}

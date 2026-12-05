@@ -4,7 +4,7 @@ import {
   getAllExchangePolicies,
   getGovExchangePurchases,
 } from "@/lib/exchange";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDateTime } from "@/lib/datetime";
 import {
   GovExchangePolicyForm,
@@ -54,7 +54,7 @@ export default async function GovExchangePage() {
         <div className="card p-4">
           <p className="text-xs text-muted">Treasury balance</p>
           <p className="mt-1 text-xl font-semibold">
-            {gov.balance.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(gov.balance)}
           </p>
         </div>
         <div className="card p-4">
@@ -117,7 +117,7 @@ export default async function GovExchangePage() {
                       </span>
                       ) · Tier: <strong>₹{p.inrPriceSnapshot.toLocaleString("en-IN")}</strong> →{" "}
                       <strong>
-                        {p.totalAerosSnapshot.toLocaleString()} {CURRENCY_NAME}
+                        {formatAeros(p.totalAerosSnapshot)}
                       </strong>{" "}
                       ({p.aerosAmountSnapshot.toLocaleString()} base +{" "}
                       {p.bonusAerosSnapshot.toLocaleString()} bonus)
@@ -176,7 +176,7 @@ export default async function GovExchangePage() {
               <div className="text-right">
                 <p className="font-semibold">
                   ₹{p.inrPrice.toLocaleString("en-IN")} →{" "}
-                  {p.totalAeros.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(p.totalAeros)}
                 </p>
                 <p className="text-xs text-muted">
                   {p.aerosAmount.toLocaleString()} base + {p.bonusAeros.toLocaleString()} bonus
@@ -230,7 +230,7 @@ export default async function GovExchangePage() {
                 </div>
                 <div className="text-right font-semibold">
                   ₹{p.inrPriceSnapshot.toLocaleString("en-IN")} /{" "}
-                  {p.totalAerosSnapshot.toLocaleString()} {CURRENCY_NAME}
+                  {formatAeros(p.totalAerosSnapshot)}
                 </div>
               </div>
             ))}

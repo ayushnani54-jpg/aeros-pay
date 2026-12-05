@@ -15,7 +15,7 @@ import {
   WantedDecisionButtons,
   WithdrawWantedResponseButton,
 } from "@/components/forms/marketplace-forms";
-import { CURRENCY_NAME } from "@/lib/constants";
+import { formatAeros } from "@/lib/constants";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 
 /**
@@ -66,7 +66,7 @@ export default async function WantedRequestPage({ params }: PageProps<"/market/w
           <dd>{request.quantity.toLocaleString()}</dd>
           <dt className="text-muted">Budget</dt>
           <dd className="font-medium">
-            {request.budget.toLocaleString()} {CURRENCY_NAME}
+            {formatAeros(request.budget)}
           </dd>
           {request.deadline && (
             <>
@@ -110,7 +110,7 @@ export default async function WantedRequestPage({ params }: PageProps<"/market/w
                       <div className="shrink-0 text-right">
                         {r.response.offeredPrice !== null && (
                           <p className="font-medium">
-                            {r.response.offeredPrice.toLocaleString()} {CURRENCY_NAME}
+                            {formatAeros(r.response.offeredPrice)}
                           </p>
                         )}
                         <WantedStatusBadge status={r.response.status} />
@@ -130,7 +130,7 @@ export default async function WantedRequestPage({ params }: PageProps<"/market/w
             <section className="card p-5">
               <h2 className="font-medium">Close this request</h2>
               <p className="mt-1 text-sm text-muted">
-                Accepting a reply does not move any Aeros. Pay the person or company directly, or
+                Accepting a reply does not move any Æ. Pay the person or company directly, or
                 ask them to invoice you.
               </p>
               <div className="mt-3">
@@ -148,7 +148,7 @@ export default async function WantedRequestPage({ params }: PageProps<"/market/w
           <p className="whitespace-pre-wrap text-sm">{myResponse.message}</p>
           {myResponse.offeredPrice !== null && (
             <p className="text-sm text-muted">
-              You quoted {myResponse.offeredPrice.toLocaleString()} {CURRENCY_NAME}.
+              You quoted {formatAeros(myResponse.offeredPrice)}.
             </p>
           )}
           {myResponse.status === "PENDING" && (
