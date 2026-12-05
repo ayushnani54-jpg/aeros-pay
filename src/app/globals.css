@@ -268,3 +268,46 @@ html, body {
   background: #111111;
   color: #ffffff;
 }
+
+@keyframes aeros-airburst-ring {
+  0% {
+    transform: scale(0.45);
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes aeros-airburst-spark {
+  0% {
+    transform: translate(0, 0) scale(1);
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate(var(--burst-tx, 0px), var(--burst-ty, 0px)) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes aeros-airburst-pop {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

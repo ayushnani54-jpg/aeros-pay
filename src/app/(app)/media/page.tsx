@@ -1,5 +1,6 @@
 import { getActingContext, getCurrentGovernment } from "@/lib/auth";
 import { getPublicMediaFeed } from "@/lib/media";
+import { fetchCitizensDirectoryAction } from "@/actions/friends";
 import { MEDIA_RETENTION_DAYS } from "@/lib/constants";
 import {
   AerosMediaFeedClient,
@@ -10,13 +11,18 @@ export default async function AerosMediaPage() {
   const ctx = await getActingContext();
   if (!ctx) return null;
 
-  const [feedRows, gov] = await Promise.all([
+  const [feedRows, gov, citizensRes] = await Promise.all([
     getPublicMediaFeed({
       currentUserId: ctx.user.id,
       limit: 60,
     }).catch(() => []),
     getCurrentGovernment().catch(() => null),
+    fetchCitizensDirectoryAction({ offset: 0, limit: 10 }).catch(() => null),
   ]);
+
+  const initialCitizens = citizensRes?.ok ? citizensRes.data.items : [];
+  const totalCitizens = citizensRes?.ok ? citizensRes.data.totalCitizens : 0;
+  const initialCitizensHasMore = citizensRes?.ok ? citizensRes.data.hasMore : false;
 
   const retentionMs = MEDIA_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
@@ -51,6 +57,9 @@ export default async function AerosMediaPage() {
       posts={serializedPosts}
       currentUsername={ctx.user.username}
       canModerate={Boolean(gov) || Boolean(ctx.user.isOfficialGovernmentUser)}
+      initialCitizens={initialCitizens}
+      totalCitizens={totalCitizens}
+      initialCitizensHasMore={initialCitizensHasMore}
     />
   );
 }

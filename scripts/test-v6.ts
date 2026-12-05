@@ -37,7 +37,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { hashVerificationCode } from "../src/lib/email-verification";
-import { hashActivationCode } from "../src/lib/government-activation";
 import { canUserTransact, isUserLimited } from "../src/lib/status";
 import { DEFAULT_FEATURE_FLAGS, assertFeatureEnabled } from "../src/lib/feature-governance";
 import { generateSupportTicketNumber } from "../src/lib/support-web3forms";
@@ -46,7 +45,6 @@ import {
   v6CompleteApplicationSchema,
   v6RegisterInitiateSchema,
   v6EmailVerifySchema,
-  v6ActivateGovCodeSchema,
   v6PhoneUpdateSchema,
   dismissPendingApplicationSchema,
   supportRequestSchema,
@@ -191,34 +189,6 @@ async function runV6VerificationSuite() {
   );
 
   logPass("Access hierarchy (UNVERIFIED -> VERIFIED_LIMITED -> ACTIVE_MEMBER) and canUserTransact() strictly verified");
-
-  // =========================================================================
-  // 3. GOVERNMENT 6-DIGIT ACTIVATION CODE
-  // =========================================================================
-  logSection("3. GOVERNMENT 6-DIGIT ACTIVATION CODE");
-
-  const dummyGovCode = "654321";
-  const dummyGovHash = hashActivationCode(dummyGovCode);
-
-  assert.equal(dummyGovHash.length, 64, "Government activation hash must be SHA-256");
-  assert.equal(
-    hashActivationCode(dummyGovCode),
-    dummyGovHash,
-    "Hash calculation must be deterministic for code",
-  );
-  assert.notEqual(
-    hashActivationCode("123456"),
-    dummyGovHash,
-    "Activation code hash must differ for different codes",
-  );
-
-  const validGovCodeParse = v6ActivateGovCodeSchema.safeParse({ code: "987654" });
-  assert.ok(validGovCodeParse.success, "v6ActivateGovCodeSchema accepts valid 6-digit code");
-
-  const invalidGovCodeParse = v6ActivateGovCodeSchema.safeParse({ code: "ABC123" });
-  assert.ok(!invalidGovCodeParse.success, "v6ActivateGovCodeSchema rejects non-numeric codes");
-
-  logPass("Government 6-digit activation cryptography and schema verification confirmed");
 
   // =========================================================================
   // 4. GOVERNMENT SECURITY GATEWAY & DEFECT REMOVAL

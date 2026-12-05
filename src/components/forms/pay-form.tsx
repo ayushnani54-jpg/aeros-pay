@@ -1,33 +1,33 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import {
+  listPayeeDirectoryAction,
   payAction,
   quotePaymentAction,
   resolvePayeeAction,
+  type PayeeDirectoryEntry,
   type PaymentQuote,
 } from "@/actions/user";
 import type { ResolvedPayee } from "@/lib/payments";
 import { CURRENCY_NAME, MIN_TRANSACTION_AMOUNT } from "@/lib/constants";
 import { PaymentSuccessSound } from "@/components/payment-sound";
+import { PaymentBurstEffect } from "@/components/payment-burst";
 
 type Step = "find" | "amount" | "confirm";
+type FindMode = "search" | "browse";
+type BrowseFilter = "all" | "people" | "companies";
 
 /**
- * Pay screen (spec §10).
+ * Pay screen — smooth Google Pay / Paytm / PhonePe style flow.
  *
- * The flow is search → confirm identity → amount → server quote → confirm →
- * receipt, and every number after "amount" comes from the server:
- *
- *  - `resolvePayeeAction` decides whether a typed handle is a person, a company
- *    or the Government, and returns only the identity. No balance is ever
- *    exposed, and no wallet id is ever accepted from here.
- *  - `quotePaymentAction` returns amount → tax → what the recipient receives,
- *    computed from the tax matrix for the real resolved pair of wallets.
- *  - `payAction` re-resolves everything again server-side and is the only thing
- *    that can produce a receipt. There is no optimistic success in this file.
- *
- * The layout, the two-step feel and the card/button language are V1's, unchanged.
+ * - Auto-resolves `prefillRecipient` (from profile "Pay Now" links) directly
+ *   into the centered Amount screen without forcing a redundant search step.
+ * - Supports both "Search by @username" and "Browse manually" (scrollable
+ *   Citizens & Companies directory).
+ * - Shows Tax & Breakdown at the top of the Confirm screen.
+ * - Plays the compact theme-aware Air-Burst animation and PaymentSuccessSound
+ *   simultaneously the instant the server confirms the transaction.
  */
 export function PayForm({
   walletLabel,
@@ -40,8 +40,17 @@ export function PayForm({
   balance: number;
   prefillRecipient?: string;
 }) {
+  const normalizedPrefill = prefillRecipient?.trim().toLowerCase().replace(/^@/, "") ?? "";
+
   const [step, setStep] = useState<Step>("find");
-  const [recipient, setRecipient] = useState(prefillRecipient ?? "");
+  const [findMode, setFindMode] = useState<FindMode>("search");
+  const [browseFilter, setBrowseFilter] = useState<BrowseFilter>("all");
+  const [browseSearch, setBrowseSearch] = useState("");
+  const [directory, setDirectory] = useState<PayeeDirectoryEntry[]>([]);
+  const [directoryLoaded, setDirectoryLoaded] = useState(false);
+  const [directoryLoading, setDirectoryLoading] = useState(false);
+
+  const [recipient, setRecipient] = useState(normalizedPrefill);
   const [amount, setAmount] = useState<number | "">("");
   const [note, setNote] = useState("");
   const [toGovernment, setToGovernment] = useState(false);
@@ -49,6 +58,7 @@ export function PayForm({
   const [payee, setPayee] = useState<ResolvedPayee | null>(null);
   const [quote, setQuote] = useState<PaymentQuote | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const [prefillResolving, setPrefillResolving] = useState(Boolean(normalizedPrefill));
   const [busy, startLookup] = useTransition();
 
   const [state, formAction, pending] = useActionState(payAction, null);
@@ -59,7 +69,53 @@ export function PayForm({
       : `${Date.now()}-${Math.random()}`,
   );
 
+  const autoResolvedRef = useRef<string | null>(null);
   const parsedAmount = typeof amount === "number" && Number.isFinite(amount) ? amount : 0;
+
+  // Auto-resolve when user tapped "Pay Now" on a citizen or company profile
+  useEffect(() => {
+    if (!normalizedPrefill || autoResolvedRef.current === normalizedPrefill) return;
+    autoResolvedRef.current = normalizedPrefill;
+
+    let cancelled = false;
+    void resolvePayeeAction({ username: normalizedPrefill, toGovernment: false }).then((res) => {
+      if (cancelled) return;
+      setPrefillResolving(false);
+      if (res.ok) {
+        setPayee(res.data);
+        setToGovernment(false);
+        setRecipient(normalizedPrefill);
+        setStep("amount");
+      } else {
+        setLookupError(res.error);
+        setStep("find");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [normalizedPrefill]);
+
+  async function loadDirectory(filter: BrowseFilter, query: string) {
+    setDirectoryLoading(true);
+    try {
+      const res = await listPayeeDirectoryAction({ filter, query });
+      if (res.ok) {
+        setDirectory(res.data);
+        setDirectoryLoaded(true);
+      }
+    } finally {
+      setDirectoryLoading(false);
+    }
+  }
+
+  function switchFindMode(mode: FindMode) {
+    setFindMode(mode);
+    setLookupError(null);
+    if (mode === "browse" && !directoryLoaded) {
+      void loadDirectory(browseFilter, browseSearch);
+    }
+  }
 
   function reset() {
     if (state?.ok) {
@@ -80,16 +136,18 @@ export function PayForm({
     setLookupError(null);
   }
 
-  function findPayee(asGovernment: boolean) {
+  function findPayee(asGovernment: boolean, overrideUsername?: string) {
     setLookupError(null);
+    const targetUsername = (overrideUsername ?? recipient).trim().toLowerCase().replace(/^@/, "");
     startLookup(async () => {
       const result = await resolvePayeeAction({
-        username: asGovernment ? "" : recipient,
+        username: asGovernment ? "" : targetUsername,
         toGovernment: asGovernment,
       });
       if (result.ok) {
         setPayee(result.data);
         setToGovernment(asGovernment);
+        if (!asGovernment) setRecipient(targetUsername);
         setStep("amount");
       } else {
         setPayee(null);
@@ -116,85 +174,132 @@ export function PayForm({
     });
   }
 
-  // --- receipt (server-confirmed only) --------------------------------------
+  // --- receipt (server-confirmed only; air-burst + sound fire together) -----
   if (state?.ok && state.data.txRef !== dismissedTxRef) {
     return (
-      <div className="card p-6 text-center" data-testid="payment-receipt">
-        {/* Inside the `state.ok` branch, so the server has already returned a
-            receipt: the chime can never sound before, or instead of, a real
-            confirmation. Keyed on the transaction ref so a second payment in
-            the same session sounds again. */}
+      <div className="card mx-auto max-w-md space-y-5 p-6 text-center" data-testid="payment-receipt">
         <PaymentSuccessSound key={state.data.txRef} />
-        <p className="text-lg font-semibold text-success">Payment Successful</p>
-        <div className="mt-4 space-y-1 text-sm">
-          <p>
-            Amount: {state.data.grossAmount.toLocaleString()} {CURRENCY_NAME}
+        <PaymentBurstEffect key={`burst-${state.data.txRef}`} />
+
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-wider text-success">
+            Payment Successful
           </p>
-          <p>From: {state.data.senderLabel}</p>
-          <p>
-            To: {state.data.receiverLabel}
+          <p className="text-3xl font-bold tracking-tight tabular-nums text-foreground">
+            {state.data.grossAmount.toLocaleString()}{" "}
+            <span className="text-base font-medium text-muted">{CURRENCY_NAME}</span>
+          </p>
+          <p className="text-sm text-muted">
+            Paid to <span className="font-medium text-foreground">{state.data.receiverLabel}</span>
             {state.data.receiverUsername ? ` (@${state.data.receiverUsername})` : ""}
           </p>
-          {state.data.taxAmount > 0 && (
-            <p>
-              Tax: {state.data.taxAmount.toLocaleString()} {CURRENCY_NAME}
-            </p>
-          )}
-          <p>
-            Receiver got: {state.data.netAmount.toLocaleString()} {CURRENCY_NAME}
-          </p>
-          <p className="font-mono text-xs text-muted">Ref {state.data.txRef}</p>
         </div>
-        <button className="btn btn-primary mt-6" onClick={reset}>
+
+        <div className="rounded-xl border border-border bg-surface p-4 text-left text-xs space-y-2">
+          <div className="flex justify-between">
+            <span className="text-muted">From</span>
+            <span className="font-medium text-foreground">{state.data.senderLabel}</span>
+          </div>
+          {state.data.taxAmount > 0 && (
+            <div className="flex justify-between">
+              <span className="text-muted">Tax</span>
+              <span className="font-medium text-foreground">
+                {state.data.taxAmount.toLocaleString()} {CURRENCY_NAME}
+              </span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span className="text-muted">Recipient got</span>
+            <span className="font-semibold text-foreground">
+              {state.data.netAmount.toLocaleString()} {CURRENCY_NAME}
+            </span>
+          </div>
+          <div className="flex justify-between border-t border-border pt-2">
+            <span className="text-muted">Reference</span>
+            <span className="font-mono text-foreground">{state.data.txRef}</span>
+          </div>
+        </div>
+
+        <button className="btn btn-primary w-full py-2.5" onClick={reset}>
           Send another payment
         </button>
       </div>
     );
   }
 
-  // --- confirm --------------------------------------------------------------
+  // --- resolving prefilled profile recipient --------------------------------
+  if (prefillResolving) {
+    return (
+      <div className="card mx-auto max-w-md p-8 text-center space-y-2">
+        <p className="text-sm font-medium text-foreground">Preparing payment for @{normalizedPrefill}…</p>
+        <p className="text-xs text-muted">Loading recipient details</p>
+      </div>
+    );
+  }
+
+  // --- confirm (tax & breakdown shown at TOP) -------------------------------
   if (step === "confirm" && quote) {
     return (
-      <form action={formAction} className="card space-y-4 p-6">
+      <form action={formAction} className="card mx-auto max-w-md space-y-5 p-6">
         <input type="hidden" name="recipientUsername" value={toGovernment ? "" : recipient} />
         <input type="hidden" name="amount" value={parsedAmount} />
         <input type="hidden" name="note" value={note} />
         <input type="hidden" name="toGovernment" value={toGovernment ? "1" : "0"} />
         <input type="hidden" name="idempotencyKey" value={attemptKey} />
 
-        <p className="text-sm text-muted">Confirm payment</p>
-        <p className="text-lg font-medium">
-          Send {quote.grossAmount.toLocaleString()} {CURRENCY_NAME} to {quote.payee.label}
-          {quote.payee.kind === "GOVERNMENT" ? "" : ` (@${quote.payee.username})`}?
-        </p>
-        <p className="text-sm text-muted">
-          Paying from {walletLabel} ({walletHandle}) · recipient is a {quote.payee.what}
-        </p>
+        {/* Tax & Breakdown at the TOP */}
+        <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              Confirm &amp; Tax Summary
+            </span>
+            <span className="rounded-full border border-border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground">
+              Tax {(quote.taxRateBp / 100).toFixed(0)}%
+            </span>
+          </div>
+          <dl className="space-y-1.5 text-sm pt-1">
+            <div className="flex justify-between">
+              <dt className="text-muted">You pay</dt>
+              <dd className="font-semibold tabular-nums">
+                {quote.grossAmount.toLocaleString()} {CURRENCY_NAME}
+              </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Tax ({(quote.taxRateBp / 100).toFixed(2)}%)</dt>
+              <dd className="tabular-nums text-muted">
+                {quote.taxAmount.toLocaleString()} {CURRENCY_NAME}
+              </dd>
+            </div>
+            <div className="flex justify-between border-t border-border pt-2 font-semibold text-foreground">
+              <dt>Recipient receives</dt>
+              <dd className="tabular-nums">
+                {quote.netAmount.toLocaleString()} {CURRENCY_NAME}
+              </dd>
+            </div>
+          </dl>
+        </div>
 
-        <dl className="space-y-1 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted">Amount</dt>
-            <dd>
-              {quote.grossAmount.toLocaleString()} {CURRENCY_NAME}
-            </dd>
+        {/* Recipient Summary */}
+        <div className="flex items-center gap-3 rounded-xl border border-border/70 px-4 py-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-foreground text-background text-sm font-bold">
+            {quote.payee.label.slice(0, 2).toUpperCase()}
           </div>
-          <div className="flex justify-between">
-            <dt className="text-muted">Tax ({(quote.taxRateBp / 100).toFixed(2)}%)</dt>
-            <dd>
-              {quote.taxAmount.toLocaleString()} {CURRENCY_NAME}
-            </dd>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold text-foreground">{quote.payee.label}</p>
+            <p className="truncate text-xs text-muted">
+              {quote.payee.kind === "GOVERNMENT"
+                ? "Official Treasury"
+                : `@${quote.payee.username} · ${quote.payee.what}`}
+            </p>
           </div>
-          <div className="flex justify-between border-t border-border pt-1 font-medium">
-            <dt>Recipient receives</dt>
-            <dd>
-              {quote.netAmount.toLocaleString()} {CURRENCY_NAME}
-            </dd>
-          </div>
-        </dl>
-        {note && <p className="text-xs text-muted">Note: {note}</p>}
+        </div>
+
+        <p className="text-center text-xs text-muted">
+          From {walletLabel} ({walletHandle}){note ? ` · Note: "${note}"` : ""}
+        </p>
 
         {state && !state.ok && (
-          <p className="text-sm text-danger" role="alert">
+          <p className="text-center text-sm text-danger" role="alert">
             {state.error}
           </p>
         )}
@@ -202,158 +307,289 @@ export function PayForm({
         <div className="flex gap-3">
           <button
             type="button"
-            className="btn btn-secondary flex-1"
+            className="btn btn-secondary flex-1 py-2.5"
             onClick={() => setStep("amount")}
             disabled={pending}
           >
             Back
           </button>
-          <button type="submit" className="btn btn-primary flex-1" disabled={pending}>
-            {pending ? "Sending…" : "Confirm Payment"}
+          <button type="submit" className="btn btn-primary flex-1 py-2.5 font-semibold" disabled={pending}>
+            {pending ? "Paying…" : `Pay ${quote.grossAmount.toLocaleString()} ${CURRENCY_NAME}`}
           </button>
         </div>
       </form>
     );
   }
 
-  // --- amount ---------------------------------------------------------------
+  // --- amount (GPay / Paytm / PhonePe centered payment input) ---------------
   if (step === "amount" && payee) {
+    const quickAmounts = [10, 50, 100, 500];
+
     return (
-      <div className="card space-y-4 p-6">
-        <div className="rounded-md bg-surface px-3 py-2 text-sm" data-testid="resolved-payee">
-          <span className="text-muted">Paying </span>
-          <span className="font-medium">{payee.label}</span>
-          {payee.kind !== "GOVERNMENT" && (
-            <span className="text-muted"> (@{payee.username})</span>
-          )}
-          <span className="text-muted"> — this is a {payee.what}.</span>
-        </div>
-
-        <button
-          type="button"
-          className="text-sm text-muted hover:text-foreground"
-          onClick={() => {
-            setPayee(null);
-            setQuote(null);
-            setStep("find");
-          }}
+      <div className="card mx-auto max-w-md space-y-5 p-6">
+        {/* Recipient Header */}
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-3.5 py-2.5"
+          data-testid="resolved-payee"
         >
-          Not them? Search again
-        </button>
-
-        <div>
-          <label htmlFor="amount" className="mb-1 block text-sm font-medium">
-            Amount ({CURRENCY_NAME})
-          </label>
-          <input
-            id="amount"
-            type="number"
-            className="input"
-            min={MIN_TRANSACTION_AMOUNT}
-            step={1}
-            value={amount}
-            onChange={(e) =>
-              setAmount(e.target.value === "" ? "" : Math.floor(Number(e.target.value)))
-            }
-          />
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background text-xs font-bold">
+              {payee.label.slice(0, 2).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-foreground">{payee.label}</p>
+              <p className="truncate text-xs text-muted">
+                {payee.kind === "GOVERNMENT" ? "Government Treasury" : `@${payee.username} · ${payee.what}`}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="shrink-0 text-xs font-medium text-muted hover:text-foreground underline"
+            onClick={() => {
+              setPayee(null);
+              setQuote(null);
+              setStep("find");
+            }}
+          >
+            Change
+          </button>
         </div>
 
-        <div>
-          <label htmlFor="note" className="mb-1 block text-sm font-medium">
-            Note (optional)
+        {/* Centered Amount Input */}
+        <div className="py-3 text-center space-y-2">
+          <label htmlFor="amount" className="block text-xs font-medium uppercase tracking-wider text-muted">
+            Enter Amount ({CURRENCY_NAME})
           </label>
+          <div className="flex items-baseline justify-center gap-2">
+            <input
+              id="amount"
+              type="number"
+              inputMode="numeric"
+              autoFocus
+              className="w-44 bg-transparent text-center text-4xl font-bold tracking-tight tabular-nums text-foreground outline-none placeholder:text-muted/40"
+              placeholder="0"
+              min={MIN_TRANSACTION_AMOUNT}
+              step={1}
+              value={amount}
+              onChange={(e) =>
+                setAmount(e.target.value === "" ? "" : Math.floor(Number(e.target.value)))
+              }
+            />
+          </div>
+          <p className="text-xs text-muted">
+            Balance: <span className="font-semibold text-foreground">{balance.toLocaleString()} {CURRENCY_NAME}</span>
+          </p>
+
+          {/* Quick-add chips */}
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            {quickAmounts.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => setAmount((prev) => (typeof prev === "number" ? prev + chip : chip))}
+                className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
+              >
+                +{chip}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Optional Note */}
+        <div>
           <input
             id="note"
-            className="input"
+            className="input text-center text-sm"
             maxLength={200}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="What is this payment for?"
+            placeholder="Add a note (optional)"
           />
         </div>
 
-        <p className="text-xs text-muted">
-          The tax and the final amount are calculated by the server on the next step.
-        </p>
         {parsedAmount > balance && (
-          <p className="text-xs text-danger">That is more than this wallet holds.</p>
+          <p className="text-center text-xs text-danger">That is more than this wallet holds.</p>
         )}
         {lookupError && (
-          <p className="text-sm text-danger" role="alert">
+          <p className="text-center text-sm text-danger" role="alert">
             {lookupError}
           </p>
         )}
 
         <button
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-primary w-full py-2.5 font-semibold"
           disabled={busy || parsedAmount < MIN_TRANSACTION_AMOUNT || parsedAmount > balance}
           onClick={getQuote}
         >
-          {busy ? "Checking…" : "Continue"}
+          {busy ? "Calculating…" : "Continue"}
         </button>
       </div>
     );
   }
 
-  // --- find -----------------------------------------------------------------
+  // --- find (Search by username OR Browse/Scroll manually) -----------------
   return (
-    <div className="card space-y-4 p-6">
-      <div className="rounded-md bg-surface px-3 py-2 text-sm">
-        <span className="text-muted">Paying from </span>
-        <span className="font-medium">{walletLabel}</span>
-        <span className="text-muted"> ({walletHandle}) · balance </span>
-        <span className="font-medium">
+    <div className="card mx-auto max-w-md space-y-4 p-6">
+      <div className="flex items-center justify-between rounded-xl bg-surface px-3.5 py-2.5 text-xs">
+        <span className="truncate text-muted">
+          From <span className="font-medium text-foreground">{walletLabel}</span>
+        </span>
+        <span className="shrink-0 font-semibold text-foreground tabular-nums">
           {balance.toLocaleString()} {CURRENCY_NAME}
         </span>
       </div>
 
-      <div>
-        <label htmlFor="recipientUsername" className="mb-1 block text-sm font-medium">
-          Who are you paying?
-        </label>
-        <input
-          id="recipientUsername"
-          className="input"
-          placeholder="Search a username, e.g. piyush or flowfitness"
-          value={recipient}
-          onChange={(e) => setRecipient(e.target.value.trim().toLowerCase().replace(/^@/, ""))}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && recipient.length > 0) {
-              e.preventDefault();
-              findPayee(false);
-            }
-          }}
-        />
-        <p className="mt-1 text-xs text-muted">
-          People and companies share one set of usernames — the server works out which it is.
-        </p>
+      {/* Mode Switch: Search vs Browse */}
+      <div className="grid grid-cols-2 rounded-lg border border-border bg-surface p-1 text-xs font-medium">
+        <button
+          type="button"
+          onClick={() => switchFindMode("search")}
+          className={`rounded-md py-1.5 transition-colors ${
+            findMode === "search"
+              ? "bg-foreground text-background shadow-sm"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          Find by Search
+        </button>
+        <button
+          type="button"
+          onClick={() => switchFindMode("browse")}
+          className={`rounded-md py-1.5 transition-colors ${
+            findMode === "browse"
+              ? "bg-foreground text-background shadow-sm"
+              : "text-muted hover:text-foreground"
+          }`}
+        >
+          Scroll &amp; Select
+        </button>
       </div>
 
-      {lookupError && (
-        <p className="text-sm text-danger" role="alert">
-          {lookupError}
-        </p>
+      {findMode === "search" ? (
+        <div className="space-y-3">
+          <div>
+            <label htmlFor="recipientUsername" className="mb-1.5 block text-sm font-medium">
+              Who are you paying?
+            </label>
+            <input
+              id="recipientUsername"
+              className="input"
+              placeholder="Enter @username (citizen or company)"
+              value={recipient}
+              onChange={(e) => setRecipient(e.target.value.trim().toLowerCase().replace(/^@/, ""))}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && recipient.length > 0) {
+                  e.preventDefault();
+                  findPayee(false);
+                }
+              }}
+            />
+          </div>
+
+          {lookupError && (
+            <p className="text-sm text-danger" role="alert">
+              {lookupError}
+            </p>
+          )}
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn btn-primary flex-1"
+              disabled={busy || recipient.length === 0}
+              onClick={() => findPayee(false)}
+            >
+              {busy ? "Finding…" : "Continue"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary flex-1"
+              disabled={busy}
+              onClick={() => findPayee(true)}
+            >
+              Pay Government
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <input
+              type="search"
+              value={browseSearch}
+              onChange={(e) => {
+                setBrowseSearch(e.target.value);
+                void loadDirectory(browseFilter, e.target.value);
+              }}
+              placeholder="Filter name or @username..."
+              className="input min-w-0 flex-1 py-1.5 text-xs"
+            />
+          </div>
+
+          <div className="flex gap-1.5 text-xs">
+            {(["all", "people", "companies"] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => {
+                  setBrowseFilter(f);
+                  void loadDirectory(f, browseSearch);
+                }}
+                className={`rounded-full border px-3 py-1 capitalize transition-colors ${
+                  browseFilter === f
+                    ? "border-foreground bg-foreground text-background"
+                    : "border-border bg-surface text-muted hover:text-foreground"
+                }`}
+              >
+                {f === "all" ? "All" : f === "people" ? "Citizens" : "Companies"}
+              </button>
+            ))}
+          </div>
+
+          {lookupError && (
+            <p className="text-sm text-danger" role="alert">
+              {lookupError}
+            </p>
+          )}
+
+          <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+            {directoryLoading && directory.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">Loading recipients…</p>
+            ) : directory.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">No matching recipients found.</p>
+            ) : (
+              directory.map((entry) => (
+                <button
+                  key={`${entry.kind}-${entry.username}`}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => findPayee(false, entry.username)}
+                  className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-surface transition-colors"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-foreground">{entry.label}</p>
+                    <p className="truncate text-xs text-muted">
+                      @{entry.username} · {entry.sublabel}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-medium text-muted">Select →</span>
+                </button>
+              ))
+            )}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary w-full text-xs"
+            disabled={busy}
+            onClick={() => findPayee(true)}
+          >
+            Pay the Government Treasury
+          </button>
+        </div>
       )}
-
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="btn btn-primary flex-1"
-          disabled={busy || recipient.length === 0}
-          onClick={() => findPayee(false)}
-        >
-          {busy ? "Searching…" : "Find recipient"}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary flex-1"
-          disabled={busy}
-          onClick={() => findPayee(true)}
-        >
-          Pay the Government
-        </button>
-      </div>
     </div>
   );
 }

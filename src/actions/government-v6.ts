@@ -2,9 +2,8 @@
 
 import { requireGovernment } from "@/lib/auth";
 import { setFeatureFlag } from "@/lib/feature-governance";
-import { generateGovernmentActivationCode } from "@/lib/government-activation";
 import { db, ensureV5SchemaMigrated } from "@/db/client";
-import { government, governmentPublicContent, users } from "@/db/schema";
+import { government, governmentPublicContent } from "@/db/schema";
 import { DEFAULT_PUBLIC_CONTENT } from "@/lib/public-content";
 import { purgeExpiredBannedAccounts } from "@/lib/ban-purge";
 import { eq } from "drizzle-orm";
@@ -52,55 +51,6 @@ export async function togglePlatformFeatureFlagAction(
     return {
       ok: false,
       error: err instanceof Error ? err.message : "Failed to update feature flag.",
-    };
-  }
-}
-
-export async function generateCitizenActivationCodeAction(
-  _prev: ActionResult<{ code: string; username: string }> | null,
-  formData: FormData,
-): Promise<ActionResult<{ code: string; username: string }>> {
-  let gov;
-  try {
-    gov = await requireGovernment();
-  } catch {
-    return { ok: false, error: "Government authorization required." };
-  }
-  const identifier = (formData.get("username") as string)?.trim().toLowerCase();
-  const notes = (formData.get("adminNotes") as string)?.trim() || undefined;
-
-  if (!identifier) {
-    return { ok: false, error: "Citizen username is required." };
-  }
-
-  try {
-    await ensureV5SchemaMigrated();
-    const [targetUser] = await db
-      .select({ id: users.id, username: users.username, accessLevel: users.accessLevel })
-      .from(users)
-      .where(eq(users.username, identifier))
-      .limit(1);
-
-    if (!targetUser) {
-      return { ok: false, error: `Citizen @${identifier} not found.` };
-    }
-
-    const { code } = await generateGovernmentActivationCode({
-      userId: targetUser.id,
-      adminUsername: gov.username,
-      adminNotes: notes,
-    });
-
-    revalidatePath("/gov/control-room");
-    return {
-      ok: true,
-      data: { code, username: targetUser.username },
-      message: `Activation code generated for @${targetUser.username}: ${code}`,
-    };
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Failed to generate activation code.",
     };
   }
 }

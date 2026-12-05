@@ -22,8 +22,8 @@ import {
   updateDisplayNameSchema,
 } from "@/lib/validators";
 import { db } from "@/db/client";
-import { users } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { companies, users } from "@/db/schema";
+import { and, asc, desc, eq, ilike, ne, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { setCompanyContext } from "@/lib/session";
 import { requireOwnedCompany, CompanyError } from "@/lib/companies";
@@ -234,6 +234,102 @@ export async function resolvePayeeAction(input: {
     if (e instanceof PaymentError) return { ok: false, error: e.message };
     return { ok: false, error: "That recipient could not be found." };
   }
+}
+
+export interface PayeeDirectoryEntry {
+  kind: "USER" | "COMPANY";
+  username: string;
+  label: string;
+  sublabel: string;
+  isOfficial?: boolean;
+  isGovMember?: boolean;
+}
+
+/**
+ * Lists active citizens and approved companies for manual recipient selection
+ * in the Pay screen (names & @usernames only — zero private fields).
+ */
+export async function listPayeeDirectoryAction(input?: {
+  query?: string;
+  filter?: "all" | "people" | "companies";
+}): Promise<ActionResult<PayeeDirectoryEntry[]>> {
+  let ctx;
+  try {
+    ctx = await requireActingContext();
+  } catch {
+    return { ok: false, error: "Your session has expired. Please sign in again." };
+  }
+
+  const q = (input?.query ?? "").trim().replace(/^@/, "");
+  const filter = input?.filter ?? "all";
+
+  const results: PayeeDirectoryEntry[] = [];
+
+  if (filter === "all" || filter === "people") {
+    const userConds = [ne(users.status, "BANNED"), ne(users.id, ctx.user.id)];
+    if (q) {
+      userConds.push(or(ilike(users.username, `%${q}%`), ilike(users.displayName, `%${q}%`))!);
+    }
+    const people = await db
+      .select({
+        username: users.username,
+        displayName: users.displayName,
+        isOfficial: users.isOfficialGovernmentUser,
+        isGovMember: users.isGovernmentMember,
+      })
+      .from(users)
+      .where(and(...userConds))
+      .orderBy(
+        desc(users.isOfficialGovernmentUser),
+        desc(users.isGovernmentMember),
+        asc(users.username),
+      )
+      .limit(30);
+
+    for (const p of people) {
+      results.push({
+        kind: "USER",
+        username: p.username,
+        label: p.displayName,
+        sublabel: "Citizen",
+        isOfficial: p.isOfficial,
+        isGovMember: p.isGovMember,
+      });
+    }
+  }
+
+  if (filter === "all" || filter === "companies") {
+    const compConds = [eq(companies.status, "APPROVED")];
+    if (ctx.company) {
+      compConds.push(ne(companies.id, ctx.company.id));
+    }
+    if (q) {
+      compConds.push(
+        or(ilike(companies.username, `%${q}%`), ilike(companies.name, `%${q}%`))!,
+      );
+    }
+    const comps = await db
+      .select({
+        username: companies.username,
+        name: companies.name,
+        category: companies.category,
+      })
+      .from(companies)
+      .where(and(...compConds))
+      .orderBy(asc(companies.name))
+      .limit(30);
+
+    for (const c of comps) {
+      results.push({
+        kind: "COMPANY",
+        username: c.username,
+        label: c.name,
+        sublabel: c.category || "Company",
+      });
+    }
+  }
+
+  return { ok: true, data: results };
 }
 
 export type PaymentQuote = {

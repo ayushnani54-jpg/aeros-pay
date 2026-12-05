@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.2";
+export const CURRENT_PLATFORM_VERSION = "6.3.3";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,19 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.3",
+    title: "Aeros Pay V6.3.3 — Smooth Payment Flow, Air-Burst & Citizens Directory",
+    releaseDate: "December 2026",
+    tagline:
+      "Redesigned Google Pay-style payment experience with instant profile payments, scroll-to-select recipients, synchronized air-burst confirmation, and the Citizens Directory in Aeros Media.",
+    highlights: [
+      "Smooth Payment Experience: Centered amount entry with quick-add chips, concise 2% citizen / 5% company tax summary at confirmation, and direct amount entry when tapping Pay on any profile.",
+      "Search or Scroll Recipients: Find recipients by @username search or browse the scrollable Citizens & Companies list manually.",
+      "Synchronized Air-Burst & Chime: Crisp theme-aware air-burst animation plays alongside the confirmation chime the instant your payment settles.",
+      "Citizens Directory & Profile Friend Requests: Browse all citizens (with Government members at the top) in Aeros Media's Citizens tab and send friend requests directly from citizen profiles.",
+    ],
+  },
   {
     version: "6.3.2",
     title: "Aeros Pay V6.3.2 — Instant Signup, Invite Rewards, Downloadable QR & Cleaner UI",

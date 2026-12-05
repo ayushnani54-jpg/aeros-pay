@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   createMediaPostAction,
@@ -9,6 +9,12 @@ import {
   recordMediaShareAction,
   moderateMediaPostAction,
 } from "@/actions/v5";
+import {
+  fetchCitizensDirectoryAction,
+  type DirectoryCitizenItem,
+} from "@/actions/friends";
+import { FriendActionButton } from "@/components/v6/friend-action-button";
+import { UserBadges } from "@/components/status-badge";
 import { V5ActionForm } from "./action-feedback";
 import {
   MEDIA_COMMENT_MAX_LENGTH,
@@ -89,16 +95,72 @@ export function AerosMediaFeedClient({
   posts,
   currentUsername,
   canModerate = false,
+  initialCitizens = [],
+  totalCitizens = 0,
+  initialCitizensHasMore = false,
 }: {
   posts: SerializedMediaPost[];
   currentUsername: string;
   canModerate?: boolean;
+  initialCitizens?: DirectoryCitizenItem[];
+  totalCitizens?: number;
+  initialCitizensHasMore?: boolean;
 }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [activeTab, setActiveTab] = useState<"feed" | "citizens">("feed");
   const [charCount, setCharCount] = useState(0);
   const [hasPostContent, setHasPostContent] = useState(false);
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
   const [filterMention, setFilterMention] = useState<string>("");
+
+  // Citizens Directory state (scroll-to-load)
+  const [citizens, setCitizens] = useState<DirectoryCitizenItem[]>(initialCitizens);
+  const [citizensTotal, setCitizensTotal] = useState(totalCitizens);
+  const [citizensHasMore, setCitizensHasMore] = useState(initialCitizensHasMore);
+  const [citizensLoading, setCitizensLoading] = useState(false);
+  const [citizenSearch, setCitizenSearch] = useState("");
+  const [appliedCitizenSearch, setAppliedCitizenSearch] = useState("");
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const loadMoreCitizens = useCallback(
+    async (reset = false, queryOverride?: string) => {
+      if (citizensLoading) return;
+      setCitizensLoading(true);
+      try {
+        const nextOffset = reset ? 0 : citizens.length;
+        const q = queryOverride !== undefined ? queryOverride : appliedCitizenSearch;
+        const res = await fetchCitizensDirectoryAction({
+          offset: nextOffset,
+          limit: 10,
+          query: q,
+        });
+        if (res.ok) {
+          setCitizensTotal(res.data.totalCitizens);
+          setCitizensHasMore(res.data.hasMore);
+          setCitizens((prev) => (reset ? res.data.items : [...prev, ...res.data.items]));
+        }
+      } finally {
+        setCitizensLoading(false);
+      }
+    },
+    [citizensLoading, citizens.length, appliedCitizenSearch],
+  );
+
+  useEffect(() => {
+    if (activeTab !== "citizens" || !citizensHasMore) return;
+    const node = loadMoreRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && !citizensLoading && citizensHasMore) {
+          void loadMoreCitizens(false);
+        }
+      },
+      { rootMargin: "120px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [activeTab, citizensHasMore, citizensLoading, loadMoreCitizens]);
 
   // Sync character counter when V5ActionForm's onSuccessReset calls native form.reset()
   useEffect(() => {
@@ -135,12 +197,145 @@ export function AerosMediaFeedClient({
             </span>
           </div>
           <p className="mt-1 text-xs text-muted">
-            Text-only community feed. Mention citizens with{" "}
-            <code className="font-mono">@username</code>. Posts automatically expire after{" "}
-            {MEDIA_RETENTION_DAYS} days.
+            Text-only community feed &amp; citizen directory. Mention citizens with{" "}
+            <code className="font-mono">@username</code>.
           </p>
         </div>
+
+        <div className="inline-flex rounded-lg border border-border bg-surface p-1 text-xs font-medium">
+          <button
+            type="button"
+            onClick={() => setActiveTab("feed")}
+            className={`rounded-md px-3 py-1.5 transition-colors ${
+              activeTab === "feed"
+                ? "bg-foreground text-background shadow-sm"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            Feed
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("citizens")}
+            className={`rounded-md px-3 py-1.5 transition-colors ${
+              activeTab === "citizens"
+                ? "bg-foreground text-background shadow-sm"
+                : "text-muted hover:text-foreground"
+            }`}
+          >
+            Citizens ({citizensTotal.toLocaleString()})
+          </button>
+        </div>
       </div>
+
+      {activeTab === "citizens" ? (
+        <section className="space-y-4">
+          <div className="card p-4 sm:p-5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">
+                  Citizens Directory ({citizensTotal.toLocaleString()})
+                </h2>
+                <p className="text-xs text-muted">
+                  Only name and @username are shown. Government members appear at the top.
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAppliedCitizenSearch(citizenSearch.trim());
+                void loadMoreCitizens(true, citizenSearch.trim());
+              }}
+              className="flex flex-wrap gap-2"
+            >
+              <input
+                type="search"
+                value={citizenSearch}
+                onChange={(e) => setCitizenSearch(e.target.value)}
+                placeholder="Search citizens by name or @username..."
+                className="input min-w-0 flex-1 text-xs"
+              />
+              <button type="submit" className="btn btn-secondary text-xs shrink-0">
+                Search
+              </button>
+              {appliedCitizenSearch && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCitizenSearch("");
+                    setAppliedCitizenSearch("");
+                    void loadMoreCitizens(true, "");
+                  }}
+                  className="btn btn-secondary text-xs shrink-0"
+                >
+                  Clear
+                </button>
+              )}
+            </form>
+          </div>
+
+          {citizens.length === 0 && !citizensLoading ? (
+            <div className="card p-8 text-center text-sm text-muted">
+              No citizens found matching your search.
+            </div>
+          ) : (
+            <div className="card divide-y divide-border">
+              {citizens.map((citizen) => (
+                <div
+                  key={citizen.id}
+                  className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/u/${encodeURIComponent(citizen.username)}`}
+                        className="font-semibold text-foreground hover:underline break-words"
+                      >
+                        {citizen.displayName}
+                      </Link>
+                      <UserBadges official={citizen.isOfficial} member={citizen.isGovMember} />
+                      {citizen.isSelf && (
+                        <span className="rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-medium text-muted">
+                          You
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-mono text-xs text-muted">@{citizen.username}</p>
+                  </div>
+
+                  {!citizen.isSelf && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Link
+                        href={`/u/${encodeURIComponent(citizen.username)}`}
+                        className="btn btn-secondary text-xs py-1.5 px-3"
+                      >
+                        Profile
+                      </Link>
+                      <FriendActionButton targetUserId={citizen.id} relation={citizen.relation} />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {citizensHasMore && (
+            <div ref={loadMoreRef} className="flex justify-center py-3">
+              <button
+                type="button"
+                disabled={citizensLoading}
+                onClick={() => void loadMoreCitizens(false)}
+                className="btn btn-secondary text-xs"
+              >
+                {citizensLoading ? "Loading citizens…" : "Load more citizens"}
+              </button>
+            </div>
+          )}
+        </section>
+      ) : (
+        <>
 
       {/* Compose New Text-Only Post Card */}
       <div className="card p-4 sm:p-5">
@@ -482,6 +677,8 @@ export function AerosMediaFeedClient({
             );
           })}
         </div>
+      )}
+        </>
       )}
     </div>
   );

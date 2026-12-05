@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   togglePlatformFeatureFlagAction,
-  generateCitizenActivationCodeAction,
   updateGovernmentPublicContentAction,
 } from "@/actions/government-v6";
 import type { PlatformFeatureFlag, GovernmentPublicContent } from "@/db/schema";
@@ -17,13 +16,6 @@ export function GovV6ControlRoomPanel({ initialFlags, initialContent }: GovV6Pan
   const [flags, setFlags] = useState<PlatformFeatureFlag[]>(initialFlags);
   const [flagPending, setFlagPending] = useState<string | null>(null);
   const [flagFeedback, setFlagFeedback] = useState<string | null>(null);
-
-  // Activation Code Generator
-  const [targetUsername, setTargetUsername] = useState("");
-  const [adminNotes, setAdminNotes] = useState("");
-  const [codePending, setCodePending] = useState(false);
-  const [generatedCode, setGeneratedCode] = useState<string | null>(null);
-  const [codeError, setCodeError] = useState<string | null>(null);
 
   // Content links
   const [contentItems, setContentItems] = useState<GovernmentPublicContent[]>(initialContent);
@@ -49,26 +41,6 @@ export function GovV6ControlRoomPanel({ initialFlags, initialContent }: GovV6Pan
       setFlagFeedback(res.message ?? "Flag updated successfully.");
     } else {
       setFlagFeedback(`Error: ${res.error}`);
-    }
-  };
-
-  const handleGenerateCode = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setCodePending(true);
-    setCodeError(null);
-    setGeneratedCode(null);
-
-    const formData = new FormData();
-    formData.set("username", targetUsername.trim().toLowerCase());
-    formData.set("adminNotes", adminNotes.trim());
-
-    const res = await generateCitizenActivationCodeAction(null, formData);
-    setCodePending(false);
-
-    if (!res.ok) {
-      setCodeError(res.error);
-    } else {
-      setGeneratedCode(res.data.code);
     }
   };
 
@@ -157,97 +129,7 @@ export function GovV6ControlRoomPanel({ initialFlags, initialContent }: GovV6Pan
         </div>
       </section>
 
-      {/* 2. Citizen Activation Code Generator */}
-      <section className="card p-5 space-y-4">
-        <div>
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted bg-surface px-2 py-0.5 rounded border border-border">
-            Identity Authorization
-          </span>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">
-            Generate 6-Digit Government Activation Code
-          </h2>
-          <p className="text-xs text-muted">
-            Issues a single-use, 24-hour cryptographic code to promote a citizen from Limited to Active Member.
-          </p>
-        </div>
-
-        <form onSubmit={handleGenerateCode} className="grid gap-3 sm:grid-cols-3 max-w-2xl">
-          <div>
-            <label className="block text-xs font-semibold text-muted mb-1">Citizen Username</label>
-            <input
-              type="text"
-              value={targetUsername}
-              onChange={(e) => setTargetUsername(e.target.value)}
-              placeholder="e.g. citizen_ray"
-              className="input text-xs"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-muted mb-1">Internal Admin Note</label>
-            <input
-              type="text"
-              value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
-              placeholder="e.g. Identity approved via community verification"
-              className="input text-xs"
-            />
-          </div>
-
-          <div className="flex items-end">
-            <button
-              type="submit"
-              disabled={codePending}
-              className="btn btn-primary text-xs w-full h-[38px]"
-            >
-              {codePending ? "Generating…" : "Generate Activation Code"}
-            </button>
-          </div>
-        </form>
-
-        {codeError && <p className="text-xs text-danger">{codeError}</p>}
-
-        {generatedCode && (
-          <div className="rounded-lg bg-emerald-500/10 p-4 border border-emerald-500/30 space-y-2">
-            <p className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Single-Use 6-Digit Activation Code Generated for @{targetUsername}:
-            </p>
-            <p className="font-mono text-2xl font-bold tracking-widest text-foreground">
-              {generatedCode}
-            </p>
-            <p className="text-[11px] text-muted">
-              Share this code securely with the citizen. It will expire in 24 hours and can be redeemed once.
-            </p>
-            <div className="pt-1 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-foreground">
-                  Copy-Pastable Message Template
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const msg = `Hi @${targetUsername},\n\nThanks for verifying your Aeros Pay account! Here is your 6-digit Government activation code to unlock Active Member access:\n${generatedCode}\n\nEnter this code in your Aeros Pay dashboard to activate full transfers and transactions.\n\nWelcome to Aeros Pay!`;
-                    navigator.clipboard?.writeText(msg).catch(() => {});
-                  }}
-                  className="btn btn-secondary text-xs"
-                >
-                  Copy Message
-                </button>
-              </div>
-              <textarea
-                readOnly
-                rows={5}
-                value={`Hi @${targetUsername},\n\nThanks for verifying your Aeros Pay account! Here is your 6-digit Government activation code to unlock Active Member access:\n${generatedCode}\n\nEnter this code in your Aeros Pay dashboard to activate full transfers and transactions.\n\nWelcome to Aeros Pay!`}
-                onClick={(e) => e.currentTarget.select()}
-                className="input font-mono text-xs"
-              />
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* 3. Public Community Links Manager */}
+      {/* 2. Public Community Links Manager */}
       <section className="card p-5 space-y-4">
         <div>
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-muted bg-surface px-2 py-0.5 rounded border border-border">

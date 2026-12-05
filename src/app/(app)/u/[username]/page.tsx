@@ -7,6 +7,13 @@ import { StatusBadge, UserBadges } from "@/components/status-badge";
 import { badgesOf } from "@/lib/badges";
 import { effectiveUserStatus } from "@/lib/status";
 import { formatDate } from "@/lib/datetime";
+import { db } from "@/db/client";
+import { friendships } from "@/db/schema";
+import { and, eq, or } from "drizzle-orm";
+import {
+  FriendActionButton,
+  type FriendRelationState,
+} from "@/components/v6/friend-action-button";
 
 /**
  * Public user profile.
@@ -33,6 +40,30 @@ export default async function PublicUserProfile({ params }: PageProps<"/u/[usern
   const status = effectiveUserStatus(person);
   const isSelf = person.id === viewer.id;
   const badges = badgesOf(person);
+
+  let friendRelation: FriendRelationState = { state: "NONE" };
+  if (!isSelf && status !== "BANNED") {
+    const [existingFriendship] = await db
+      .select()
+      .from(friendships)
+      .where(
+        or(
+          and(eq(friendships.requesterId, viewer.id), eq(friendships.addresseeId, person.id)),
+          and(eq(friendships.requesterId, person.id), eq(friendships.addresseeId, viewer.id)),
+        ),
+      )
+      .limit(1);
+
+    if (existingFriendship && existingFriendship.status !== "DECLINED") {
+      if (existingFriendship.status === "ACCEPTED") {
+        friendRelation = { state: "ACCEPTED" };
+      } else if (existingFriendship.requesterId === viewer.id) {
+        friendRelation = { state: "OUTGOING_PENDING" };
+      } else {
+        friendRelation = { state: "INCOMING_PENDING", friendshipId: existingFriendship.id };
+      }
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -102,9 +133,12 @@ export default async function PublicUserProfile({ params }: PageProps<"/u/[usern
         )}
 
         {!isSelf && status !== "BANNED" && (
-          <Link href={`/pay?to=${person.username}`} className="btn btn-primary mt-5 inline-block">
-            Pay {person.displayName}
-          </Link>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link href={`/pay?to=${person.username}`} className="btn btn-primary inline-block">
+              Pay {person.displayName}
+            </Link>
+            <FriendActionButton targetUserId={person.id} relation={friendRelation} />
+          </div>
         )}
         {isSelf && <p className="mt-5 text-sm text-muted">This is your public citizen profile.</p>}
       </div>

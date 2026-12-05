@@ -20,7 +20,7 @@ import {
   updates,
   users,
 } from "@/db/schema";
-import { and, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { badgesOf } from "./badges";
 import { effectiveUserStatus } from "./status";
 
@@ -128,7 +128,11 @@ export async function searchUsers(query: string, excludeUserId?: string, limit =
     })
     .from(users)
     .where(and(...conditions))
-    .orderBy(users.username)
+    .orderBy(
+      desc(users.isOfficialGovernmentUser),
+      desc(users.isGovernmentMember),
+      asc(users.username),
+    )
     .limit(limit);
 
   // One extra query for the whole page rather than one per person — and

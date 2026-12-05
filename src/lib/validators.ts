@@ -157,14 +157,6 @@ export const v6EmailVerifySchema = z.object({
     .regex(/^\d{8}$/, "Verification code must be numeric only."),
 });
 
-export const v6ActivateGovCodeSchema = z.object({
-  code: z
-    .string()
-    .trim()
-    .length(6, "Government activation code must be exactly 6 digits.")
-    .regex(/^\d{6}$/, "Activation code must be numeric only."),
-});
-
 export const v6ExistingUserEmailSchema = z.object({
   email: emailSchema,
 });

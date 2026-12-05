@@ -40,7 +40,7 @@ export default async function GovCodesPage() {
         <div>
           <h2 className="text-sm font-semibold">Quick Generate Account Creation Code</h2>
           <p className="text-xs text-muted">
-            Generates a single-use 6-digit registration code along with a copy-pastable email message template.
+            Generates a single-use 8-digit registration code along with a copy-pastable email message template.
           </p>
         </div>
         <GenerateCodeButton />

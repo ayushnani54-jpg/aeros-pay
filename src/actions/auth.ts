@@ -19,7 +19,6 @@ import {
   v6CompleteApplicationSchema,
   v6RegisterInitiateSchema,
   v6EmailVerifySchema,
-  v6ActivateGovCodeSchema,
   v6ExistingUserEmailSchema,
   v6PhoneUpdateSchema,
 } from "@/lib/validators";
@@ -28,7 +27,6 @@ import {
   verifyEmailCode,
 } from "@/lib/email-verification";
 import { dispatchVerificationEmail } from "@/lib/email-dispatch";
-import { consumeGovernmentActivationCode } from "@/lib/government-activation";
 import { requireUser } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { isUniqueViolation } from "@/lib/db-errors";
@@ -493,47 +491,6 @@ export async function v6VerifyEmailAndCreateAccountAction(
   }
 
   redirect("/dashboard");
-}
-
-/**
- * Step 3: Consume Government-issued 6-digit activation code to unlock ACTIVE_MEMBER tier.
- */
-export async function v6ActivateMembershipAction(
-  _prev: ActionResult | null,
-  formData: FormData,
-): Promise<ActionResult> {
-  const user = await requireUser();
-
-  const parsed = v6ActivateGovCodeSchema.safeParse({
-    code: formData.get("code"),
-  });
-
-  if (!parsed.success) {
-    return { ok: false, error: firstZodError(parsed.error) };
-  }
-
-  const { code } = parsed.data;
-
-  try {
-    const outcome = await consumeGovernmentActivationCode({
-      userId: user.id,
-      code,
-    });
-
-    if (!outcome.ok) {
-      return { ok: false, error: outcome.error ?? "Activation code is invalid or has expired." };
-    }
-
-    return {
-      ok: true,
-      message: "Membership successfully activated! You now have full access to Aeros Pay economic features.",
-    };
-  } catch (err: unknown) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : "Failed to activate membership.",
-    };
-  }
 }
 
 /**

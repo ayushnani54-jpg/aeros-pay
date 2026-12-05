@@ -79,6 +79,20 @@ export const AEROS_FAQS: FaqItem[] = [
       "Yes! Both your personal Profile and every approved Company page include a Download QR (PNG) button so you can save and share your scannable payment QR code anywhere.",
   },
   {
+    id: "payment-tax-rates",
+    category: "Payments & Aeros",
+    question: "What are the tax rates when sending Aeros?",
+    answer:
+      "Citizen-to-citizen transfers carry a 2% tax, while payments to registered companies carry a 5% tax. On the payment confirmation screen, the exact tax and net amount received are displayed at the top before you confirm.",
+  },
+  {
+    id: "citizens-directory-friends",
+    category: "Friends & Privacy",
+    question: "How do I find citizens and add friends on Aeros Pay?",
+    answer:
+      "Open Aeros Media and switch to the Citizens tab (or visit People & Friends) to browse verified citizens with Government members listed at the top. You can also send or accept friend requests directly from any citizen's profile page. Companies are business entities and cannot be added as friends.",
+  },
+  {
     id: "signup-bonus-cap",
     category: "Account & Verification",
     question: "Do all new accounts receive a welcome Aeros allocation?",
