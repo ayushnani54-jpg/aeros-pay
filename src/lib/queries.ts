@@ -385,6 +385,14 @@ export async function getAllUsers(limit = 2000) {
       suspendedUntil: users.suspendedUntil,
       isOfficialGovernmentUser: users.isOfficialGovernmentUser,
       isGovernmentMember: users.isGovernmentMember,
+      authEmail: users.authEmail,
+      authEmailVerified: users.authEmailVerified,
+      publicContactEmail: users.publicContactEmail,
+      phoneNumber: users.phoneNumber,
+      phoneVerified: users.phoneVerified,
+      whatsappConsent: users.whatsappConsent,
+      accessLevel: users.accessLevel,
+      emailMigrationRequired: users.emailMigrationRequired,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -403,23 +411,34 @@ export async function getUserAdminProfile(userId: string) {
   const user = await getUserById(userId);
   if (!user) return null;
 
-  const [ownedCompanies, recentTx, userNotifications, govActions, thread] = await Promise.all([
-    db.select().from(companies).where(eq(companies.ownerUserId, userId)),
-    getTransactionsForWallet(userId, "USER", 50),
-    db
-      .select()
-      .from(notifications)
-      .where(eq(notifications.userId, userId))
-      .orderBy(desc(notifications.createdAt))
-      .limit(25),
-    db
-      .select()
-      .from(auditLogs)
-      .where(and(eq(auditLogs.targetType, "USER"), eq(auditLogs.targetId, userId)))
-      .orderBy(desc(auditLogs.createdAt))
-      .limit(50),
-    db.select().from(supportThreads).where(eq(supportThreads.userId, userId)).limit(1),
-  ]);
+  const [ownedCompanies, recentTx, userNotifications, govActions, thread, regCodeRows] =
+    await Promise.all([
+      db.select().from(companies).where(eq(companies.ownerUserId, userId)),
+      getTransactionsForWallet(userId, "USER", 50),
+      db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.userId, userId))
+        .orderBy(desc(notifications.createdAt))
+        .limit(25),
+      db
+        .select()
+        .from(auditLogs)
+        .where(and(eq(auditLogs.targetType, "USER"), eq(auditLogs.targetId, userId)))
+        .orderBy(desc(auditLogs.createdAt))
+        .limit(50),
+      db.select().from(supportThreads).where(eq(supportThreads.userId, userId)).limit(1),
+      user.registrationCodeId
+        ? db
+            .select({
+              id: registrationCodes.id,
+              code: registrationCodes.code,
+            })
+            .from(registrationCodes)
+            .where(eq(registrationCodes.id, user.registrationCodeId))
+            .limit(1)
+        : Promise.resolve([]),
+    ]);
 
   const [funding] = await db
     .select({ total: sql<number>`coalesce(sum(${transactions.grossAmount}),0)::int` })
@@ -436,8 +455,12 @@ export async function getUserAdminProfile(userId: string) {
       ),
     );
 
+  const { passwordHash: _omittedPasswordHash, ...safeUser } = user;
+  void _omittedPasswordHash;
+
   return {
-    user: { ...user, effectiveStatus: effectiveUserStatus(user) },
+    user: { ...safeUser, effectiveStatus: effectiveUserStatus(user) },
+    registrationCode: regCodeRows[0] ?? null,
     companies: ownedCompanies,
     transactions: recentTx,
     notifications: userNotifications,

@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.6";
+export const CURRENT_PLATFORM_VERSION = "6.3.7";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.7",
+    title: "Aeros Pay V6.3.7 — Persistent Sessions, Standalone Refresh & Full Governance Visibility",
+    releaseDate: "December 2026",
+    tagline:
+      "Stay signed in across app restarts, enjoy a branded pull-to-refresh gesture in standalone mode, and upgraded Government citizen inspection.",
+    highlights: [
+      "Persistent Sign-In Sessions: Your Aeros Pay session now stays signed in across app restarts instead of asking you to log in every time you reopen the app.",
+      "Branded Pull-to-Refresh: Pull down from the top of any screen in standalone mode to trigger a smooth Aeros Pay refresh.",
+      "Standalone Android WebView Source: Added the native standalone Android WebView app source so future APK builds run completely outside Chrome.",
+    ],
+  },
   {
     version: "6.3.6",
     title: "Aeros Pay V6.3.6 — Official Android App (.APK) Launch",

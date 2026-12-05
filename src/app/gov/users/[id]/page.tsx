@@ -51,11 +51,78 @@ export default async function GovUserDetail({ params }: PageProps<"/gov/users/[i
       </section>
 
       <section className="card p-5">
-        <h2 className="mb-3 font-medium">Account</h2>
+        <h2 className="mb-3 font-medium">Identity, Contact &amp; Profile Details</h2>
+        <dl className="space-y-1.5 text-sm">
+          <Row label="User ID" value={user.id} mono />
+          <Row label="Username" value={`@${user.username}`} mono />
+          <Row label="Display name" value={user.displayName} />
+          <Row
+            label="Private login email"
+            value={
+              user.authEmail
+                ? `${user.authEmail} (${
+                    user.authEmailVerified
+                      ? `verified${user.authEmailVerifiedAt ? ` on ${formatDateTime(user.authEmailVerifiedAt)}` : ""}`
+                      : "unverified"
+                  })`
+                : "—"
+            }
+            mono={Boolean(user.authEmail)}
+          />
+          <Row
+            label="Public contact email"
+            value={user.publicContactEmail ?? "—"}
+            mono={Boolean(user.publicContactEmail)}
+          />
+          <Row
+            label="Phone number"
+            value={
+              user.phoneNumber
+                ? `${user.phoneNumber} (${
+                    user.phoneVerified
+                      ? `verified${user.phoneVerifiedAt ? ` on ${formatDateTime(user.phoneVerifiedAt)}` : ""}`
+                      : "unverified"
+                  })`
+                : "—"
+            }
+            mono={Boolean(user.phoneNumber)}
+          />
+          <Row
+            label="WhatsApp consent"
+            value={
+              user.whatsappConsent
+                ? `yes${user.whatsappConsentAt ? ` (${formatDateTime(user.whatsappConsentAt)})` : ""}`
+                : "no"
+            }
+          />
+          <Row label="Access level" value={user.accessLevel} mono />
+          <Row
+            label="Email migration required"
+            value={user.emailMigrationRequired ? "yes" : "no"}
+          />
+          <Row
+            label="Invite / registration code"
+            value={
+              profile.registrationCode
+                ? profile.registrationCode.code
+                : user.registrationCodeId ?? "—"
+            }
+            mono={Boolean(profile.registrationCode || user.registrationCodeId)}
+          />
+          <Row label="Bio" value={user.bio?.trim() ? user.bio : "—"} />
+          <Row label="Avatar URL" value={user.avatarUrl ?? "—"} mono={Boolean(user.avatarUrl)} />
+          <Row label="Theme preference" value={user.themePreference} />
+          <Row label="Phone reminder opt-out" value={user.phoneReminderOptOut ? "yes" : "no"} />
+        </dl>
+      </section>
+
+      <section className="card p-5">
+        <h2 className="mb-3 font-medium">Account &amp; Security</h2>
         <dl className="space-y-1 text-sm">
           <Row label="Registered" value={formatDateTime(user.createdAt)} />
           <Row label="Stored status" value={user.status} />
           <Row label="Effective status" value={user.effectiveStatus} />
+          <Row label="Session epoch" value={String(user.sessionEpoch)} mono />
           {user.suspendedUntil && (
             <Row
               label="Suspended until"
@@ -237,11 +304,11 @@ export default async function GovUserDetail({ params }: PageProps<"/gov/users/[i
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex flex-wrap justify-between gap-2">
       <dt className="text-muted">{label}</dt>
-      <dd className="text-right">{value}</dd>
+      <dd className={`text-right break-all ${mono ? "font-mono text-xs sm:text-sm" : ""}`}>{value}</dd>
     </div>
   );
 }

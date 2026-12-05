@@ -181,6 +181,13 @@ export const AEROS_FAQS: FaqItem[] = [
     category: "Mobile & Android App",
     question: "How does the Aeros Pay Android app work and stay updated?",
     answer:
-      "The official Aeros Pay Android app connects directly to the live Aeros Pay platform using your existing account and session. Whenever new platform features or security improvements are released, you receive them automatically during normal use without needing to reinstall the APK. An active internet connection is required.",
+      "The official Aeros Pay Android app connects directly to the live Aeros Pay platform using your existing account and persistent session. Whenever new platform features or security improvements are released, you receive them automatically during normal use without needing to reinstall the APK. An active internet connection is required.",
+  },
+  {
+    id: "android-app-session-refresh",
+    category: "Mobile & Android App",
+    question: "Will I stay signed in when I close and reopen Aeros Pay, and how do I refresh?",
+    answer:
+      "Yes. Citizen sessions persist for up to 7 days across app and browser restarts until you sign out. In standalone mobile mode, simply pull down from the top of the screen to trigger the Aeros Pay refresh animation.",
   },
 ];

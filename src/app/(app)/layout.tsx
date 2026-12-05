@@ -9,6 +9,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { GlobalActionFeedbackProvider } from "@/components/v5/action-feedback";
 import { PixelizedGemsCollabBanner } from "@/components/v6/collab-banner";
 import { EmailVerificationModal } from "@/components/v6/email-verification-modal";
+import { PullToRefresh } from "@/components/v6/pull-to-refresh";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const ctx = await getActingContext();
@@ -31,7 +32,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     user.authEmailVerified === false || !user.authEmail || user.emailMigrationRequired;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overscroll-y-contain">
+      <PullToRefresh />
       <UserNavbar hasCompany={hasCompany} unreadCount={unreadCount} />
       <PixelizedGemsCollabBanner />
       <EmailVerificationModal
