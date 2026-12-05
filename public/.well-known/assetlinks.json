@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.aerospay",
+        "sha256_cert_fingerprints": ["F4:22:98:9D:88:B3:D2:C3:FB:D4:7E:8E:24:B3:4C:2B:40:5A:CF:F2:5E:2C:C9:56:26:E8:3D:C9:26:A1:87:86"]
+      }
+    }]

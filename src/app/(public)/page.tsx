@@ -212,7 +212,38 @@ export default async function HomePage() {
                 <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
                   {heroSubtitle}
                 </p>
-                <div className="flex flex-wrap items-center gap-3 pt-2 sm:gap-4">
+                <div className="pt-2">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                    <a
+                      href="/downloads/AerosPay.apk"
+                      download="AerosPay.apk"
+                      className="inline-flex min-h-[56px] w-full sm:w-auto items-center justify-center gap-3 rounded-2xl bg-emerald-600 px-7 py-3.5 text-base sm:text-lg font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-500 hover:shadow-lg active:scale-[0.98]"
+                    >
+                      <svg
+                        className="h-6 w-6 shrink-0"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 20h14" />
+                      </svg>
+                      <span>Download Aeros Pay App (.APK)</span>
+                    </a>
+                    <Link
+                      href="/android"
+                      className="text-xs font-medium text-muted underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      Android install guide
+                    </Link>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 pt-1 sm:gap-4">
                   <Link
                     href="/register"
                     className="btn btn-primary inline-flex min-h-[44px] items-center px-6 py-2.5 text-base"

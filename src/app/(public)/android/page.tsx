@@ -25,7 +25,7 @@ const ANDROID_APK_RELEASE: {
 } = {
   version: CURRENT_PLATFORM_VERSION,
   packageId: "app.vercel.aerospay",
-  downloadUrl: null,
+  downloadUrl: "/downloads/AerosPay.apk",
 };
 
 export default async function AndroidDownloadPage() {
@@ -85,7 +85,8 @@ export default async function AndroidDownloadPage() {
             {isAvailable && ANDROID_APK_RELEASE.downloadUrl ? (
               <a
                 href={ANDROID_APK_RELEASE.downloadUrl}
-                className="inline-flex items-center justify-center rounded-xl bg-foreground px-5 py-3 text-sm font-semibold text-background transition hover:opacity-90"
+                download="AerosPay.apk"
+                className="inline-flex items-center justify-center rounded-xl bg-foreground px-5 py-3 text-sm font-semibold text-background transition hover:opacity-90 active:scale-[0.98]"
               >
                 Download Android App (.APK)
               </a>

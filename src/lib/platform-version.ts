@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.5";
+export const CURRENT_PLATFORM_VERSION = "6.3.6";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.6",
+    title: "Aeros Pay V6.3.6 — Official Android App (.APK) Launch",
+    releaseDate: "December 2026",
+    tagline:
+      "The official signed Aeros Pay Android app (.APK) is now live for direct download right from the home page and /android.",
+    highlights: [
+      "One-Tap Android Download: Download the signed AerosPay.apk directly from the landing page hero or /android.",
+      "Live Auto-Updated App: Connects directly to the live Aeros Pay platform so new features and updates arrive automatically without reinstalling.",
+      "Verified Digital Asset Links: Seamless standalone Android experience with your existing account and session.",
+    ],
+  },
   {
     version: "6.3.5",
     title: "Aeros Pay V6.3.5 — Android App Readiness & Live Auto-Update PWA",
