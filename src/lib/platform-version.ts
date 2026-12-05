@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.7";
+export const CURRENT_PLATFORM_VERSION = "6.3.8";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.8",
+    title: "Aeros Pay V6.3.8 — Pixelized Gems 1-to-1 Account Linking & Exclusive Store",
+    releaseDate: "December 2026",
+    tagline:
+      "Connect your Citizen account 1-to-1 with Pixelized Gems directly from the Games Hub and spend Aeros seamlessly in the Exclusive Store.",
+    highlights: [
+      "One-Click Account Linking: Link your Aeros Pay Citizen account to Pixelized Gems (1 account per Citizen) directly from /games.",
+      "Live Wallet Sync: View your live Aeros balance inside Pixelized Gems without leaving your game.",
+      "Exclusive Store Purchases: Spend Aeros directly in the Pixelized Gems Exclusive Store with instant ledger receipts.",
+    ],
+  },
   {
     version: "6.3.7",
     title: "Aeros Pay V6.3.7 — Persistent Sessions, Standalone Refresh & Full Governance Visibility",

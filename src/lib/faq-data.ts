@@ -170,9 +170,9 @@ export const AEROS_FAQS: FaqItem[] = [
   {
     id: "games-and-promo-codes",
     category: "Marketplace & Games",
-    question: "How do Games Hub & Pixelized Gems promo codes work?",
+    question: "How do Games Hub, Pixelized Gems account linking, and promo codes work?",
     answer:
-      "Visit the Games Hub from the navigation bar to play featured Pixelized Gems titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros directly inside Aeros Pay. You can also dismiss the top event banner anytime with the close button.",
+      "Visit the Games Hub (/games) from the navigation bar to link your Aeros Pay Citizen account 1-to-1 with Pixelized Gems using the Connect Pixelized Gems Account button. Once linked, your live Aeros balance syncs with Pixelized Gems for Exclusive Store purchases, and you can play featured titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros inside Aeros Pay.",
   },
 
   // --- Android App & Mobile Access ---

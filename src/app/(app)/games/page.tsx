@@ -4,6 +4,7 @@ import { AerosLogo } from "@/components/logo";
 import { getActingContext } from "@/lib/auth";
 import { listPromoRedemptionsForUser } from "@/lib/promo-codes";
 import { fetchPixelizedGemsGames } from "@/lib/pixelized-gems";
+import { isBridgeConfigured } from "@/lib/pixelized-gems-bridge";
 import {
   PIXELIZED_GEMS_PUBLIC_URL,
   getCollabRemainingLabel,
@@ -12,8 +13,15 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export default async function CitizenGamesPage() {
+export default async function CitizenGamesPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ bridgeError?: string }>;
+}) {
   const ctx = await getActingContext();
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const bridgeError = resolvedSearchParams.bridgeError;
+  const bridgeConfigured = isBridgeConfigured();
   const [games, recentRedemptions] = await Promise.all([
     fetchPixelizedGemsGames(),
     ctx ? listPromoRedemptionsForUser(ctx.user.id).catch(() => []) : Promise.resolve([]),
@@ -39,6 +47,17 @@ export default async function CitizenGamesPage() {
           </span>
         )}
       </div>
+
+      {bridgeError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300"
+        >
+          {bridgeError === "not_configured"
+            ? "Pixelized Gems account linking is temporarily unavailable while bridge configuration is pending."
+            : "Could not start Pixelized Gems account linking. Please try again."}
+        </div>
+      )}
 
       {/* Featured Pixelized Gems Card */}
       <section className="overflow-hidden rounded-2xl border border-indigo-500/30 bg-gradient-to-br from-[#0b1020] via-[#101935] to-[#0b2420] text-slate-100 shadow-xl">
@@ -125,6 +144,16 @@ export default async function CitizenGamesPage() {
           </div>
 
           <div className="flex w-full shrink-0 flex-col gap-2.5 md:w-auto md:items-end">
+            {ctx?.user && (
+              <a
+                href="/api/pixelized-gems/connect"
+                aria-disabled={!bridgeConfigured}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/20 px-6 py-3.5 text-sm font-bold text-cyan-100 shadow-lg shadow-cyan-500/15 transition hover:bg-cyan-500/30 md:w-auto"
+              >
+                <span>Connect Pixelized Gems Account</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
             <a
               href={`${PIXELIZED_GEMS_PUBLIC_URL}?ref=aerospay`}
               target="_blank"
@@ -135,7 +164,7 @@ export default async function CitizenGamesPage() {
               <span aria-hidden="true">↗</span>
             </a>
             <span className="text-center font-mono text-[11px] text-slate-400 md:text-right">
-              pixelizedgems.vercel.app
+              1 Pixelized Gems account per Citizen • pixelizedgems.vercel.app
             </span>
           </div>
         </div>
