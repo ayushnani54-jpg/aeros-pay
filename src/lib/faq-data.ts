@@ -9,7 +9,8 @@ export interface FaqItem {
     | "Friends & Privacy"
     | "Companies & Partnerships"
     | "Aeros Media"
-    | "Marketplace & Games";
+    | "Marketplace & Games"
+    | "Mobile & Android App";
   isTopRelevant?: boolean;
 }
 
@@ -172,5 +173,14 @@ export const AEROS_FAQS: FaqItem[] = [
     question: "How do Games Hub & Pixelized Gems promo codes work?",
     answer:
       "Visit the Games Hub from the navigation bar to play featured Pixelized Gems titles, earn Diamonds, and redeem official collaboration promo codes for bonus Aeros directly inside Aeros Pay. You can also dismiss the top event banner anytime with the close button.",
+  },
+
+  // --- Android App & Mobile Access ---
+  {
+    id: "android-app-install",
+    category: "Mobile & Android App",
+    question: "How does the Aeros Pay Android app work and stay updated?",
+    answer:
+      "The official Aeros Pay Android app connects directly to the live Aeros Pay platform using your existing account and session. Whenever new platform features or security improvements are released, you receive them automatically during normal use without needing to reinstall the APK. An active internet connection is required.",
   },
 ];

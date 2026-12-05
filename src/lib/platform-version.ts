@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.4";
+export const CURRENT_PLATFORM_VERSION = "6.3.5";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.5",
+    title: "Aeros Pay V6.3.5 — Android App Readiness & Live Auto-Update PWA",
+    releaseDate: "December 2026",
+    tagline:
+      "Introducing full Progressive Web App readiness, high-resolution Android icons, live online-first update handling, and the dedicated /android app page.",
+    highlights: [
+      "Android App Page (/android): Dedicated installation guide and release status page for the upcoming signed Aeros Pay Android APK.",
+      "High-Resolution App Icons: Crisp 192x192, 512x512, and adaptive maskable icons for clean home-screen presentation.",
+      "Live Auto-Updated Experience: Streamlined caching rules ensure platform updates appear automatically on normal navigation without stale pages.",
+    ],
+  },
   {
     version: "6.3.4",
     title: "Aeros Pay V6.3.4 — Official Notices & Warnings + Security Hardening",

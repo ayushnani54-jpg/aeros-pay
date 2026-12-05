@@ -595,6 +595,9 @@ export default async function HomePage() {
               <Link href="/faq" className="hover:text-foreground">
                 FAQs
               </Link>
+              <Link href="/android" className="hover:text-foreground">
+                Android App
+              </Link>
               <Link href="/terms" className="hover:text-foreground">
                 Terms &amp; Conditions
               </Link>

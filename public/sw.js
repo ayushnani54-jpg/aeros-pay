@@ -24,7 +24,7 @@
 // This file is plain JS with no build step (it is served as-is from
 // `public/`), and uses only the standard Cache API — no library.
 
-const CACHE_VERSION = "aeros-pay-v1";
+const CACHE_VERSION = "aeros-pay-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 const KNOWN_CACHES = [SHELL_CACHE, PAGE_CACHE];
@@ -53,11 +53,7 @@ self.addEventListener("activate", (event) => {
 });
 
 function isStaticAsset(url) {
-  return (
-    url.pathname.startsWith("/_next/static/") ||
-    url.pathname === "/manifest.json" ||
-    url.pathname === "/pwa-icon.svg"
-  );
+  return url.pathname.startsWith("/_next/static/");
 }
 
 self.addEventListener("fetch", (event) => {
