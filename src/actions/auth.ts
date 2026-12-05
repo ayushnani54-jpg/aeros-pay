@@ -30,19 +30,33 @@ import { dispatchVerificationEmail } from "@/lib/email-dispatch";
 import { requireUser } from "@/lib/auth";
 import { recordAudit } from "@/lib/audit";
 import { isUniqueViolation } from "@/lib/db-errors";
+import { timingSafeEqual } from "crypto";
 import {
   consumeRateLimit,
+  emailDispatchKey,
+  emailDomainKey,
   loginKey,
   rateLimitMessage,
   registerKey,
   resetRateLimit,
+  verifyCodeKey,
+  DOMAIN_SIGNUP_RULE,
+  EMAIL_DISPATCH_RULE,
   LOGIN_RULE,
   REGISTER_RULE,
+  VERIFY_CODE_RULE,
 } from "@/lib/ratelimit";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { MAINTENANCE_MODE } from "@/lib/maintenance";
-import { isBlockedEmailDomain } from "@/lib/email-blocklist";
+import { canonicalizeEmail, isBlockedEmailDomain } from "@/lib/email-blocklist";
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 import { OFFICIAL_SUPPORT_EMAIL } from "@/lib/constants";
 
 export type ActionResult<T = undefined> =
@@ -287,9 +301,9 @@ export async function govLoginAction(
 
     if (!gov) return genericError;
 
-    // Verify optional access path code if provided
-    const pathCode = (formData.get("pathCode") as string | null)?.trim();
-    if (gov.accessPathCode && pathCode && pathCode !== gov.accessPathCode) {
+    // Enforce Government access path code whenever configured (cannot be bypassed by omitting pathCode)
+    const pathCode = (formData.get("pathCode") as string | null)?.trim() || "";
+    if (gov.accessPathCode && !timingSafeStringEqual(pathCode, gov.accessPathCode)) {
       return genericError;
     }
 
@@ -349,7 +363,16 @@ export async function v6InitiateRegistrationAction(
   }
 
   const { username, email, password } = parsed.data;
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(email);
+  const domainCheck = isBlockedEmailDomain(normalizedEmail);
+  if (domainCheck.blocked) {
+    return { ok: false, error: domainCheck.reason ?? "Email domain is not permitted." };
+  }
+
+  const emailRl = consumeRateLimit(emailDispatchKey(normalizedEmail), EMAIL_DISPATCH_RULE);
+  if (!emailRl.allowed) return { ok: false, error: rateLimitMessage(emailRl) };
+  const domainRl = consumeRateLimit(emailDomainKey(domainCheck.domain), DOMAIN_SIGNUP_RULE);
+  if (!domainRl.allowed) return { ok: false, error: rateLimitMessage(domainRl) };
 
   try {
     await ensureV5SchemaMigrated();
@@ -394,7 +417,9 @@ export async function v6InitiateRegistrationAction(
 
     const userMessage = dispatchResult.delivered
       ? `An 8-digit verification code has been dispatched to ${normalizedEmail}. Please check your inbox and enter the code below.`
-      : `An 8-digit verification code has been generated for ${normalizedEmail}. Notice: Real inbox delivery requires GMAIL_APP_PASSWORD in Vercel settings. For testing, your verification code is: ${challenge.code}`;
+      : dispatchResult.devCode
+        ? `An 8-digit verification code has been generated for ${normalizedEmail} (dev mode code: ${dispatchResult.devCode}).`
+        : `We could not deliver the verification email to ${normalizedEmail} right now. Please try again shortly or contact support.`;
 
     return {
       ok: true,
@@ -437,7 +462,9 @@ export async function v6VerifyEmailAndCreateAccountAction(
   }
 
   const { email, code } = parsed.data;
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(email);
+  const verifyRl = consumeRateLimit(await verifyCodeKey(normalizedEmail), VERIFY_CODE_RULE);
+  if (!verifyRl.allowed) return { ok: false, error: rateLimitMessage(verifyRl) };
 
   try {
     await ensureV5SchemaMigrated();
@@ -510,7 +537,13 @@ export async function v6SubmitExistingUserEmailAction(
     return { ok: false, error: firstZodError(parsed.error) };
   }
 
-  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(parsed.data.email);
+  const domainCheck = isBlockedEmailDomain(normalizedEmail);
+  if (domainCheck.blocked) {
+    return { ok: false, error: domainCheck.reason ?? "Email domain is not permitted." };
+  }
+  const emailRl = consumeRateLimit(emailDispatchKey(normalizedEmail), EMAIL_DISPATCH_RULE);
+  if (!emailRl.allowed) return { ok: false, error: rateLimitMessage(emailRl) };
 
   try {
     await ensureV5SchemaMigrated();
@@ -540,7 +573,9 @@ export async function v6SubmitExistingUserEmailAction(
 
     const userMessage = dispatchResult.delivered
       ? `An 8-digit verification code has been dispatched to ${normalizedEmail}. Please check your inbox.`
-      : `An 8-digit verification code has been issued for ${normalizedEmail}. Notice: Real inbox delivery requires GMAIL_APP_PASSWORD in Vercel settings. For testing, your verification code is: ${challenge.code}`;
+      : dispatchResult.devCode
+        ? `An 8-digit verification code has been issued for ${normalizedEmail} (dev mode code: ${dispatchResult.devCode}).`
+        : `We could not deliver the verification email to ${normalizedEmail} right now. Please try again shortly or contact support.`;
 
     return {
       ok: true,
@@ -577,7 +612,9 @@ export async function v6VerifyExistingUserEmailAction(
   }
 
   const { email, code } = parsed.data;
-  const normalizedEmail = email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(email);
+  const verifyRl = consumeRateLimit(await verifyCodeKey(normalizedEmail), VERIFY_CODE_RULE);
+  if (!verifyRl.allowed) return { ok: false, error: rateLimitMessage(verifyRl) };
 
   try {
     await ensureV5SchemaMigrated();
@@ -585,6 +622,9 @@ export async function v6VerifyExistingUserEmailAction(
     const result = await verifyEmailCode({ email: normalizedEmail, code });
     if (!result.ok) {
       return { ok: false, error: result.error ?? "Invalid verification code." };
+    }
+    if (result.userId && result.userId !== user.id) {
+      return { ok: false, error: "This verification code does not belong to your account." };
     }
 
     await db
@@ -722,11 +762,13 @@ export async function submitAccountApplicationAction(
     return { ok: false, error: firstZodError(parsed.error) };
   }
 
-  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(parsed.data.email);
   const domainCheck = isBlockedEmailDomain(normalizedEmail);
   if (domainCheck.blocked) {
     return { ok: false, error: domainCheck.reason ?? "Email domain is not permitted." };
   }
+  const domainRl = consumeRateLimit(emailDomainKey(domainCheck.domain), DOMAIN_SIGNUP_RULE);
+  if (!domainRl.allowed) return { ok: false, error: rateLimitMessage(domainRl) };
 
   const username = parsed.data.username;
 
@@ -846,8 +888,8 @@ export async function submitAccountApplicationAction(
 /**
  * V6.1 Activation Step:
  * Supports both:
- *   (a) Application-based activation (email + 6-digit code + password, using pending_applications)
- *   (b) Direct 6-digit code activation (email + 6-digit code + password + optional username when
+ *   (a) Application-based activation (email + 8-digit code + password, using pending_applications)
+ *   (b) Direct 8-digit code activation (email + 8-digit code + password + optional username when
  *       no pending_applications row exists for that email).
  * Returns `{ ok: true, data: { redirectTo: "/dashboard" } }` so client handlers navigate cleanly
  * without catching Next.js NEXT_REDIRECT errors.
@@ -877,7 +919,7 @@ export async function completeApplicationActivationAction(
   const rl = consumeRateLimit(rlKey, REGISTER_RULE);
   if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
 
-  const normalizedEmail = parsed.data.email.trim().toLowerCase();
+  const normalizedEmail = canonicalizeEmail(parsed.data.email);
   const emailRlKey = `activate:${normalizedEmail}`;
   const emailRl = consumeRateLimit(emailRlKey, LOGIN_RULE);
   if (!emailRl.allowed) return { ok: false, error: rateLimitMessage(emailRl) };
@@ -1099,7 +1141,7 @@ export async function completeApplicationActivationAction(
       sessionEpoch: newUser.sessionEpoch,
     });
 
-    // A 6-digit code can only be redeemed once, so successful activation clears rate limits.
+    // An 8-digit code can only be redeemed once, so successful activation clears rate limits.
     resetRateLimit(rlKey);
     resetRateLimit(emailRlKey);
     revalidatePath("/gov/codes");
@@ -1125,13 +1167,21 @@ export async function v6InstantRegisterSendCodeAction(
   _prev: ActionResult<{ email: string; username: string; delivered: boolean; devCode?: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ email: string; username: string; delivered: boolean; devCode?: string }>> {
+  if (MAINTENANCE_MODE) {
+    return {
+      ok: false,
+      error: "Aeros Pay is temporarily unavailable due to scheduled upgrades. Registrations are paused.",
+    };
+  }
+
   const rlKey = await registerKey();
   const rl = consumeRateLimit(rlKey, REGISTER_RULE);
   if (!rl.allowed) {
     return { ok: false, error: rateLimitMessage(rl) };
   }
 
-  const rawEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const inputEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const rawEmail = canonicalizeEmail(inputEmail);
   const rawUsername = String(formData.get("username") || "").trim().toLowerCase();
   const rawPassword = String(formData.get("password") || "");
 
@@ -1141,8 +1191,17 @@ export async function v6InstantRegisterSendCodeAction(
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
     return { ok: false, error: "Please enter a valid email address." };
   }
-  if (isBlockedEmailDomain(rawEmail).blocked) {
-    return { ok: false, error: "Disposable or temporary email providers are not permitted." };
+  const domainCheck = isBlockedEmailDomain(rawEmail);
+  if (domainCheck.blocked) {
+    return { ok: false, error: domainCheck.reason ?? "Disposable or temporary email providers are not permitted." };
+  }
+  const emailRl = consumeRateLimit(emailDispatchKey(rawEmail), EMAIL_DISPATCH_RULE);
+  if (!emailRl.allowed) {
+    return { ok: false, error: rateLimitMessage(emailRl) };
+  }
+  const domainRl = consumeRateLimit(emailDomainKey(domainCheck.domain), DOMAIN_SIGNUP_RULE);
+  if (!domainRl.allowed) {
+    return { ok: false, error: rateLimitMessage(domainRl) };
   }
   if (rawPassword.length < 8) {
     return { ok: false, error: "Password must be at least 8 characters." };
@@ -1216,13 +1275,21 @@ export async function v6InstantRegisterVerifyAction(
   _prev: ActionResult<{ redirectTo: string }> | null,
   formData: FormData,
 ): Promise<ActionResult<{ redirectTo: string }>> {
+  if (MAINTENANCE_MODE) {
+    return {
+      ok: false,
+      error: "Aeros Pay is temporarily unavailable due to scheduled upgrades. Registrations are paused.",
+    };
+  }
+
   const rlKey = await registerKey();
   const rl = consumeRateLimit(rlKey, REGISTER_RULE);
   if (!rl.allowed) {
     return { ok: false, error: rateLimitMessage(rl) };
   }
 
-  const rawEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const inputEmail = String(formData.get("email") || "").trim().toLowerCase();
+  const rawEmail = canonicalizeEmail(inputEmail);
   const rawUsername = String(formData.get("username") || "").trim().toLowerCase();
   const rawPassword = String(formData.get("password") || "");
   const rawCode = String(formData.get("code") || "").trim();
@@ -1231,11 +1298,19 @@ export async function v6InstantRegisterVerifyAction(
   if (!/^[a-z0-9_]{3,24}$/.test(rawUsername)) {
     return { ok: false, error: "Invalid username." };
   }
+  if (isBlockedEmailDomain(rawEmail).blocked) {
+    return { ok: false, error: "Disposable or temporary email providers are not permitted." };
+  }
   if (!/^\d{8}$/.test(rawCode)) {
     return { ok: false, error: "Please enter the 8-digit verification code." };
   }
   if (rawPassword.length < 8) {
     return { ok: false, error: "Password must be at least 8 characters." };
+  }
+
+  const verifyRl = consumeRateLimit(await verifyCodeKey(rawEmail), VERIFY_CODE_RULE);
+  if (!verifyRl.allowed) {
+    return { ok: false, error: rateLimitMessage(verifyRl) };
   }
 
   try {
@@ -1244,6 +1319,9 @@ export async function v6InstantRegisterVerifyAction(
     const verified = await verifyEmailCode({ email: rawEmail, code: rawCode });
     if (!verified.ok) {
       return { ok: false, error: verified.error ?? "Invalid or expired verification code." };
+    }
+    if (verified.username && verified.username !== rawUsername) {
+      return { ok: false, error: "Username does not match the verification request." };
     }
 
     const passwordHash = await hashSecret(rawPassword);
@@ -1390,7 +1468,8 @@ export async function v6InstantRegisterVerifyAction(
       sessionEpoch: newUser.sessionEpoch,
     });
 
-    resetRateLimit(rlKey);
+    // Intentionally do NOT reset the per-IP registration rate limit on instant signup
+    // to prevent rapid Sybil multi-account creation and welcome/referral bonus farming.
     return { ok: true, data: { redirectTo: "/dashboard" } };
   } catch (err: unknown) {
     if (isUniqueViolation(err)) {

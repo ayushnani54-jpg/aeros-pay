@@ -3174,6 +3174,55 @@ export const friendships = pgTable(
 
 export type Friendship = typeof friendships.$inferSelect;
 
+// --- V6.3.3: Official Notices & Warnings System -----------------------------
+export const noticesWarnings = pgTable(
+  "notices_warnings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    referenceNumber: varchar("reference_number", { length: 32 }).notNull().unique(),
+    kind: varchar("kind", { length: 16 }).notNull(),
+    severity: varchar("severity", { length: 20 }).notNull().default("INFO"),
+    category: varchar("category", { length: 40 }).notNull().default("GENERAL"),
+    issuerType: varchar("issuer_type", { length: 16 }).notNull(),
+    issuerId: uuid("issuer_id"),
+    issuerUsername: varchar("issuer_username", { length: 64 }).notNull(),
+    issuerLabel: varchar("issuer_label", { length: 120 }).notNull(),
+    recipientType: varchar("recipient_type", { length: 16 }).notNull(),
+    recipientId: uuid("recipient_id").notNull(),
+    recipientUsername: varchar("recipient_username", { length: 64 }).notNull(),
+    recipientLabel: varchar("recipient_label", { length: 120 }).notNull(),
+    subject: varchar("subject", { length: 140 }).notNull(),
+    body: text("body").notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("ACTIVE"),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    acknowledgedByUserId: uuid("acknowledged_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    revokedReason: text("revoked_reason"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ([
+    index("notices_warnings_recipient_idx").on(t.recipientType, t.recipientId, t.status, t.createdAt),
+    index("notices_warnings_issuer_idx").on(t.issuerType, t.issuerId, t.createdAt),
+    index("notices_warnings_status_idx").on(t.status, t.createdAt),
+    check("notices_warnings_kind_valid", sql`${t.kind} IN ('NOTICE', 'WARNING')`),
+    check(
+      "notices_warnings_severity_valid",
+      sql`${t.severity} IN ('INFO', 'CAUTION', 'WARNING', 'FINAL_WARNING')`,
+    ),
+    check("notices_warnings_issuer_type_valid", sql`${t.issuerType} IN ('GOVERNMENT', 'COMPANY', 'USER')`),
+    check("notices_warnings_recipient_type_valid", sql`${t.recipientType} IN ('USER', 'COMPANY')`),
+    check(
+      "notices_warnings_status_valid",
+      sql`${t.status} IN ('ACTIVE', 'ACKNOWLEDGED', 'RESOLVED', 'REVOKED')`,
+    ),
+  ]),
+);
+
+export type NoticeWarning = typeof noticesWarnings.$inferSelect;
+
 
 
 

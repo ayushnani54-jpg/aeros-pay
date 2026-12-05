@@ -176,12 +176,6 @@ export default async function HomePage() {
               <ThemeToggle />
             </div>
             <Link
-              href="/preview"
-              className="btn btn-secondary hidden min-h-[40px] items-center whitespace-nowrap px-3.5 py-1.5 text-sm sm:inline-flex"
-            >
-              Preview
-            </Link>
-            <Link
               href="/login"
               className="btn btn-secondary inline-flex min-h-[44px] items-center whitespace-nowrap px-2.5 py-2 text-xs sm:min-h-[40px] sm:px-3.5 sm:text-sm"
             >
@@ -230,12 +224,6 @@ export default async function HomePage() {
                     className="btn btn-secondary inline-flex min-h-[44px] items-center px-6 py-2.5 text-base"
                   >
                     Access Existing Wallet
-                  </Link>
-                  <Link
-                    href="/preview"
-                    className="px-2 text-sm font-medium text-muted underline underline-offset-4 transition-colors hover:text-foreground sm:hidden"
-                  >
-                    Preview Economy <span aria-hidden="true">→</span>
                   </Link>
                   <a
                     href="#how-it-works"

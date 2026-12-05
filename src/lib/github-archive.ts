@@ -454,11 +454,21 @@ const FORBIDDEN_SECRET_KEYS = new Set([
   "password_hash",
   "securitycodehash",
   "security_code_hash",
+  "accesspathcode",
+  "access_path_code",
+  "codehash",
+  "code_hash",
   "github_archive_token",
+  "auth_secret",
   "session_secret",
   "sessiontoken",
   "session_token",
   "cron_secret",
+  "gmail_app_password",
+  "smtp_pass",
+  "resend_api_key",
+  "pixelized_gems_github_pat",
+  "pixelized_gems_control_code",
 ]);
 
 /**

@@ -49,9 +49,12 @@ export function calculatePartnershipSplit(params: {
   initiatorPayout: number;
   partnerPayout: number;
 } {
-  const gross = Math.trunc(params.grossAmount);
-  if (gross < 1) {
-    throw new PartnershipError("Gross settlement amount must be at least 1 Aeros.");
+  if (!Number.isInteger(params.grossAmount) || !Number.isSafeInteger(params.grossAmount)) {
+    throw new PartnershipError("Gross settlement amount must be a whole integer of Aeros.");
+  }
+  const gross = params.grossAmount;
+  if (gross < 1 || gross > 2_147_483_647) {
+    throw new PartnershipError("Gross settlement amount must be between 1 and 2,147,483,647 Aeros.");
   }
   const initBp = params.initiatorShareBp ?? DEFAULT_PARTNERSHIP_SHARE_BP;
   const partBp = params.partnerShareBp ?? DEFAULT_PARTNERSHIP_SHARE_BP;
@@ -271,25 +274,28 @@ export async function executePartnershipSettlement(params: {
       );
     }
 
-    const [initiatorComp] = await tx
-      .select()
-      .from(companies)
-      .where(eq(companies.id, partnership.initiatorCompanyId))
-      .for("update");
-    const [partnerComp] = await tx
-      .select()
-      .from(companies)
-      .where(eq(companies.id, partnership.partnerCompanyId))
-      .for("update");
+    // Lock both company rows in deterministic ID order to prevent deadlocks
+    const orderedIds = [partnership.initiatorCompanyId, partnership.partnerCompanyId].sort();
+    const lockedCompanies = new Map<string, typeof companies.$inferSelect>();
+    for (const cid of orderedIds) {
+      const [row] = await tx
+        .select()
+        .from(companies)
+        .where(eq(companies.id, cid))
+        .for("update");
+      if (row) lockedCompanies.set(cid, row);
+    }
+    const initiatorComp = lockedCompanies.get(partnership.initiatorCompanyId);
+    const partnerComp = lockedCompanies.get(partnership.partnerCompanyId);
 
     if (!initiatorComp || !partnerComp) {
       throw new PartnershipError("Partner companies not found.");
     }
-    if (
-      initiatorComp.ownerUserId !== params.actorUserId &&
-      partnerComp.ownerUserId !== params.actorUserId
-    ) {
-      throw new PartnershipError("Unauthorized to execute settlement for this partnership.");
+    // Security: Only the initiator company's owner (whose wallet is debited) may execute settlement.
+    if (initiatorComp.ownerUserId !== params.actorUserId) {
+      throw new PartnershipError(
+        "Only the revenue-holding initiator company owner may execute a partnership settlement.",
+      );
     }
 
     const split = calculatePartnershipSplit({

@@ -188,6 +188,11 @@ export async function runIdempotent<T>(params: {
 
     if (!existing) continue; // purged underneath us — try to claim again
 
+    if (existing.actorType !== actor.type || existing.actorId !== actor.id) {
+      throw new IdempotencyConflictError(
+        "This idempotency key belongs to a different account.",
+      );
+    }
     if (existing.scope !== scope) {
       throw new IdempotencyConflictError(
         "This idempotency key was already used for a different action.",

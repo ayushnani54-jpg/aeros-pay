@@ -1369,6 +1369,40 @@ export const startManualArchiveJobSchema = z.object({
   category: z.string().trim().optional().or(z.literal("")),
 });
 
+export const issueNoticeWarningSchema = z.object({
+  recipientType: z.enum(["USER", "COMPANY"]),
+  recipientUsername: z
+    .string()
+    .trim()
+    .min(2, "Recipient @username is required.")
+    .max(64, "Recipient @username is too long.")
+    .transform((v) => v.toLowerCase().replace(/^@/, "")),
+  kind: z.enum(["NOTICE", "WARNING"]),
+  severity: z.enum(["INFO", "CAUTION", "WARNING", "FINAL_WARNING"]).default("INFO"),
+  category: z
+    .enum(["GENERAL", "COMPLIANCE", "PAYMENT", "CONDUCT", "DISPUTE", "POLICY"])
+    .default("GENERAL"),
+  subject: z
+    .string()
+    .trim()
+    .min(3, "Subject must be at least 3 characters.")
+    .max(120, "Subject cannot exceed 120 characters."),
+  body: z
+    .string()
+    .trim()
+    .min(10, "Message must be at least 10 characters.")
+    .max(1500, "Message cannot exceed 1,500 characters."),
+});
+
+export const acknowledgeNoticeSchema = z.object({
+  noticeId: z.string().uuid("Invalid notice ID."),
+});
+
+export const revokeNoticeSchema = z.object({
+  noticeId: z.string().uuid("Invalid notice ID."),
+  reason: z.string().trim().max(300, "Revocation reason cannot exceed 300 characters.").optional().or(z.literal("")),
+});
+
 
 
 

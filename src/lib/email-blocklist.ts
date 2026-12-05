@@ -60,7 +60,62 @@ const BLOCKED_EMAIL_DOMAINS = new Set<string>([
   "addy.io",
   "duck.com",
   "cock.li",
+  // Additional high-abuse disposable / temporary mail domains
+  "mail.tm",
+  "guerrillamail.info",
+  "guerrillamail.de",
+  "guerrillamail.biz",
+  "temp-mail.com",
+  "10mail.org",
+  "inboxkitten.com",
+  "mailnesia.com",
+  "trashmail.me",
+  "disposablemail.com",
+  "spam4.me",
+  "mailpoof.com",
+  "emailfake.com",
+  "crazymailing.com",
+  "tempr.email",
+  "tmailor.com",
+  "mohmal.in",
+  "yopmail.gq",
+  "getairmail.com",
+  "mailtemp.org",
+  "tempinbox.com",
 ]);
+
+/**
+ * Canonicalizes an email address to stop Sybil / multi-account farming:
+ * - Lowercases & trims
+ * - Maps `googlemail.com` -> `gmail.com`
+ * - Strips `+subaddress` tags (e.g. `user+promo2@gmail.com` -> `user@gmail.com`)
+ * - Removes dots in the local part for Gmail/Googlemail (`u.s.e.r@gmail.com` -> `user@gmail.com`)
+ */
+export function canonicalizeEmail(email: string): string {
+  const normalized = email.trim().toLowerCase();
+  const atIndex = normalized.lastIndexOf("@");
+  if (atIndex <= 0) return normalized;
+
+  let local = normalized.slice(0, atIndex);
+  let domain = normalized.slice(atIndex + 1);
+
+  if (domain === "googlemail.com") {
+    domain = "gmail.com";
+  }
+
+  // Strip +subaddress tags on all providers to stop bonus/promo farming via aliases
+  const plusIndex = local.indexOf("+");
+  if (plusIndex > 0) {
+    local = local.slice(0, plusIndex);
+  }
+
+  // Gmail ignores dots in the local part
+  if (domain === "gmail.com") {
+    local = local.replace(/\./g, "");
+  }
+
+  return `${local}@${domain}`;
+}
 
 export function isBlockedEmailDomain(email: string): {
   blocked: boolean;
@@ -76,7 +131,12 @@ export function isBlockedEmailDomain(email: string): {
   if (!domain || !domain.includes(".")) {
     return { blocked: true, domain, reason: "Invalid email domain." };
   }
-  if (BLOCKED_EMAIL_DOMAINS.has(domain)) {
+  // Reject direct matches AND any subdomain of a blocked disposable/alias provider
+  // (e.g., `sub.mailinator.com` or `a.yopmail.com`).
+  const isBlocked =
+    BLOCKED_EMAIL_DOMAINS.has(domain) ||
+    Array.from(BLOCKED_EMAIL_DOMAINS).some((blocked) => domain.endsWith(`.${blocked}`));
+  if (isBlocked) {
     return {
       blocked: true,
       domain,

@@ -12,6 +12,7 @@ const PRIMARY_NAV = [
   { href: "/gov/codes", label: "Codes & Apps" },
   { href: "/gov/treasury", label: "Treasury & Tax", matchPrefix: "/gov/tax" },
   { href: "/gov/companies", label: "Companies" },
+  { href: "/gov/notices", label: "Notices & Warnings" },
   { href: "/gov/control-room", label: "Control Room" },
 ];
 
@@ -35,6 +36,7 @@ const MORE_GROUPS = [
     title: "System & Integrations",
     items: [
       { href: "/gov/pixelized-gems", label: "Pixelized Gems" },
+      { href: "/gov/notices", label: "Notices & Warnings" },
       { href: "/gov/support", label: "Support Desk" },
       { href: "/gov/updates", label: "Updates" },
       { href: "/gov/archive", label: "Archive Center" },

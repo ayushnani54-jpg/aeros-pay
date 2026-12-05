@@ -93,6 +93,14 @@ export const AEROS_FAQS: FaqItem[] = [
       "Open Aeros Media and switch to the Citizens tab (or visit People & Friends) to browse verified citizens with Government members listed at the top. You can also send or accept friend requests directly from any citizen's profile page. Companies are business entities and cannot be added as friends.",
   },
   {
+    id: "official-notices-warnings",
+    category: "Top Relevant",
+    isTopRelevant: true,
+    question: "What are Official Notices & Warnings?",
+    answer:
+      "The Notices & Warnings Center (/notices) lets Government, approved Companies, and active Citizens issue formal notices or warnings with clear severity levels (Info, Caution, Warning, and Government-only Final Warning). Recipients are alerted with an active banner for unacknowledged Government warnings and can acknowledge notices directly.",
+  },
+  {
     id: "signup-bonus-cap",
     category: "Account & Verification",
     question: "Do all new accounts receive a welcome Aeros allocation?",

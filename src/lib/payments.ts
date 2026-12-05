@@ -36,6 +36,8 @@ import {
   type WalletRef,
 } from "./wallets";
 
+const MAX_PG_INT_AEROS = 2_147_483_647;
+
 export class PaymentError extends Error {
   constructor(message: string) {
     super(message);
@@ -207,8 +209,11 @@ export async function transferInTx(
 ): Promise<TransferResult> {
   const { from, to, amount } = options;
 
-  if (!Number.isInteger(amount) || amount < MIN_TRANSACTION_AMOUNT) {
+  if (!Number.isSafeInteger(amount) || amount < MIN_TRANSACTION_AMOUNT) {
     throw new PaymentError(`Minimum payment is ${MIN_TRANSACTION_AMOUNT} Aeros.`);
+  }
+  if (amount > MAX_PG_INT_AEROS) {
+    throw new PaymentError(`Maximum single payment is ${MAX_PG_INT_AEROS.toLocaleString()} Aeros.`);
   }
   if (sameWallet(from, to)) {
     throw new PaymentError("You cannot send Aeros to yourself.");
@@ -567,8 +572,11 @@ export async function quotePayment(params: {
   netAmount: number;
   taxRateBp: number;
 }> {
-  if (!Number.isInteger(params.amount) || params.amount < MIN_TRANSACTION_AMOUNT) {
+  if (!Number.isSafeInteger(params.amount) || params.amount < MIN_TRANSACTION_AMOUNT) {
     throw new PaymentError(`Minimum payment is ${MIN_TRANSACTION_AMOUNT} Aeros.`);
+  }
+  if (params.amount > MAX_PG_INT_AEROS) {
+    throw new PaymentError(`Maximum single payment is ${MAX_PG_INT_AEROS.toLocaleString()} Aeros.`);
   }
 
   const { wallet, payee } = await resolvePayeeRef(db, params);

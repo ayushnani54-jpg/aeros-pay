@@ -140,6 +140,7 @@ export function HamburgerMenu({
                     <MenuLink href="/games" label="Games Hub" onClose={closeDrawer} />
                     <MenuLink href="/transactions" label="Activity & Ledger" onClose={closeDrawer} />
                     <MenuLink href="/notifications" label="Notifications & Updates" onClose={closeDrawer} />
+                    <MenuLink href="/notices" label="Notices & Warnings" onClose={closeDrawer} />
                     {hasCompany && (
                       <MenuLink href="/my-company" label="My Company" onClose={closeDrawer} />
                     )}

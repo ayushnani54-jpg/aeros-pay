@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.3";
+export const CURRENT_PLATFORM_VERSION = "6.3.4";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.4",
+    title: "Aeros Pay V6.3.4 — Official Notices & Warnings + Security Hardening",
+    releaseDate: "December 2026",
+    tagline:
+      "Introducing the Official Notices & Warnings Center (/notices), stronger anti-spam & payment security protections, and a cleaner mobile landing header.",
+    highlights: [
+      "Official Notices & Warnings (/notices): Send and acknowledge formal notices and warnings across Citizens, Companies, and Government, with an instant alert banner for active Government warnings.",
+      "Cleaner Landing Header: Streamlined public landing navigation so the Aeros Pay logo stays crisp on every screen size.",
+      "Stronger Payment & Anti-Abuse Protections: Enhanced partnership settlement controls, idempotency verification, and multi-account anti-spam defenses.",
+    ],
+  },
   {
     version: "6.3.3",
     title: "Aeros Pay V6.3.3 — Smooth Payment Flow, Air-Burst & Citizens Directory",

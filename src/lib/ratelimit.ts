@@ -161,6 +161,24 @@ export const REGISTER_RULE: RateLimitRule = { limit: 6, windowMs: 10 * 60_000 };
  */
 export const FINANCIAL_RULE: RateLimitRule = { limit: 30, windowMs: 60_000 };
 
+/** 8-digit verification code guesses per (IP + email). */
+export const VERIFY_CODE_RULE: RateLimitRule = { limit: 5, windowMs: 10 * 60_000 };
+
+/** Verification email dispatches per canonical email address. */
+export const EMAIL_DISPATCH_RULE: RateLimitRule = { limit: 3, windowMs: 15 * 60_000 };
+
+/** Signups/applications per email domain to blunt coordinated domain-level spam. */
+export const DOMAIN_SIGNUP_RULE: RateLimitRule = { limit: 15, windowMs: 60 * 60_000 };
+
+/** Promo code redemption attempts per IP to stop multi-account brute forcing. */
+export const PROMO_IP_RULE: RateLimitRule = { limit: 15, windowMs: 15 * 60_000 };
+
+/** Non-Government notice/warning issuance quota per actor per hour. */
+export const NOTICE_RULE: RateLimitRule = { limit: 10, windowMs: 60 * 60_000 };
+
+/** Per-(sender, recipient) cooldown to prevent targeted warning-bombing. */
+export const NOTICE_PAIR_RULE: RateLimitRule = { limit: 1, windowMs: 15 * 60_000 };
+
 // ---------------------------------------------------------------------------
 // Keys
 // ---------------------------------------------------------------------------
@@ -174,14 +192,31 @@ export const FINANCIAL_RULE: RateLimitRule = { limit: 30, windowMs: 60_000 };
  * own budget into more buckets — it cannot consume anyone else's, because the
  * key is per-identifier and a bucket only ever counts against itself.
  */
+/**
+ * Extracts a hardened client identifier prioritizing platform-set headers
+ * (`x-vercel-forwarded-for`, `cf-connecting-ip`, `x-real-ip`) over the
+ * client-spoofable left-most `x-forwarded-for` entry. When falling back to
+ * `x-forwarded-for`, uses the right-most proxy-appended IP to prevent trivial
+ * header spoofing (`X-Forwarded-For: random-ip`).
+ */
 export async function clientKey(): Promise<string> {
   const h = await headers();
+  const vercelIp = h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  const cfIp = h.get("cf-connecting-ip")?.trim();
+  const realIp = h.get("x-real-ip")?.trim();
+  let fallbackXff: string | undefined;
   const forwarded = h.get("x-forwarded-for");
-  const first = forwarded?.split(",")[0]?.trim();
-  const real = h.get("x-real-ip")?.trim();
-  const candidate = first || real || "unknown";
-  // Bound the length so a huge header cannot bloat a map key.
-  return candidate.slice(0, 64);
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    // Right-most entry is appended by the trusted reverse proxy.
+    fallbackXff = parts.length > 0 ? parts[parts.length - 1] : undefined;
+  }
+  const candidate = (vercelIp || cfIp || realIp || fallbackXff || "unknown").toLowerCase();
+  // Bound the length and strip whitespace/control chars so headers cannot bloat or split keys.
+  return candidate.replace(/[^a-f0-9.:_-]/gi, "").slice(0, 64) || "unknown";
 }
 
 /** Key for a login attempt: the client AND the account being tried, so one
@@ -192,6 +227,35 @@ export async function loginKey(username: string): Promise<string> {
 
 export async function registerKey(): Promise<string> {
   return `register:${await clientKey()}`;
+}
+
+export function emailDispatchKey(canonicalEmail: string): string {
+  return `email-dispatch:${canonicalEmail.slice(0, 128).toLowerCase()}`;
+}
+
+export function emailDomainKey(domain: string): string {
+  return `email-domain:${domain.slice(0, 128).toLowerCase()}`;
+}
+
+export async function verifyCodeKey(canonicalEmail: string): Promise<string> {
+  return `verify-code:${await clientKey()}:${canonicalEmail.slice(0, 128).toLowerCase()}`;
+}
+
+export async function promoIpKey(): Promise<string> {
+  return `promo-ip:${await clientKey()}`;
+}
+
+export function noticeKey(issuerType: string, issuerId: string): string {
+  return `notice:${issuerType}:${issuerId}`;
+}
+
+export function noticePairKey(
+  issuerType: string,
+  issuerId: string,
+  recipientType: string,
+  recipientUsername: string,
+): string {
+  return `notice-pair:${issuerType}:${issuerId}:${recipientType}:${recipientUsername.trim().toLowerCase().replace(/^@/, "").slice(0, 64)}`;
 }
 
 /** Key for a financial action: the acting WALLET, established from the

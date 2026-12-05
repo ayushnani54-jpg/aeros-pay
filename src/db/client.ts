@@ -504,6 +504,36 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "image_expires_at" timestamp with time zone`,
   `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "duration_days" integer DEFAULT 30 NOT NULL`,
   `ALTER TABLE "marketplace_offers" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone`,
+  `CREATE SEQUENCE IF NOT EXISTS "public"."notice_warning_number_seq" START WITH 1 INCREMENT BY 1`,
+  `CREATE TABLE IF NOT EXISTS "notices_warnings" (
+    "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+    "reference_number" varchar(32) NOT NULL UNIQUE,
+    "kind" varchar(16) NOT NULL,
+    "severity" varchar(20) DEFAULT 'INFO' NOT NULL,
+    "category" varchar(40) DEFAULT 'GENERAL' NOT NULL,
+    "issuer_type" varchar(16) NOT NULL,
+    "issuer_id" uuid,
+    "issuer_username" varchar(64) NOT NULL,
+    "issuer_label" varchar(120) NOT NULL,
+    "recipient_type" varchar(16) NOT NULL,
+    "recipient_id" uuid NOT NULL,
+    "recipient_username" varchar(64) NOT NULL,
+    "recipient_label" varchar(120) NOT NULL,
+    "subject" varchar(140) NOT NULL,
+    "body" text NOT NULL,
+    "status" varchar(20) DEFAULT 'ACTIVE' NOT NULL,
+    "acknowledged_at" timestamp with time zone,
+    "acknowledged_by_user_id" uuid REFERENCES "users"("id") ON DELETE SET NULL,
+    "resolved_at" timestamp with time zone,
+    "revoked_reason" text,
+    "created_at" timestamp with time zone DEFAULT now() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT now() NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS "notices_warnings_recipient_idx" ON "notices_warnings" ("recipient_type", "recipient_id", "status", "created_at")`,
+  `CREATE INDEX IF NOT EXISTS "notices_warnings_issuer_idx" ON "notices_warnings" ("issuer_type", "issuer_id", "created_at")`,
+  `CREATE INDEX IF NOT EXISTS "notices_warnings_status_idx" ON "notices_warnings" ("status", "created_at")`,
+  `CREATE INDEX IF NOT EXISTS "notices_warnings_gov_active_idx" ON "notices_warnings" ("recipient_type", "recipient_id") WHERE "issuer_type" = 'GOVERNMENT' AND "status" = 'ACTIVE'`,
+  `CREATE INDEX IF NOT EXISTS "notices_warnings_prune_eligible_idx" ON "notices_warnings" ("acknowledged_at") WHERE "issuer_type" <> 'GOVERNMENT' AND "status" = 'ACKNOWLEDGED'`,
 ];
 
 async function runV5AutoMigrationInternal(): Promise<void> {
@@ -532,11 +562,11 @@ async function runV5AutoMigrationInternal(): Promise<void> {
       SELECT count(*)::text AS cnt
       FROM information_schema.tables
       WHERE table_schema = 'public'
-        AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions', 'pending_applications')
+        AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions', 'pending_applications', 'notices_warnings')
     `);
 
     const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 4;
-    const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 12;
+    const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 13;
 
     if (!hasCols || !hasTables) {
       try {

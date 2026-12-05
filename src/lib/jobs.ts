@@ -9,7 +9,7 @@ import {
   type Job,
   type JobApplication,
 } from "@/db/schema";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { recordAudit } from "./audit";
 import { transferInTx } from "./payments";
 import { companyWallet, governmentWallet, userWallet } from "./wallets";
@@ -352,13 +352,14 @@ export async function listPublicJobs(limit = 50): Promise<
     new Set(allJobs.map((j) => j.employerCompanyId).filter((id): id is string => Boolean(id))),
   );
   const compMap = new Map<string, { name: string; username: string }>();
-  for (const cid of compIds) {
-    const [c] = await db
-      .select({ name: companies.name, username: companies.username })
+  if (compIds.length > 0) {
+    const compRows = await db
+      .select({ id: companies.id, name: companies.name, username: companies.username })
       .from(companies)
-      .where(eq(companies.id, cid))
-      .limit(1);
-    if (c) compMap.set(cid, c);
+      .where(inArray(companies.id, compIds));
+    for (const c of compRows) {
+      compMap.set(c.id, { name: c.name, username: c.username });
+    }
   }
 
   return allJobs.map((j) => {

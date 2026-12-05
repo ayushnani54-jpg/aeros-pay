@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { getActingContext } from "@/lib/auth";
 import { UserBottomNav, UserNavbar } from "@/components/user-nav";
+import Link from "next/link";
 import { getUnreadNotificationCount } from "@/lib/queries";
+import { getActiveGovWarningCountForUser } from "@/lib/notices";
 import { effectiveUserStatus, formatSuspensionRemaining } from "@/lib/status";
 import { formatDateTime } from "@/lib/datetime";
 import { GlobalActionFeedbackProvider } from "@/components/v5/action-feedback";
@@ -18,8 +20,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // A banned account keeps its data but cannot use the app at all (spec §9).
   if (status === "BANNED") redirect("/banned");
 
-  const [unreadCount] = await Promise.all([
+  const ownedCompanyIds = ctx.availableCompanies.map((c) => c.id);
+  const [unreadCount, activeGovWarnings] = await Promise.all([
     getUnreadNotificationCount(user.id),
+    getActiveGovWarningCountForUser(user.id, ownedCompanyIds).catch(() => 0),
   ]);
   const hasCompany = ctx.availableCompanies.length > 0;
 
@@ -36,6 +40,24 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       />
 
       <GlobalActionFeedbackProvider>
+        {activeGovWarnings > 0 && (
+          <div
+            role="alert"
+            className="border-b border-rose-500/40 bg-rose-950/90 px-4 py-2.5 text-center text-xs font-medium text-rose-100 sm:text-sm"
+          >
+            <span>
+              You have {activeGovWarnings} unacknowledged official Government{" "}
+              {activeGovWarnings === 1 ? "notice or warning" : "notices or warnings"}.
+            </span>{" "}
+            <Link
+              href="/notices"
+              className="ml-1 inline-block font-semibold underline underline-offset-4 hover:text-white"
+            >
+              Review &amp; Acknowledge →
+            </Link>
+          </div>
+        )}
+
         {status === "SUSPENDED" && (
           <div className="bg-[#fff6e0] px-4 py-2 text-center text-sm font-medium text-[#8a5a00]">
             Your account is suspended

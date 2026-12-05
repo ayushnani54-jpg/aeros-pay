@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireActiveMember, requireGovernment } from "@/lib/auth";
-import { consumeRateLimit, rateLimitMessage } from "@/lib/ratelimit";
+import { consumeRateLimit, promoIpKey, PROMO_IP_RULE, rateLimitMessage } from "@/lib/ratelimit";
 import {
   createPromoCode,
   PromoCodeError,
@@ -123,6 +123,9 @@ export async function redeemPromoCodeAction(
       error: err instanceof Error ? err.message : "Active member authorization required.",
     };
   }
+
+  const ipRl = consumeRateLimit(await promoIpKey(), PROMO_IP_RULE);
+  if (!ipRl.allowed) return { ok: false, error: rateLimitMessage(ipRl) };
 
   const rl = consumeRateLimit(`promo-redeem:${user.id}`, { limit: 10, windowMs: 15 * 60_000 });
   if (!rl.allowed) return { ok: false, error: rateLimitMessage(rl) };
