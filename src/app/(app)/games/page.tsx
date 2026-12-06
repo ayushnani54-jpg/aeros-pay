@@ -5,7 +5,7 @@ import { AerosLogo } from "@/components/logo";
 import { getActingContext } from "@/lib/auth";
 import { listPromoRedemptionsForUser } from "@/lib/promo-codes";
 import { fetchPixelizedGemsGames } from "@/lib/pixelized-gems";
-import { isBridgeConfigured } from "@/lib/pixelized-gems-bridge";
+import { isPixelizedGemsLinkingConfigured } from "@/lib/pixelized-gems-bridge";
 import {
   PIXELIZED_GEMS_PUBLIC_URL,
   getCollabRemainingLabel,
@@ -22,7 +22,7 @@ export default async function CitizenGamesPage({
   const ctx = await getActingContext();
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const bridgeError = resolvedSearchParams.bridgeError;
-  const bridgeConfigured = isBridgeConfigured();
+  const bridgeConfigured = isPixelizedGemsLinkingConfigured();
   const [games, recentRedemptions] = await Promise.all([
     fetchPixelizedGemsGames(),
     ctx ? listPromoRedemptionsForUser(ctx.user.id).catch(() => []) : Promise.resolve([]),

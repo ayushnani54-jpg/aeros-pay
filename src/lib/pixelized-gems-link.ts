@@ -5,6 +5,8 @@ import { users } from "@/db/schema";
 import { PIXELIZED_GEMS_PUBLIC_URL } from "@/lib/collab";
 import {
   BridgeConfigError,
+  getPixelizedGemsControlCode,
+  isBridgeConfigured,
   signPixelizedGemsLinkToken,
 } from "@/lib/pixelized-gems-bridge";
 import { effectiveUserStatus } from "@/lib/status";
@@ -104,26 +106,38 @@ export async function linkCitizenToPixelizedGems(params: {
     };
   }
 
-  let linkToken: string;
-  try {
-    linkToken = signPixelizedGemsLinkToken({
-      aerosUserId: user.id,
-      aerosUsername: user.username,
-      aerosBalance: user.balance,
-      returnUrl: "https://aerospay.vercel.app/games",
-    });
-  } catch (err) {
-    if (err instanceof BridgeConfigError) {
+  let linkToken: string | null = null;
+  let controlCode = "";
+
+  if (isBridgeConfigured()) {
+    try {
+      linkToken = signPixelizedGemsLinkToken({
+        aerosUserId: user.id,
+        aerosUsername: user.username,
+        aerosBalance: user.balance,
+        returnUrl: "https://aerospay.vercel.app/games",
+      });
+    } catch (err) {
+      if (err instanceof BridgeConfigError) {
+        linkToken = null;
+      } else {
+        return {
+          ok: false,
+          message: "Could not initialize Pixelized Gems verification token.",
+        };
+      }
+    }
+  }
+
+  if (!linkToken) {
+    controlCode = getPixelizedGemsControlCode();
+    if (!controlCode) {
       return {
         ok: false,
         message:
           "Pixelized Gems account linking is temporarily unavailable while bridge configuration is pending.",
       };
     }
-    return {
-      ok: false,
-      message: "Could not initialize Pixelized Gems verification token.",
-    };
   }
 
   const baseUrl = PIXELIZED_GEMS_PUBLIC_URL.replace(/\/+$/, "");
@@ -131,18 +145,35 @@ export async function linkCitizenToPixelizedGems(params: {
 
   let response: Response;
   try {
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+      "User-Agent": "Aeros-Pay-Bridge",
+    };
+    if (controlCode) {
+      headers["x-pg-control-code"] = controlCode;
+    }
+
+    const requestBody = linkToken
+      ? {
+          action: "connect",
+          linkToken,
+          username: cleanUsername,
+          password,
+        }
+      : {
+          action: "connect",
+          aerosUserId: user.id,
+          aerosUsername: user.username,
+          aerosBalance: Math.trunc(user.balance),
+          returnUrl: "https://aerospay.vercel.app/games",
+          username: cleanUsername,
+          password,
+        };
+
     response = await doFetch(`${baseUrl}/api/link-aeros`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": "Aeros-Pay-Bridge",
-      },
-      body: JSON.stringify({
-        action: "connect",
-        linkToken,
-        username: cleanUsername,
-        password,
-      }),
+      headers,
+      body: JSON.stringify(requestBody),
       signal: AbortSignal.timeout(12_000),
       cache: "no-store",
     });

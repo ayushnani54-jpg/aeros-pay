@@ -25,8 +25,16 @@ export function getBridgeSecret(): string {
   return (process.env.AEROS_PAY_BRIDGE_SECRET || "").trim();
 }
 
+export function getPixelizedGemsControlCode(): string {
+  return (process.env.PIXELIZED_GEMS_CONTROL_CODE || "").trim();
+}
+
 export function isBridgeConfigured(): boolean {
   return getBridgeSecret().length > 0;
+}
+
+export function isPixelizedGemsLinkingConfigured(): boolean {
+  return isBridgeConfigured() || getPixelizedGemsControlCode().length > 0;
 }
 
 /**
