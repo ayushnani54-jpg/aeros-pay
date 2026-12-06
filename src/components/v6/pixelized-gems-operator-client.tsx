@@ -502,7 +502,7 @@ export function PixelizedGemsOperatorClient({
                   </div>
                   <div className="mt-0.5 text-slate-400">
                     Cost: ◆ {b.diamondCost} • Drops: {b.minDiamonds}-{b.maxDiamonds} ◆ /{" "}
-                    Æ{b.minAeros}–Æ{b.maxAeros}
+                    {formatAeros(b.minAeros)}–{formatAeros(b.maxAeros)}
                   </div>
                 </div>
                 <span

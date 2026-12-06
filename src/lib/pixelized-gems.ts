@@ -83,6 +83,14 @@ const DEFAULT_GAMES: PixelizedGameItem[] = [
     thumbnail: "https://pixelizedgems.vercel.app/assets/thumbnails/dungeon-of-pokemon.jpg",
   },
   {
+    id: "dungeon-of-pokemon-part-2",
+    type: "game",
+    title: "Dungeon of Pokémon Part 2",
+    description: "Echoes of the Astral Rift — 6-region open-world 2D action RPG with wild Pokémon catching & companions.",
+    url: "https://pixelizedgems.vercel.app/games/dungeon-of-pokemon-part-2/index.html",
+    thumbnail: "https://pixelizedgems.vercel.app/assets/thumbnails/dungeon-of-pokemon-part-2.jpg",
+  },
+  {
     id: "chaoss",
     type: "game",
     title: "CHAOSS",

@@ -1,8 +1,8 @@
 import "server-only";
 import crypto from "crypto";
 import { PIXELIZED_GEMS_PUBLIC_URL } from "@/lib/collab";
+import { getCanonicalBaseUrl } from "@/lib/constants";
 
-const DEFAULT_RETURN_URL = "https://aerospay.vercel.app/games";
 const LINK_TOKEN_TTL_SECONDS = 300; // 5 minutes
 
 export class BridgeConfigError extends Error {
@@ -19,6 +19,14 @@ export interface PixelizedGemsLinkPayload {
   returnUrl: string;
   iat: number;
   exp: number;
+}
+
+export type BridgeSecretVerificationResult =
+  | { ok: true }
+  | { ok: false; status: 401 | 503; error: string };
+
+export function getDefaultPixelizedGemsReturnUrl(): string {
+  return `${getCanonicalBaseUrl()}/games`;
 }
 
 export function getBridgeSecret(): string {
@@ -41,11 +49,9 @@ export function isPixelizedGemsLinkingConfigured(): boolean {
  * Constant-time verification of the `x-pg-bridge-secret` header.
  * Fail-closed when `AEROS_PAY_BRIDGE_SECRET` is unset.
  */
-export function verifyBridgeSecret(providedSecret: string | null): {
-  ok: boolean;
-  status: 401 | 503;
-  error?: string;
-} {
+export function verifyBridgeSecret(
+  providedSecret: string | null,
+): BridgeSecretVerificationResult {
   const expected = getBridgeSecret();
   if (!expected) {
     return {
@@ -67,7 +73,7 @@ export function verifyBridgeSecret(providedSecret: string | null): {
     return { ok: false, status: 401, error: "Invalid bridge secret." };
   }
 
-  return { ok: true, status: 401 };
+  return { ok: true };
 }
 
 /**
@@ -89,7 +95,7 @@ export function signPixelizedGemsLinkToken(params: {
     aerosUserId: params.aerosUserId,
     aerosUsername: params.aerosUsername,
     aerosBalance: Math.trunc(params.aerosBalance),
-    returnUrl: params.returnUrl || DEFAULT_RETURN_URL,
+    returnUrl: params.returnUrl || getDefaultPixelizedGemsReturnUrl(),
     iat: nowSec,
     exp: nowSec + LINK_TOKEN_TTL_SECONDS,
   };
@@ -109,7 +115,7 @@ export function buildPixelizedGemsConnectUrl(params: {
   aerosBalance: number;
   returnUrl?: string;
 }): string {
-  const returnUrl = params.returnUrl || DEFAULT_RETURN_URL;
+  const returnUrl = params.returnUrl || getDefaultPixelizedGemsReturnUrl();
   const balance = Math.trunc(params.aerosBalance);
   const token = signPixelizedGemsLinkToken({
     aerosUserId: params.aerosUserId,

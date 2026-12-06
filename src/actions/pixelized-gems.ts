@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentGovernment, getCurrentUser } from "@/lib/auth";
-import { linkCitizenToPixelizedGems } from "@/lib/pixelized-gems-link";
+import { getCurrentGovernment, requireUser } from "@/lib/auth";
+import {
+  disconnectCitizenFromPixelizedGems,
+  linkCitizenToPixelizedGems,
+} from "@/lib/pixelized-gems-link";
 import {
   createLivePixelizedGemsPromo,
   toggleLivePixelizedGemsPromo,
@@ -25,10 +28,7 @@ export async function connectPixelizedGemsAccountAction(
   _prev: PixelizedActionState,
   formData: FormData,
 ): Promise<PixelizedActionState> {
-  const user = await getCurrentUser();
-  if (!user) {
-    return { ok: false, message: "Please sign in to Aeros Pay first." };
-  }
+  const user = await requireUser();
 
   const pgUsername = String(formData.get("pgUsername") || "");
   const pgPassword = String(formData.get("pgPassword") || "");
@@ -45,6 +45,21 @@ export async function connectPixelizedGemsAccountAction(
   }
 
   return result;
+}
+
+export async function disconnectPixelizedGemsAccountAction(
+  _prev: PixelizedActionState,
+  _formData: FormData,
+): Promise<PixelizedActionState> {
+  const user = await requireUser();
+  const result = await disconnectCitizenFromPixelizedGems({ userId: user.id });
+
+  if (result.ok) {
+    revalidatePath("/games");
+    revalidatePath("/profile");
+  }
+
+  return { ok: result.ok, message: result.message };
 }
 
 export async function createPixelizedGemsPromoAction(
@@ -72,7 +87,7 @@ export async function createPixelizedGemsPromoAction(
     return { ok: false, message: "Æ amount must be at least 1." };
   }
   if (rewardType === "both" && (diamondsAmount < 1 || aerosAmount < 1)) {
-    return { ok: false, message: "Both Diamonds and Aeros amounts must be at least 1." };
+    return { ok: false, message: "Both Diamonds and Æ amounts must be at least 1." };
   }
 
   const code = rawCode ? normalizePromoCode(rawCode) : generateRandomPromoCode("PGEMS");

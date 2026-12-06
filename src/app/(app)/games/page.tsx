@@ -134,11 +134,11 @@ export default async function CitizenGamesPage({
               </div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                 <div className="font-mono text-[11px] uppercase tracking-wider text-amber-300">
-                  Coming Soon
+                  Live Now · 3× Æ
                 </div>
                 <div className="mt-1 text-sm font-semibold text-white">Mystery Boxes</div>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Spend Diamonds on Mystery Boxes for bonus Diamonds &amp; Æ.
+                  Unseal Copper, Astral, or Sovereign Boxes for Diamonds &amp; up to Æ60 codes.
                 </p>
               </div>
             </div>

@@ -673,6 +673,9 @@ export const users = pgTable("users", {
   pixelizedGemsLinkedAt: timestamp("pixelized_gems_linked_at", { withTimezone: true }),
 }, (t) => ([
   uniqueIndex("users_registration_code_unique").on(t.registrationCodeId),
+  uniqueIndex("users_pixelized_gems_username_unique")
+    .on(sql`lower(${t.pixelizedGemsUsername})`)
+    .where(sql`${t.pixelizedGemsUsername} IS NOT NULL`),
   check("users_username_lowercase", sql`${t.username} = lower(${t.username})`),
   check("users_balance_nonnegative", sql`${t.balance} >= 0`),
   check("users_offline_allowance_used_nonnegative", sql`${t.offlineAllowanceUsed} >= 0`),

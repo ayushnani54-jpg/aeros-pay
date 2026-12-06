@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
   }
 
   const username = normalizeAerosUsername(
-    request.nextUrl.searchParams.get("username"),
+    request.nextUrl.searchParams.get("username") ||
+      request.nextUrl.searchParams.get("aerosUsername"),
   );
   if (!username) {
     return NextResponse.json(
@@ -25,12 +26,17 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const pgUsername = (request.nextUrl.searchParams.get("pgUsername") || "")
+    .trim()
+    .replace(/^@+/, "");
+
   await ensureV5SchemaMigrated();
   const [user] = await db
     .select({
       id: users.id,
       username: users.username,
       balance: users.balance,
+      pixelizedGemsUsername: users.pixelizedGemsUsername,
     })
     .from(users)
     .where(eq(users.username, username))
@@ -43,5 +49,25 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ balance: user.balance }, { status: 200 });
+  if (!user.pixelizedGemsUsername) {
+    return NextResponse.json(
+      { error: "Citizen account is not linked to Pixelized Gems." },
+      { status: 403 },
+    );
+  }
+
+  if (
+    pgUsername &&
+    user.pixelizedGemsUsername.toLowerCase() !== pgUsername.toLowerCase()
+  ) {
+    return NextResponse.json(
+      { error: "Linked Pixelized Gems account mismatch." },
+      { status: 403 },
+    );
+  }
+
+  return NextResponse.json(
+    { balance: user.balance, pgUsername: user.pixelizedGemsUsername },
+    { status: 200, headers: { "Cache-Control": "no-store" } },
+  );
 }

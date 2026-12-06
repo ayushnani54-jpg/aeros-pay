@@ -1,7 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { connectPixelizedGemsAccountAction } from "@/actions/pixelized-gems";
+import {
+  connectPixelizedGemsAccountAction,
+  disconnectPixelizedGemsAccountAction,
+} from "@/actions/pixelized-gems";
 
 interface PixelizedGemsConnectCardProps {
   aerosUsername: string;
@@ -18,15 +21,23 @@ export function PixelizedGemsConnectCard({
   bridgeConfigured,
   pixelizedGemsUrl,
 }: PixelizedGemsConnectCardProps) {
-  const [state, formAction, pending] = useActionState(
+  const [connectState, connectAction, connectPending] = useActionState(
     connectPixelizedGemsAccountAction,
     null,
   );
+  const [disconnectState, disconnectAction, disconnectPending] = useActionState(
+    disconnectPixelizedGemsAccountAction,
+    null,
+  );
   const [showPassword, setShowPassword] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 
-  const linkedUsername =
-    (state?.ok && state.linkedUsername ? state.linkedUsername : initialLinkedUsername) ||
-    null;
+  const wasDisconnected = Boolean(disconnectState?.ok && !connectState?.linkedUsername);
+  const linkedUsername = wasDisconnected
+    ? null
+    : (connectState?.ok && connectState.linkedUsername
+        ? connectState.linkedUsername
+        : initialLinkedUsername) || null;
 
   if (linkedUsername) {
     return (
@@ -48,14 +59,62 @@ export function PixelizedGemsConnectCard({
             ? ` Linked ${new Date(initialLinkedAt).toLocaleDateString()}.`
             : ""}
         </p>
-        {state?.ok && state.message && (
+
+        {connectState?.ok && connectState.message && (
           <p
             role="status"
             className="mt-2 rounded-lg border border-emerald-400/30 bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200"
           >
-            {state.message}
+            {connectState.message}
           </p>
         )}
+
+        {disconnectState && !disconnectState.ok && disconnectState.message && (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
+          >
+            {disconnectState.message}
+          </p>
+        )}
+
+        <div className="mt-3 border-t border-white/10 pt-3">
+          {!confirmDisconnect ? (
+            <button
+              type="button"
+              onClick={() => setConfirmDisconnect(true)}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-rose-400/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
+            >
+              Disconnect Pixelized Gems
+            </button>
+          ) : (
+            <div className="space-y-2 rounded-lg border border-rose-400/35 bg-slate-950/70 p-3">
+              <p className="text-xs leading-relaxed text-slate-200">
+                Unlink <span className="font-mono text-white">@{linkedUsername}</span> from both
+                Aeros Pay and Pixelized Gems? You can reconnect anytime.
+              </p>
+              <div className="flex gap-2">
+                <form action={disconnectAction} className="flex-1">
+                  <button
+                    type="submit"
+                    disabled={disconnectPending}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-rose-500 disabled:opacity-60"
+                  >
+                    {disconnectPending ? "Disconnecting..." : "Confirm Disconnect"}
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  disabled={disconnectPending}
+                  onClick={() => setConfirmDisconnect(false)}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
@@ -76,7 +135,16 @@ export function PixelizedGemsConnectCard({
         </p>
       </div>
 
-      <form action={formAction} className="mt-3 space-y-2.5">
+      {disconnectState?.ok && disconnectState.message && (
+        <p
+          role="status"
+          className="mt-2 rounded-lg border border-cyan-400/35 bg-cyan-500/15 px-3 py-2 text-xs text-cyan-200"
+        >
+          {disconnectState.message}
+        </p>
+      )}
+
+      <form action={connectAction} className="mt-3 space-y-2.5">
         <div>
           <label
             htmlFor="pg-connect-username"
@@ -92,9 +160,9 @@ export function PixelizedGemsConnectCard({
             minLength={3}
             maxLength={40}
             autoComplete="username"
-            disabled={!bridgeConfigured || pending}
+            disabled={!bridgeConfigured || connectPending}
             placeholder="Your Pixelized Gems username"
-            className="min-h-[42px] w-full rounded-lg border border-white/20 bg-slate-950/70 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
+            className="min-h-[44px] w-full rounded-lg border border-white/20 bg-slate-950/70 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
           />
         </div>
 
@@ -114,9 +182,9 @@ export function PixelizedGemsConnectCard({
               minLength={4}
               maxLength={100}
               autoComplete="current-password"
-              disabled={!bridgeConfigured || pending}
+              disabled={!bridgeConfigured || connectPending}
               placeholder="Your Pixelized Gems password"
-              className="min-h-[42px] w-full rounded-lg border border-white/20 bg-slate-950/70 py-2 pl-3 pr-14 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
+              className="min-h-[44px] w-full rounded-lg border border-white/20 bg-slate-950/70 py-2 pl-3 pr-14 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none disabled:opacity-60"
             />
             <button
               type="button"
@@ -129,21 +197,21 @@ export function PixelizedGemsConnectCard({
           </div>
         </div>
 
-        {state && !state.ok && state.message && (
+        {connectState && !connectState.ok && connectState.message && (
           <p
             role="alert"
             className="rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs text-rose-200"
           >
-            {state.message}
+            {connectState.message}
           </p>
         )}
 
         <button
           type="submit"
-          disabled={!bridgeConfigured || pending}
+          disabled={!bridgeConfigured || connectPending}
           className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/25 px-4 py-2.5 text-sm font-bold text-cyan-50 shadow-lg shadow-cyan-500/15 transition hover:bg-cyan-500/35 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {pending ? "Verifying & Connecting..." : "Verify & Connect Account"}
+          {connectPending ? "Verifying & Connecting..." : "Verify & Connect Account"}
         </button>
       </form>
 

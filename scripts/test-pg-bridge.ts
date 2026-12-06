@@ -62,6 +62,7 @@ async function main() {
   await ensureV5SchemaMigrated();
 
   const tempUsername = `pgtest_${crypto.randomBytes(4).toString("hex")}`;
+  const tempPgUsername = `pglinked_${crypto.randomBytes(4).toString("hex")}`;
   const [govBefore] = await db.select().from(government).limit(1);
   assert.ok(govBefore, "Government singleton must exist in Neon DB");
 
@@ -75,6 +76,8 @@ async function main() {
       status: "ACTIVE",
       accessLevel: "ACTIVE_MEMBER",
       authEmailVerified: true,
+      pixelizedGemsUsername: tempPgUsername,
+      pixelizedGemsLinkedAt: new Date(),
     })
     .returning();
 
@@ -96,7 +99,7 @@ async function main() {
     const walletRes = await walletGet(walletReq);
     assert.equal(walletRes.status, 200);
     const walletJson = await walletRes.json();
-    assert.deepEqual(walletJson, { balance: 100 });
+    assert.equal(walletJson.balance, 100);
 
     // Insufficient balance -> 402
     const insuffReq = new NextRequest("http://localhost/api/pixelized-gems/spend", {
@@ -130,7 +133,8 @@ async function main() {
     const spendRes = await spendPost(spendReq);
     assert.equal(spendRes.status, 200);
     const spendJson = await spendRes.json();
-    assert.deepEqual(spendJson, { ok: true, balance: 60 });
+    assert.equal(spendJson.ok, true);
+    assert.equal(spendJson.balance, 60);
 
     // Verify ledger row & Treasury balance
     const [txRow] = await db
@@ -153,7 +157,7 @@ async function main() {
     assert.equal(govAfter.balance, govBefore.balance + 40, "Treasury must receive spent Aeros");
 
     console.log("4. Testing linkCitizenToPixelizedGems (in-app username/password connect)...");
-    const pgTestUsername = `PgPlayer_${crypto.randomBytes(3).toString("hex")}`;
+    const pgTestUsername = tempPgUsername;
 
     // Invalid credentials -> 401
     const badCredsRes = await linkCitizenToPixelizedGems({
