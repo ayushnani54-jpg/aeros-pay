@@ -7,7 +7,7 @@ import { isUniqueViolation } from "@/lib/db-errors";
 import { effectiveUserStatus } from "@/lib/status";
 import {
   normalizeAerosUsername,
-  verifyBridgeSecret,
+  verifyBridgeRequest,
 } from "@/lib/pixelized-gems-bridge";
 
 export const dynamic = "force-dynamic";
@@ -26,11 +26,6 @@ interface SyncLinkBody {
  * Neon `users.pixelized_gems_username` stays 100% synchronized with GitHub `db`.
  */
 export async function POST(request: NextRequest) {
-  const auth = verifyBridgeSecret(request.headers.get("x-pg-bridge-secret"));
-  if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-  }
-
   let body: SyncLinkBody;
   try {
     body = (await request.json()) as SyncLinkBody;
@@ -41,6 +36,14 @@ export async function POST(request: NextRequest) {
   const aerosUsername = normalizeAerosUsername(
     typeof body.aerosUsername === "string" ? body.aerosUsername : "",
   );
+
+  const auth = await verifyBridgeRequest(request.headers, {
+    op: "sync-link",
+    aerosUsername: aerosUsername || undefined,
+  });
+  if (!auth.ok) {
+    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+  }
   const pgUsername = typeof body.pgUsername === "string" ? body.pgUsername.trim().replace(/^@+/, "") : "";
 
   if (!aerosUsername || !pgUsername || !PG_USERNAME_RE.test(pgUsername)) {

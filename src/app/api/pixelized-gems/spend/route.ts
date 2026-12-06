@@ -14,7 +14,7 @@ import { PaymentError, transferInTx } from "@/lib/payments";
 import { governmentWallet, userWallet } from "@/lib/wallets";
 import {
   normalizeAerosUsername,
-  verifyBridgeSecret,
+  verifyBridgeRequest,
 } from "@/lib/pixelized-gems-bridge";
 
 export const dynamic = "force-dynamic";
@@ -28,11 +28,6 @@ class BridgeSpendError extends Error {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = verifyBridgeSecret(request.headers.get("x-pg-bridge-secret"));
-  if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-  }
-
   let body: {
     aerosUsername?: unknown;
     pgUsername?: unknown;
@@ -52,6 +47,16 @@ export async function POST(request: NextRequest) {
   const username = normalizeAerosUsername(
     typeof body.aerosUsername === "string" ? body.aerosUsername : "",
   );
+  const amount = body.amount;
+
+  const auth = await verifyBridgeRequest(request.headers, {
+    op: "spend",
+    aerosUsername: username || undefined,
+    amount: typeof amount === "number" ? amount : undefined,
+  });
+  if (!auth.ok) {
+    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+  }
   if (!username) {
     return NextResponse.json(
       { ok: false, error: "aerosUsername is required." },
@@ -62,7 +67,6 @@ export async function POST(request: NextRequest) {
   const pgUsername =
     typeof body.pgUsername === "string" ? body.pgUsername.trim().replace(/^@+/, "") : "";
 
-  const amount = body.amount;
   if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount < 1) {
     return NextResponse.json(
       { ok: false, error: "amount must be a positive whole-number integer of Æ." },

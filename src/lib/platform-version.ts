@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.10";
+export const CURRENT_PLATFORM_VERSION = "6.3.11";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,17 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.11",
+    title: "Aeros Pay V6.3.11 — Verified Referral Link Registration",
+    releaseDate: "December 2026",
+    tagline:
+      "Invitation welcome bonuses now require a valid Aeros Pay referral link during signup.",
+    highlights: [
+      "Referral Link Enforcement: Citizens must register through a shared referral link or paste the full referral URL — bare usernames are no longer accepted for the Æ100 invite bonus.",
+      "Clear Signup Feedback: The registration form validates pasted referral links in real time and displays the inviting citizen once verified.",
+    ],
+  },
   {
     version: "6.3.10",
     title: "Aeros Pay V6.3.10 — Direct In-App Pixelized Gems Account Connection",

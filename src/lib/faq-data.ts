@@ -70,7 +70,7 @@ export const AEROS_FAQS: FaqItem[] = [
     category: "Account & Verification",
     question: "How do invitation links and bonus Æ work?",
     answer:
-      "Copy your personal invitation link from your Profile page and share it with friends. When a friend signs up using your link (while invitation rewards are active), they receive a Æ100 welcome bonus upon joining.",
+      "Copy your personal invitation link from your Profile page and share it with friends. To receive the Æ100 invitation welcome bonus (when active), your friend must open your referral link directly or paste the full referral link (e.g. https://aerospay.vercel.app/register?ref=username) during registration — typing only a username will not grant the bonus.",
   },
   {
     id: "download-payment-qr",

@@ -4,6 +4,7 @@ import { db, ensureV5SchemaMigrated } from "@/db/client";
 import { emailVerificationCodes, government, pendingApplications, registrationCodes, transactions, users } from "@/db/schema";
 import { and, eq, gt, lte, or, sql } from "drizzle-orm";
 import { nextTxRef } from "@/lib/txref";
+import { parseReferralLinkInput } from "@/lib/referral";
 import { hashSecret, verifySecret } from "@/lib/password";
 import {
   createGovSession,
@@ -1293,7 +1294,12 @@ export async function v6InstantRegisterVerifyAction(
   const rawUsername = String(formData.get("username") || "").trim().toLowerCase();
   const rawPassword = String(formData.get("password") || "");
   const rawCode = String(formData.get("code") || "").trim();
-  const rawRef = String(formData.get("ref") || "").trim().toLowerCase();
+  const rawRefInput = String(formData.get("refLink") ?? formData.get("ref") ?? "").trim();
+  const parsedRef = parseReferralLinkInput(rawRefInput);
+  if (!parsedRef.ok) {
+    return { ok: false, error: parsedRef.error };
+  }
+  const rawRef = parsedRef.username ?? "";
 
   if (!/^[a-z0-9_]{3,24}$/.test(rawUsername)) {
     return { ok: false, error: "Invalid username." };

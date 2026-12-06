@@ -4,21 +4,24 @@ import { db, ensureV5SchemaMigrated } from "@/db/client";
 import { users } from "@/db/schema";
 import {
   normalizeAerosUsername,
-  verifyBridgeSecret,
+  verifyBridgeRequest,
 } from "@/lib/pixelized-gems-bridge";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const auth = verifyBridgeSecret(request.headers.get("x-pg-bridge-secret"));
-  if (!auth.ok) {
-    return NextResponse.json({ error: auth.error }, { status: auth.status });
-  }
-
   const username = normalizeAerosUsername(
     request.nextUrl.searchParams.get("username") ||
       request.nextUrl.searchParams.get("aerosUsername"),
   );
+
+  const auth = await verifyBridgeRequest(request.headers, {
+    op: "wallet",
+    aerosUsername: username || undefined,
+  });
+  if (!auth.ok) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
   if (!username) {
     return NextResponse.json(
       { error: "Missing required ?username= query parameter." },

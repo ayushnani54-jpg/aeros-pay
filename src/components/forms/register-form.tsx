@@ -8,6 +8,7 @@ import {
   completeApplicationActivationAction,
 } from "@/actions/auth";
 import { getBlockedEmailDomainReason } from "@/lib/email-blocklist";
+import { parseReferralLinkInput } from "@/lib/referral";
 
 const IS_DEV = process.env.NODE_ENV !== "production";
 
@@ -26,7 +27,13 @@ export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [refCode, setRefCode] = useState(() => initialRef.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24));
+  const [refLinkInput, setRefLinkInput] = useState(() => {
+    const cleaned = initialRef.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
+    return cleaned ? `/register?ref=${cleaned}` : "";
+  });
+  const parsedReferral = parseReferralLinkInput(refLinkInput);
+  const refUsername = parsedReferral.ok ? parsedReferral.username : null;
+  const refLinkError = !parsedReferral.ok ? parsedReferral.error : null;
   const codeInputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -80,12 +87,17 @@ export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
     setPending(true);
     setError(null);
 
+    if (refLinkError) {
+      setError(refLinkError);
+      return;
+    }
+
     const fd = new FormData();
     fd.set("username", username.trim().toLowerCase());
     fd.set("email", email.trim().toLowerCase());
     fd.set("password", password);
     fd.set("code", code.trim());
-    fd.set("ref", refCode.trim().toLowerCase());
+    fd.set("refLink", refLinkInput.trim());
 
     const res = await v6InstantRegisterVerifyAction(null, fd);
     setPending(false);
@@ -118,9 +130,9 @@ export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
 
   return (
     <div className="space-y-5">
-      {refCode && (
+      {refUsername && (
         <div className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
-          Invited by <span className="font-mono font-bold">@{refCode}</span> — complete signup to
+          Invited via referral link (<span className="font-mono font-bold">@{refUsername}</span>) — complete signup to
           unlock your invitation welcome allocation (when active).
         </div>
       )}
@@ -224,16 +236,23 @@ export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
 
             <div>
               <label htmlFor="reg-ref" className="block text-xs font-semibold uppercase text-muted mb-1">
-                Invitation Username (Optional)
+                Referral Link (Optional)
               </label>
               <input
                 id="reg-ref"
                 type="text"
-                value={refCode}
-                onChange={(e) => setRefCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-                placeholder="friend_username"
+                value={refLinkInput}
+                onChange={(e) => setRefLinkInput(e.target.value)}
+                placeholder="https://aerospay.vercel.app/register?ref=username"
                 className="input font-mono text-sm"
               />
+              {refLinkError ? (
+                <p className="mt-1 text-xs text-danger">{refLinkError}</p>
+              ) : (
+                <p className="mt-1 text-[11px] text-muted">
+                  Paste the full referral link shared by a citizen. Typing only a username will not grant the bonus.
+                </p>
+              )}
             </div>
 
             {error && (
@@ -244,7 +263,7 @@ export function RegisterForm({ initialRef = "" }: { initialRef?: string }) {
 
             <button
               type="submit"
-              disabled={pending || Boolean(emailBlockReason)}
+              disabled={pending || Boolean(emailBlockReason) || Boolean(refLinkError)}
               className="btn btn-primary w-full text-sm"
             >
               {pending ? "Sending 8-Digit Code…" : "Send Instant Verification Code"}

@@ -5,7 +5,7 @@ import { users } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import {
   normalizeAerosUsername,
-  verifyBridgeSecret,
+  verifyBridgeRequest,
 } from "@/lib/pixelized-gems-bridge";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +18,6 @@ interface DisconnectBody {
 }
 
 export async function POST(request: NextRequest) {
-  const auth = verifyBridgeSecret(request.headers.get("x-pg-bridge-secret"));
-  if (!auth.ok) {
-    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-  }
-
   let body: DisconnectBody;
   try {
     body = (await request.json()) as DisconnectBody;
@@ -34,6 +29,14 @@ export async function POST(request: NextRequest) {
   const aerosUsername = normalizeAerosUsername(
     typeof body.aerosUsername === "string" ? body.aerosUsername : "",
   );
+
+  const auth = await verifyBridgeRequest(request.headers, {
+    op: "disconnect",
+    aerosUsername: aerosUsername || aerosUserId || undefined,
+  });
+  if (!auth.ok) {
+    return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
+  }
   const pgUsername = typeof body.pgUsername === "string" ? body.pgUsername.trim().replace(/^@+/, "") : "";
   const reason =
     typeof body.reason === "string" && body.reason.trim()
