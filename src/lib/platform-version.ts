@@ -15,7 +15,7 @@
  * MUST NEVER be included in these public release highlights.
  */
 
-export const CURRENT_PLATFORM_VERSION = "6.3.9";
+export const CURRENT_PLATFORM_VERSION = "6.3.10";
 export const PLATFORM_VERSION_STORAGE_KEY = "aeros_last_seen_platform_version";
 
 export interface PlatformRelease {
@@ -28,6 +28,18 @@ export interface PlatformRelease {
 }
 
 export const PLATFORM_RELEASES: PlatformRelease[] = [
+  {
+    version: "6.3.10",
+    title: "Aeros Pay V6.3.10 — Direct In-App Pixelized Gems Account Connection",
+    releaseDate: "December 2026",
+    tagline:
+      "Connect your Pixelized Gems account right inside the Aeros Pay Games Hub by entering your Pixelized Gems username and password.",
+    highlights: [
+      "Direct In-App Linking: Enter your Pixelized Gems username and password directly on /games to connect 1-to-1 without leaving Aeros Pay.",
+      "Live Connected Status: View your linked Pixelized Gems username and sync status right in the Games Hub.",
+      "Privacy-First Verification: Your Pixelized Gems password is verified directly and never stored by Aeros Pay.",
+    ],
+  },
   {
     version: "6.3.9",
     title: "Aeros Pay V6.3.9 — Official Æ Currency Symbol Across Platform & Pixelized Gems",

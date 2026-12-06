@@ -13,6 +13,7 @@ import {
 } from "../src/lib/pixelized-gems-bridge";
 import { GET as walletGet } from "../src/app/api/pixelized-gems/wallet/route";
 import { POST as spendPost } from "../src/app/api/pixelized-gems/spend/route";
+import { linkCitizenToPixelizedGems } from "../src/lib/pixelized-gems-link";
 
 async function main() {
   const testSecret = "test_pg_bridge_secret_1234567890abcdef";
@@ -150,6 +151,68 @@ async function main() {
       .where(eq(government.id, govBefore.id))
       .limit(1);
     assert.equal(govAfter.balance, govBefore.balance + 40, "Treasury must receive spent Aeros");
+
+    console.log("4. Testing linkCitizenToPixelizedGems (in-app username/password connect)...");
+    const pgTestUsername = `PgPlayer_${crypto.randomBytes(3).toString("hex")}`;
+
+    // Invalid credentials -> 401
+    const badCredsRes = await linkCitizenToPixelizedGems({
+      userId: createdUser.id,
+      pgUsername: pgTestUsername,
+      pgPassword: "wrong-password",
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({ error: "Invalid Pixelized Gems username or password." }),
+          { status: 401, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    assert.equal(badCredsRes.ok, false);
+
+    // Valid credentials -> 200 & persisted on users
+    const captured: { body: Record<string, unknown> | null } = { body: null };
+    const goodCredsRes = await linkCitizenToPixelizedGems({
+      userId: createdUser.id,
+      pgUsername: `@${pgTestUsername}`,
+      pgPassword: "secret-pg-password",
+      fetchImpl: async (_url, init) => {
+        captured.body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            aerosLinked: true,
+            username: pgTestUsername,
+            aerosLink: { linkedAt: "2026-12-06T08:00:00.000Z" },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      },
+    });
+    assert.equal(goodCredsRes.ok, true);
+    assert.equal(goodCredsRes.linkedUsername, pgTestUsername);
+    assert.equal(captured.body?.action, "connect");
+    assert.equal(captured.body?.username, pgTestUsername);
+    assert.equal(captured.body?.password, "secret-pg-password");
+    assert.equal(typeof captured.body?.linkToken, "string");
+
+    const [linkedUser] = await db
+      .select({
+        pixelizedGemsUsername: users.pixelizedGemsUsername,
+        pixelizedGemsLinkedAt: users.pixelizedGemsLinkedAt,
+      })
+      .from(users)
+      .where(eq(users.id, createdUser.id))
+      .limit(1);
+    assert.equal(linkedUser.pixelizedGemsUsername, pgTestUsername);
+    assert.ok(linkedUser.pixelizedGemsLinkedAt instanceof Date);
+
+    // 1-to-1 limit: trying to link a different PG username must be rejected
+    const secondLinkRes = await linkCitizenToPixelizedGems({
+      userId: createdUser.id,
+      pgUsername: "other_pg_user",
+      pgPassword: "secret-pg-password",
+    });
+    assert.equal(secondLinkRes.ok, false);
+    assert.ok(secondLinkRes.message.includes("1-to-1"));
 
     console.log("ALL PIXELIZED GEMS BRIDGE CHECKS PASSED (100% VERIFIED ON LIVE NEON DB).");
   } finally {

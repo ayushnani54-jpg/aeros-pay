@@ -667,6 +667,10 @@ export const users = pgTable("users", {
 
   // --- V6.3.2: Referral inviter tracking ------------------------------------
   invitedByUserId: uuid("invited_by_user_id"),
+
+  // --- V6.3.10: Pixelized Gems 1-to-1 linked account -------------------------
+  pixelizedGemsUsername: varchar("pixelized_gems_username", { length: 64 }),
+  pixelizedGemsLinkedAt: timestamp("pixelized_gems_linked_at", { withTimezone: true }),
 }, (t) => ([
   uniqueIndex("users_registration_code_unique").on(t.registrationCodeId),
   check("users_username_lowercase", sql`${t.username} = lower(${t.username})`),

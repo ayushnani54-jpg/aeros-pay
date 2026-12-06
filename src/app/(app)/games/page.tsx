@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { PromoCodeRedeemCard } from "@/components/promo-code-redeem-card";
+import { PixelizedGemsConnectCard } from "@/components/pixelized-gems-connect-card";
 import { AerosLogo } from "@/components/logo";
 import { getActingContext } from "@/lib/auth";
 import { listPromoRedemptionsForUser } from "@/lib/promo-codes";
@@ -143,27 +144,30 @@ export default async function CitizenGamesPage({
             </div>
           </div>
 
-          <div className="flex w-full shrink-0 flex-col gap-2.5 md:w-auto md:items-end">
+          <div className="flex w-full shrink-0 flex-col gap-3 md:w-[360px] md:items-stretch">
             {ctx?.user && (
-              <a
-                href="/api/pixelized-gems/connect"
-                aria-disabled={!bridgeConfigured}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-cyan-400/50 bg-cyan-500/20 px-6 py-3.5 text-sm font-bold text-cyan-100 shadow-lg shadow-cyan-500/15 transition hover:bg-cyan-500/30 md:w-auto"
-              >
-                <span>Connect Pixelized Gems Account</span>
-                <span aria-hidden="true">→</span>
-              </a>
+              <PixelizedGemsConnectCard
+                aerosUsername={ctx.user.username}
+                initialLinkedUsername={ctx.user.pixelizedGemsUsername ?? null}
+                initialLinkedAt={
+                  ctx.user.pixelizedGemsLinkedAt
+                    ? ctx.user.pixelizedGemsLinkedAt.toISOString()
+                    : null
+                }
+                bridgeConfigured={bridgeConfigured}
+                pixelizedGemsUrl={PIXELIZED_GEMS_PUBLIC_URL}
+              />
             )}
             <a
               href={`${PIXELIZED_GEMS_PUBLIC_URL}?ref=aerospay`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 md:w-auto"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400"
             >
               <span>Play on Pixelized Gems</span>
               <span aria-hidden="true">↗</span>
             </a>
-            <span className="text-center font-mono text-[11px] text-slate-400 md:text-right">
+            <span className="text-center font-mono text-[11px] text-slate-400">
               1 Pixelized Gems account per Citizen • pixelizedgems.vercel.app
             </span>
           </div>

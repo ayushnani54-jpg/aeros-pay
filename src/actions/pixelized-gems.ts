@@ -1,7 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentGovernment } from "@/lib/auth";
+import { getCurrentGovernment, getCurrentUser } from "@/lib/auth";
+import { linkCitizenToPixelizedGems } from "@/lib/pixelized-gems-link";
 import {
   createLivePixelizedGemsPromo,
   toggleLivePixelizedGemsPromo,
@@ -17,7 +18,34 @@ import {
 export type PixelizedActionState = {
   ok: boolean;
   message: string;
+  linkedUsername?: string;
 } | null;
+
+export async function connectPixelizedGemsAccountAction(
+  _prev: PixelizedActionState,
+  formData: FormData,
+): Promise<PixelizedActionState> {
+  const user = await getCurrentUser();
+  if (!user) {
+    return { ok: false, message: "Please sign in to Aeros Pay first." };
+  }
+
+  const pgUsername = String(formData.get("pgUsername") || "");
+  const pgPassword = String(formData.get("pgPassword") || "");
+
+  const result = await linkCitizenToPixelizedGems({
+    userId: user.id,
+    pgUsername,
+    pgPassword,
+  });
+
+  if (result.ok) {
+    revalidatePath("/games");
+    revalidatePath("/profile");
+  }
+
+  return result;
+}
 
 export async function createPixelizedGemsPromoAction(
   _prev: PixelizedActionState,

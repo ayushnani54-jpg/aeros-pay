@@ -534,6 +534,9 @@ const V5_AUTO_MIGRATION_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS "notices_warnings_status_idx" ON "notices_warnings" ("status", "created_at")`,
   `CREATE INDEX IF NOT EXISTS "notices_warnings_gov_active_idx" ON "notices_warnings" ("recipient_type", "recipient_id") WHERE "issuer_type" = 'GOVERNMENT' AND "status" = 'ACTIVE'`,
   `CREATE INDEX IF NOT EXISTS "notices_warnings_prune_eligible_idx" ON "notices_warnings" ("acknowledged_at") WHERE "issuer_type" <> 'GOVERNMENT' AND "status" = 'ACKNOWLEDGED'`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "pixelized_gems_username" varchar(64)`,
+  `ALTER TABLE "users" ADD COLUMN IF NOT EXISTS "pixelized_gems_linked_at" timestamp with time zone`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "users_pixelized_gems_username_unique" ON "users" (lower("pixelized_gems_username")) WHERE "pixelized_gems_username" IS NOT NULL`,
 ];
 
 async function runV5AutoMigrationInternal(): Promise<void> {
@@ -554,6 +557,7 @@ async function runV5AutoMigrationInternal(): Promise<void> {
         AND (
           (table_name = 'users' AND column_name = 'max_leverage')
           OR (table_name = 'users' AND column_name = 'auth_email')
+          OR (table_name = 'users' AND column_name = 'pixelized_gems_username')
           OR (table_name = 'government' AND column_name = 'access_path_code')
           OR (table_name = 'registration_codes' AND column_name = 'code' AND COALESCE(character_maximum_length, 0) >= 8)
         )
@@ -565,7 +569,7 @@ async function runV5AutoMigrationInternal(): Promise<void> {
         AND table_name IN ('archive_job_runs', 'market_trade_positions', 'jobs', 'company_partnerships', 'media_posts', 'email_verification_codes', 'government_activation_codes', 'platform_feature_flags', 'support_requests', 'promo_codes', 'promo_code_redemptions', 'pending_applications', 'notices_warnings')
     `);
 
-    const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 4;
+    const hasCols = Number(colCheck.rows[0]?.cnt ?? 0) >= 5;
     const hasTables = Number(tblCheck.rows[0]?.cnt ?? 0) >= 13;
 
     if (!hasCols || !hasTables) {
